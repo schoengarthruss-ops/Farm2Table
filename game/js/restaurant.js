@@ -28,6 +28,7 @@ const Restaurant = (() => {
     const weights = menu.map(id => hasAll(RECIPES[id].need) || S.pass.some(p => p.id === id) ? 6 : 1);
     let roll = Math.random() * weights.reduce((a, b) => a + b, 0), order = menu[0];
     for (let i = 0; i < menu.length; i++) { roll -= weights[i]; if (roll <= 0) { order = menu[i]; break; } }
+    if (!S.stats.dishes) order = S.pass.map(p => p.id).find(id => menu.includes(id)) || order;
     Object.assign(g, { id: ++gid, table, state: 'coming', order, name: NAMES[Math.floor(Math.random() * NAMES.length)],
       shirt: SHIRTS[gid % SHIRTS.length], skin: SKINS[Math.floor(Math.random() * SKINS.length)], patience: 0, max: 0, t: 0 });
     const [tx, ty] = TABLE_POS[table];

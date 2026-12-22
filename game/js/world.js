@@ -91,6 +91,7 @@ function walk(w, dt) {
   while (w.path.length && left > 0) {
     const tx = w.path[0][0] + 0.5, ty = w.path[0][1] + 0.5, dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
     if (Math.abs(dx) > 0.05) w.face = Math.sign(dx);
+    if (d > 0.05) w.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     if (d <= left) { w.x = tx; w.y = ty; w.path.shift(); left -= d; } else { w.x += dx / d * left; w.y += dy / d * left; left = 0; }
     w.step += dt;
   }

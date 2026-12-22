@@ -133,7 +133,7 @@ const Workers = (() => {
             h.level < 3 && el('button', { disabled: S.coins < train, onclick: () => { if (spend(train)) { h.level++; Sound.play('good'); UI.refresh(); } } }, `Train ${train}🪙`),
             el('button', { class: 'warn', onclick: () => { delete S.staff[role]; delete bodies[role]; UI.refresh(); } }, 'Let go')
           ] : open
-            ? el('button', { class: 'go', disabled: S.coins < s.hire, onclick: () => { if (spend(s.hire)) { S.staff[role] = { level: 1, unpaid: false }; Sound.play('good'); UI.toast(`${s.i} ${s.n} hired!`, 'good'); UI.refresh(); } } }, `Hire ${s.hire}🪙`)
+            ? el('button', { class: 'go', 'data-guide': 'hire:' + role, disabled: S.coins < s.hire, onclick: () => { if (spend(s.hire)) { S.staff[role] = { level: 1, unpaid: false }; Sound.play('good'); UI.toast(`${s.i} ${s.n} hired!`, 'good'); UI.refresh(); } } }, `Hire ${s.hire}🪙`)
             : el('span', {}, `🔒 Serve ${s.unlock} dishes`)));
       })));
     }, { pause: true });

@@ -3,7 +3,20 @@
 // Each runs on a 720x440 canvas inside the pop-up and reports a quality from 0 to 1.
 const Mini = (() => {
   const W = 720, H = 440;
-  let live = null;
+  let live = null, words = [], tips = [];
+  const PIX = 3;
+  // queued while the scene draws, painted sharp afterwards
+  const say = (text, x, y, size = 15, color = '#fff') => words.push({ text, x, y, size, color });
+  const tip = (x, y, angle = Math.PI / 2, text = '') => { if (Guide.on()) tips.push({ x, y, angle, text }); };
+  function overlay(c, time) {
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const w of words) { c.font = `700 ${w.size}px "Segoe UI"`; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(59,32,16,.9)'; c.strokeText(w.text, w.x, w.y); c.fillStyle = w.color; c.fillText(w.text, w.x, w.y); }
+    for (const a of tips) {
+      const push = Math.abs(Math.sin(time * 5)) * 10, x = a.x - Math.cos(a.angle) * push, y = a.y - Math.sin(a.angle) * push;
+      Guide.arrow(c, x, y, a.angle, 1.1);
+      if (a.text) Art.label(c, a.text, x - Math.cos(a.angle) * 74, y - Math.sin(a.angle) * 62, 15);
+    }
+  }
 
   function run(title, help, game) {
     let canvas;
@@ -12,6 +25,8 @@ const Mini = (() => {
       body.append(el('p', { class: 'mini-help' }, help), canvas);
     }, { slow: true, onClose: () => { live = null; } });
     const c = canvas.getContext('2d');
+    const small = document.createElement('canvas'); small.width = W / PIX; small.height = Math.ceil(H / PIX);
+    const sc = small.getContext('2d');
     const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
     const me = live = { game, c, time: 0 };
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); game.held = true; game.down?.(...at(e)); });
@@ -24,7 +39,11 @@ const Mini = (() => {
     const frame = now => {
       if (live !== me) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now; me.time += dt;
-      game.update?.(dt, me.time); game.draw(c, me.time);
+      game.update?.(dt, me.time);
+      words = []; tips = [];
+      sc.setTransform(1 / PIX, 0, 0, 1 / PIX, 0, 0); game.draw(sc, me.time);
+      c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, small.width * PIX, small.height * PIX);
+      overlay(c, me.time);
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -38,7 +57,7 @@ const Mini = (() => {
     c.strokeStyle = 'rgba(120,75,35,.25)'; c.lineWidth = 3;
     for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(50, 62 + i * 40); c.bezierCurveTo(240, 50 + i * 40, 470, 78 + i * 40, 670, 60 + i * 40); c.stroke(); }
   }
-  function banner(c, text, y = 56) { c.font = '700 22px "Segoe UI"'; const w = c.measureText(text).width + 30; Art.rect(c, 360 - w / 2, y - 19, w, 38, 'rgba(59,42,26,.9)', 12); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 360, y + 1); }
+  function banner(c, text, y = 56) { c.font = '700 22px "Segoe UI"'; const w = c.measureText(text).width * 1 + 36; Art.rect(c, 360 - w / 2, y - 21, w, 42, '#8a4a1c'); Art.rect(c, 360 - w / 2 + 6, y - 15, w - 12, 30, '#5b2c0f'); say(text, 360, y + 1, 21, '#ffe9b0'); }
   function knife(c, x, y, tilt = 0) {
     c.save(); c.translate(x, y); c.rotate(tilt);
     c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -80); c.lineTo(22, -80); c.quadraticCurveTo(26, 0, 0, 40); c.fillStyle = '#e6e9ee'; c.fill(); c.strokeStyle = '#777'; c.lineWidth = 2; c.stroke();
@@ -85,6 +104,8 @@ const Mini = (() => {
         for (const q of guides) if (q.cut == null) { c.beginPath(); c.moveTo(q.x, 105); c.lineTo(q.x, 375); c.stroke(); }
         c.setLineDash([]);
         knife(c, mx, 190 + swing * 110);
+        const next = guides.find(q => q.cut == null);
+        if (next) tip(next.x, 104, Math.PI / 2);
         const left_ = guides.filter(q => q.cut == null).length;
         banner(c, left_ ? `Chop on the dashed lines · ${left_} left` : `${UI.grade(score())} cuts!`);
       }
@@ -133,7 +154,13 @@ const Mini = (() => {
           const line = cuts[i].line;
           c.setLineDash([11, 9]); c.lineDashOffset = -t * 30; c.lineWidth = 5; c.strokeStyle = '#fff'; c.beginPath(); line.forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
           if (trail.length) { c.strokeStyle = '#5b1d14'; c.lineWidth = 6; c.beginPath(); trail.forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
-          if (!progress) { Art.oval(c, line[0][0], line[0][1], 13 + Math.sin(t * 6) * 2, 13 + Math.sin(t * 6) * 2, '#ffd23f', '#7a5200', 3); c.fillStyle = '#3b2a1a'; c.font = '700 14px "Segoe UI"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', line[0][0], line[0][1]); }
+          if (!progress) Art.oval(c, line[0][0], line[0][1], 13 + Math.sin(t * 6) * 2, 13 + Math.sin(t * 6) * 2, '#ffd23f', '#7a5200', 3);
+          // the arrow sits where the knife should go next, pointing the way to drag
+          let want = progress ? progress + 45 : 0, k = 1, acc = 0;
+          for (; k < line.length - 1; k++) { const L = Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]); if (acc + L >= want) break; acc += L; }
+          const [ax, ay] = line[k - 1], [bx, by] = line[k], f = clamp((want - acc) / Math.hypot(bx - ax, by - ay), 0, 1), x = ax + (bx - ax) * f, y = ay + (by - ay) * f, a = Math.atan2(by - ay, bx - ax);
+          if (!progress) tip(x - 18, y, 0, 'Press and drag');
+          else tip(x, y, a);
           banner(c, `${cuts[i].name} · cut ${i + 1} of ${cuts.length}`);
         } else banner(c, `${UI.grade(scores.reduce((a, b) => a + b, 0) / scores.length)} butchery!`);
         knife(c, mx, my - 30, 0.5);
@@ -167,7 +194,7 @@ const Mini = (() => {
           c.strokeStyle = 'rgba(255,236,220,.5)'; c.lineWidth = 2;
           for (let k = 0; k < 5; k++) { const x = lx - 40 + Art.seeded(k, lx) * 70, y = ly - 25 + Art.seeded(k, ly) * 45; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 12, y - 8, x + 26, y + 3); c.stroke(); }
           if (name === 'RIB') for (let k = 0; k < 4; k++) Art.rect(c, 250 + k * 26, 188, 10, 30, '#f1e2c8', 5);
-          c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '700 15px "Segoe UI"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, lx, ly);
+          say(name, lx + dx, ly + dy, 15);
           c.restore();
         }
         Art.rect(c, 86, 192, 40, 24, '#f1e2c8', 10); Art.rect(c, 610, 224, 44, 22, '#f1e2c8', 10);
@@ -248,6 +275,7 @@ const Mini = (() => {
         const left = scales.filter(s => s.on).length;
         banner(c, `Scrape ◀ tail to head · ${Math.round(100 - left / scales.length * 100)}% scaled`);
         Art.rect(c, mx - 9, my - 30, 18, 60, '#cfd5dc', 4, '#667'); Art.rect(c, mx + 8, my - 9, 62, 18, '#4a2f1d', 8);
+        if (left) tip(230, 376, Math.PI, g.held ? '' : 'Hold and drag this way');
       }
     };
     run(`Scaling a ${ITEMS[kind].n.toLowerCase()}`, 'Hold the mouse button and scrape from the tail toward the head (right to left). Scraping the wrong way lowers quality.', g);
@@ -314,15 +342,16 @@ const Mini = (() => {
           c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(225, 190); c.quadraticCurveTo(300, 200, bx, by); c.stroke();
           Art.oval(c, bx, by, 11, 11, '#e0432c', '#fff', 3);
         }
-        if (phase === 'cast') { Art.rect(c, 250, 392, 220, 20, '#fff', 10); Art.rect(c, 253, 395, 214 * power, 14, '#e9a825', 7); banner(c, 'Click to cast · stronger casts bite sooner'); }
+        if (phase === 'cast') { Art.rect(c, 250, 392, 220, 20, '#fff', 10); Art.rect(c, 253, 395, 214 * power, 14, '#e9a825', 7); banner(c, 'Click to cast · stronger casts bite sooner'); tip(360, 372, Math.PI / 2, 'Click!'); }
         else if (phase === 'wait') banner(c, 'Wait for a bite…');
-        else if (phase === 'bite') { Art.emoji(c, '❗', bx, by - 50, 52); banner(c, 'BITE! Click now!'); }
+        else if (phase === 'bite') { Art.emoji(c, '❗', bx, by - 50, 52); banner(c, 'BITE! Click now!'); tip(bx - 30, by, 0, 'NOW!'); }
         else {
           const x = 560, y = 60;
           Art.rect(c, x, y, 54, 340, '#17405c', 12, '#fff', 3);
           Art.rect(c, x + 6, y + 334 - bar - zone - 4, 42, zone + 8, 'rgba(125,220,90,.85)', 8);
           Art.emoji(c, '🐟', x + 27, y + 330 - fish, 32);
           Art.rect(c, x + 68, y, 20, 340, '#fff', 8); Art.rect(c, x + 71, y + 337 - 334 * progress, 14, 334 * progress, progress > 0.6 ? '#4d8f3a' : '#e9a825', 6);
+          if (phase === 'reel') { const up = fish > bar + zone / 2; tip(x - 16, y + 334 - bar - zone / 2 + (up ? -40 : 40), up ? -Math.PI / 2 : Math.PI / 2, up ? 'HOLD' : 'LET GO'); }
           banner(c, phase === 'won' ? `You caught a ${ITEMS[kind].n.toLowerCase()}!` : phase === 'lost' ? 'It got away…' : 'Hold to raise the green zone, keep the fish inside');
         }
       }
@@ -341,6 +370,7 @@ const Mini = (() => {
         for (const s of [-1, 1]) { Art.rect(c, 360 + s * 60 - 18, 195, 36, 66, '#eda49c', 18, '#c9857d', 3); if (spray > 0 && side === s) Art.rect(c, 360 + s * 60 - 4, 262, 8, 70, '#fff', 4); }
         Art.rect(c, 260, 320, 200, 100, '#b9c0c9', 14, '#666', 4); Art.rect(c, 268, 414 - 88 * fill, 184, 88 * fill, '#fffdf2', 8);
         banner(c, side <= 0 ? 'Click the RIGHT side ▶' : '◀ Click the LEFT side', 400);
+        tip(side <= 0 ? 560 : 160, 228, side <= 0 ? Math.PI : 0, 'Click');
       }
     };
     run('Milking', 'Click the left and right sides of the screen in turn until the pail is full.', g);
@@ -368,6 +398,7 @@ const Mini = (() => {
         Art.rect(c, 114 + zone * 492, 354, width * 492, 28, '#7ddc5a', 8);
         Art.rect(c, 112 + pos * 490, 344, 7, 48, '#3b2a1a', 3);
         banner(c, `Swing ${Math.min(4, hits + 1)} of 4 · hits ${good}`);
+        tip(114 + (zone + width / 2) * 492, 340, Math.PI / 2, pos >= zone && pos <= zone + width ? 'CLICK!' : 'Wait…');
       }
     };
     run(kind === 'tree' ? 'Chopping a tree' : 'Breaking a rock', 'Click (or press Space) while the marker is in the green zone.', g);

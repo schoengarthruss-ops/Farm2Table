@@ -62,11 +62,13 @@ async function checkForUpdate() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  protocol.handle('farm', request => {
+  protocol.handle('farm', async request => {
     const p = decodeURIComponent(new URL(request.url).pathname);
     const file = path.join(gameDir, p === '/' ? 'index.html' : p);
     if (!file.startsWith(gameDir + path.sep)) return new Response('Forbidden', { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
+    const res = await net.fetch(pathToFileURL(file).toString());
+    const headers = new Headers(res.headers); headers.set('cache-control', 'no-store');   // an update must never show old files
+    return new Response(res.body, { status: res.status, headers });
   });
   session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(false));
   createWindow();

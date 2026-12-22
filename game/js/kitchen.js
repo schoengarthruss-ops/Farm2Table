@@ -33,7 +33,7 @@ const Kitchen = (() => {
       if (!have.length) body.append(el('p', { class: 'err' }, empty));
       body.append(el('div', { class: 'grid' }, have.map(id => el('div', { class: 'card' },
         el('h3', {}, `${ITEMS[id].i} ${ITEMS[id].n} ×${count(id)}`),
-        el('div', { class: 'row' }, el('button', { class: 'go', onclick: () => start(id) }, label))))));
+        el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'pick:' + id, onclick: () => start(id) }, label))))));
     }, { pause: true });
   }
   const chopBoard = () => chooser('Chopping board', 'Pick something to chop. Every ingredient you chop gives two portions.',
@@ -112,15 +112,15 @@ const Kitchen = (() => {
           el('span', { class: 'zone flip', style: `left:${scale(0.4)};width:calc(${scale(0.65)} - ${scale(0.4)})` }),
           el('span', { class: 'zone', style: `left:${scale(0.9)};width:calc(${scale(1.12)} - ${scale(0.9)})` }),
           el('i', { style: `left:${scale(b.p)}` }))),
-      el('button', { onclick: () => flip(i), disabled: b.flipped != null }, b.flipped != null ? 'Flipped' : 'Flip'),
-      el('button', { class: b.p >= burnAt() ? 'warn' : 'go', onclick: () => takeOff(i) }, b.p >= burnAt() ? 'Bin it' : 'Take off'));
+      el('button', { 'data-guide': 'flip:' + i, onclick: () => flip(i), disabled: b.flipped != null }, b.flipped != null ? 'Flipped' : 'Flip'),
+      el('button', { class: b.p >= burnAt() ? 'warn' : 'go', 'data-guide': 'off:' + i, onclick: () => takeOff(i) }, b.p >= burnAt() ? 'Bin it' : 'Take off'));
   }
   function recipeCard(id, r, isPrep) {
     const can = hasAll(r.need);
     return el('div', { class: 'card' },
       el('h3', {}, `${r.i} ${r.n}`),
       UI.needList(r.need),
-      el('div', { class: 'row' }, el('button', { class: 'go', disabled: !can, onclick: () => { if (r.cook) { startCooking(id, isPrep); } else assemble(id); UI.refresh(); } }, r.cook ? 'Cook' : 'Plate it'),
+      el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'make:' + id, disabled: !can, onclick: () => { if (r.cook) { startCooking(id, isPrep); } else assemble(id); UI.refresh(); } }, r.cook ? 'Cook' : 'Plate it'),
         !isPrep && el('span', { class: 'sub' }, `sells ~${r.price}🪙`)));
   }
   function stove() {

@@ -3,6 +3,7 @@
 const Game = (() => {
   const canvas = $('world'), c = canvas.getContext('2d');
   const chef = walker(19, 16, 4.6);
+  Guide.follow(chef);
   const keys = new Set(), floats = [];
   let zoom = 1, camX = 0, camY = 0, hover = null, hudAt = 0, saveAt = 0, syncAt = 30, clock = 0;
 
@@ -49,7 +50,11 @@ const Game = (() => {
     const goals = t.stand ? [[t.x, t.y]] : around(t);
     // prefer the side you are already on
     goals.sort((a, b) => Math.hypot(a[0] + 0.5 - chef.x, a[1] + 0.5 - chef.y) - Math.hypot(b[0] + 0.5 - chef.x, b[1] + 0.5 - chef.y));
-    sendTo(chef, goals, () => { chef.face = Math.sign(t.x + t.w / 2 - chef.x) || chef.face; t.use(); });
+    sendTo(chef, goals, () => {
+      const dx = t.x + t.w / 2 - chef.x, dy = t.y + t.h / 2 - chef.y;
+      chef.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      t.use();
+    });
   }
 
   // ---- input -------------------------------------------------------------
@@ -94,6 +99,7 @@ const Game = (() => {
     if (free(chef.x + dx * step, chef.y)) chef.x += dx * step;
     if (free(chef.x, chef.y + dy * step)) chef.y += dy * step;
     if (dx) chef.face = Math.sign(dx);
+    chef.dir = dx ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     chef.step += dt;
     return true;
   }
@@ -111,7 +117,7 @@ const Game = (() => {
             el('h3', {}, `${u.i} ${u.n}`),
             el('div', { class: 'sub' }, u.d),
             el('div', { class: 'sub' }, `Level ${lv} of ${u.costs.length}`),
-            el('div', { class: 'row' }, cost ? el('button', { class: 'go', disabled: S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2], onclick: () => buy(id) }, `${cost[0]}🪙${cost[1] ? ' ' + cost[1] + '🪵' : ''}${cost[2] ? ' ' + cost[2] + '🪨' : ''}`) : el('b', {}, '✓ Maxed')));
+            el('div', { class: 'row' }, cost ? el('button', { class: 'go', 'data-guide': 'up:' + id, disabled: S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2], onclick: () => buy(id) }, `${cost[0]}🪙${cost[1] ? ' ' + cost[1] + '🪵' : ''}${cost[2] ? ' ' + cost[2] + '🪨' : ''}`) : el('b', {}, '✓ Maxed')));
         })));
       }
     }, { pause: true });
@@ -135,7 +141,7 @@ const Game = (() => {
         part('Rating', 'Good ingredients, clean cuts, well-timed cooking, fast service and nicer décor all earn more stars. A better rating brings more guests and bigger tips.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
         part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · Esc close')
-      ].flat());
+      ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
 
@@ -170,67 +176,69 @@ const Game = (() => {
   function resize() {
     const dpr = devicePixelRatio || 1;
     canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
-    zoom = clamp(Math.min(innerWidth / 1150, innerHeight / 700), 0.75, 1.5);
+    const fit = clamp(Math.min(innerWidth / 1150, innerHeight / 700), 0.75, 1.5);
+    zoom = Math.max(2, Math.round(fit * 3 * dpr)) / (3 * dpr);
   }
   addEventListener('resize', resize);
 
-  function bubble(x, y, text, p) {
-    Art.rect(c, x - 21, y - 34, 42, 38, '#fff', 12, '#6b4526', 2);
-    Art.emoji(c, text, x, y - 17, 24);
-    if (p != null) Art.bar(c, x - 18, y + 7, 36, p, p > 0.55 ? '#5cbf4a' : p > 0.28 ? '#e9a825' : '#e0432c');
-  }
+  const bubble = (x, y, text, p) => Art.bubble(c, x, y, text, p);
   function draw() {
-    const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom;
-    camX = vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw);
-    camY = vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh);
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4f8a3b'; c.fillRect(0, 0, canvas.width, canvas.height);
+    const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
+    camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
+    camY = px(vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh));
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4c8c2e'; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
-    c.drawImage(Art.ground, 0, 0);
-    Art.plots(c, clock);
-    Art.nature(c, clock, Farm);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(Art.ground, 0, 0, MW * TILE, MH * TILE);
     Art.stations(c, clock);
-    Art.tables(c, { guests: Restaurant.guests });
+    Art.plots(c, clock);
 
-    // people and animals, back to front
-    const things = [];
+    // everything with height, people and animals, back to front
+    const things = Art.scenery(c, clock, { nodes: Farm.nodes, guests: Restaurant.guests });
     Farm.herd('chicken').forEach((a, i) => {
       const x = (COOP.x + 2.4 + Math.sin(clock * 0.3 + i * 2.1) * 1.3 + (i % 3) * 0.2) * TILE, y = (COOP.y + 2.6 + (i % 4) * 0.7 + Math.cos(clock * 0.23 + i) * 0.25) * TILE;
-      things.push([y, () => { Art.chicken(c, x, y, a.age >= 1, Math.cos(clock * 0.3 + i * 2.1) >= 0 ? 1 : -1, clock + i); if (a.ready) bubble(x, y - 18, '🥚'); else if (a.fed <= 0) bubble(x, y - 18, '🌽'); }]);
+      things.push([y + 16, () => { Art.chicken(c, x, y, a.age >= 1, Math.cos(clock * 0.3 + i * 2.1) >= 0 ? 1 : -1, clock + i); if (a.ready) bubble(x, y - 30, '🥚'); else if (a.fed <= 0) bubble(x, y - 30, '🌽'); }]);
     });
     Farm.herd('cow').forEach((a, i) => {
-      const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 2.7 + Math.floor(i / 2) * 3 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
-      things.push([y, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1); if (a.ready) bubble(x, y - 34, '🥛'); else if (a.fed <= 0) bubble(x, y - 34, '🌽'); }]);
+      const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 3.6 + Math.floor(i / 2) * 2.6 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
+      things.push([y + 24, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1); if (a.ready) bubble(x, y - 40, '🥛'); else if (a.fed <= 0) bubble(x, y - 40, '🌽'); }]);
     });
     for (const g of Restaurant.guests) things.push([g.y * TILE, () => {
       Art.person(c, g, g.shirt, { skin: g.skin });
-      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - 40, RECIPES[g.order].i, g.patience / g.max);
+      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - 66, RECIPES[g.order].i, g.patience / g.max);
     }]);
     for (const role in Workers.bodies) {
       if (!S.staff[role]) continue;
       const w = Workers.bodies[role], s = STAFF[role];
       things.push([w.y * TILE, () => {
-        Art.person(c, w, s.color, { apron: role === 'prep' || role === 'butcher', hat: role === 'chef' ? 'chef' : role === 'farmer' || role === 'fisher' || role === 'rancher' ? '#d9b25a' : null });
-        if (S.staff[role].unpaid) bubble(w.x * TILE, w.y * TILE - 40, '💸');
-        else if (w.busy > 0 && w.job) bubble(w.x * TILE, w.y * TILE - 40, w.job.say);
-        else if (w.holding) bubble(w.x * TILE, w.y * TILE - 40, w.holding.i);
-        Art.label(c, s.n, w.x * TILE, w.y * TILE + 22, 10);
+        Art.person(c, w, s.color, { apron: role === 'prep' || role === 'butcher', hat: role === 'chef' ? 'chef' : role === 'farmer' || role === 'fisher' || role === 'rancher' ? 'straw' : null });
+        if (S.staff[role].unpaid) bubble(w.x * TILE, w.y * TILE - 66, '💸');
+        else if (w.busy > 0 && w.job) bubble(w.x * TILE, w.y * TILE - 66, w.job.say);
+        else if (w.holding) bubble(w.x * TILE, w.y * TILE - 66, w.holding.i);
+        Art.label(c, s.n, w.x * TILE, w.y * TILE + 26, 10);
       }]);
     }
-    things.push([chef.y * TILE, () => {
-      Art.person(c, { x: chef.x, y: chef.y, face: chef.face, step: chef.step, path: chef.path.length || keys.size ? [1] : [] }, '#fbfbfb', { hat: 'chef', apron: false });
-      Restaurant.carry.forEach((p, i) => { const x = chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 30, y = chef.y * TILE - 56; Art.oval(c, x, y, 15, 9, '#fff', '#999'); Art.emoji(c, p.i, x, y - 4, 22); });
+    things.push([chef.y * TILE + 1, () => {
+      Art.person(c, { x: chef.x, y: chef.y, dir: chef.dir, step: chef.step, path: chef.path.length || keys.size ? [1] : [] }, '#f4efe2', { hat: 'chef', hair: '#6b3d22', apron: false });
+      Restaurant.carry.forEach((p, i) => bubble(chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 56, chef.y * TILE - 72, p.i));
     }]);
     things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
 
+    const step = Guide.current();
     const near = hover || (UI.current ? null : nearest());
     if (near) { Art.rect(c, near.x * TILE + 1, near.y * TILE + 1, near.w * TILE - 2, near.h * TILE - 2, null, 9, 'rgba(255,240,150,.95)', 3); }
     $('hint').textContent = near && !UI.current ? (hover ? near.name : `E · ${near.name}`) : '';
     for (const f of floats) { c.globalAlpha = clamp(f.t, 0, 1); Art.label(c, f.text, f.x * TILE, f.y * TILE, 14); c.globalAlpha = 1; }
-    const tod = (S.t % DAY_SECONDS) / DAY_SECONDS;
-    if (tod > 0.75) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(30,35,95,${(tod - 0.75) * 0.9})`; c.fillRect(0, 0, canvas.width, canvas.height); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Art.light(c, innerWidth, innerHeight, (S.t % DAY_SECONDS) / DAY_SECONDS, { camX, camY, zoom });
+    c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
+    Guide.drawWorld(c, clock, step, { camX, camY, zoom });
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Guide.drawEdge(c, clock, step, { camX, camY, zoom, width: innerWidth, height: innerHeight });
+    Guide.paintButtons(step);
   }
 
-  let lastOrders = '', lastGoal = '';
+  let lastOrders = '', lastGoal = '', lastIndex = -1;
   function hud() {
     $('h-coins').textContent = Math.floor(S.coins).toLocaleString();
     $('h-rating').textContent = S.rating.toFixed(1);
@@ -244,9 +252,16 @@ const Game = (() => {
     const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div><div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('');
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
-    const goal = GOALS.find(g => !g.done(S));
-    const text = goal ? goal.t : '';
-    if (text !== lastGoal) { lastGoal = text; $('goal').replaceChildren(...(text ? [el('h4', {}, `Goal ${GOALS.indexOf(goal) + 1} of ${GOALS.length}`), el('div', {}, text)] : [])); }
+    const n = Guide.goalIndex(), step = Guide.current();
+    if (lastIndex >= 0 && (n > lastIndex || n < 0)) { UI.toast('✅ Goal complete!', 'good'); Sound.play('good'); }
+    lastIndex = n;
+    const text = n < 0 ? '' : `${n}|${Guide.on()}|${step.text}`;
+    if (text !== lastGoal) {
+      lastGoal = text;
+      $('goal').replaceChildren(...(text ? [el('h4', {}, `Goal ${n + 1} of ${GOALS.length}`), el('div', {}, GOALS[n].t),
+        Guide.on() && el('div', { class: 'next' }, '👉 ' + step.text),
+        el('button', { class: 'small', onclick: () => { Guide.toggle(); hud(); } }, Guide.on() ? 'Hide arrows' : 'Show arrows')].filter(Boolean) : []));
+    }
     $('carry').textContent = Restaurant.carry.length ? 'Carrying: ' + Restaurant.carry.map(p => `${p.i} ${RECIPES[p.id].n}`).join(', ') : '';
   }
 

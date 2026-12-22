@@ -17,6 +17,10 @@ It runs in its own window (no browser needed) and installs for the current user,
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
 - **Compete**: global boards for dishes served, coins earned and restaurant rating.
 
+## Getting started
+
+A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original pixel art drawn in code.
+
 ## Controls
 
 Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, F11 full screen, Esc close.
