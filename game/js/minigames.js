@@ -23,7 +23,11 @@ const Mini = (() => {
     UI.open(title, body => {
       canvas = el('canvas', { class: 'mini', width: W, height: H });
       body.append(el('p', { class: 'mini-help' }, help), canvas);
-    }, { slow: true, onClose: () => { live = null; } });
+    }, { slow: true, onClose: () => {
+      live = null;
+      if (me.pending) { const fn = me.pending; me.pending = null; fn(); }   // finished: hand over the result
+      else if (!me.over) { me.over = true; game.cancel?.(); }               // closed early
+    } });
     const c = canvas.getContext('2d');
     const small = document.createElement('canvas'); small.width = W / PIX; small.height = Math.ceil(H / PIX);
     const sc = small.getContext('2d');
@@ -33,7 +37,7 @@ const Mini = (() => {
     canvas.addEventListener('pointermove', e => game.move?.(...at(e)));
     canvas.addEventListener('pointerup', e => { game.held = false; game.up?.(...at(e)); });
     canvas.addEventListener('pointercancel', () => { game.held = false; });
-    game.finish = (fn, delay = 650) => { if (me.over) return; me.over = true; setTimeout(() => { if (live === me) { live = null; UI.close(); fn(); } }, delay); };
+    game.finish = (fn, delay = 650) => { if (me.over) return; me.over = true; me.pending = fn; setTimeout(() => { if (live === me) UI.close(); }, delay); };
     game.over = () => !!me.over;
     let last = performance.now();
     const frame = now => {
@@ -404,5 +408,5 @@ const Mini = (() => {
     run(kind === 'tree' ? 'Chopping a tree' : 'Breaking a rock', 'Click (or press Space) while the marker is in the green zone.', g);
   }
 
-  return { chop, butcher, clean, fishing, milk, gather, key, get live() { return live; } };
+  return { chop, butcher, clean, fishing, milk, gather, key, run, say, tip, banner, get live() { return live; } };
 })();

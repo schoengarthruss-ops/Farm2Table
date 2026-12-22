@@ -64,10 +64,11 @@ const Guide = (() => {
 
   function stoveStep(i) {
     const b = S.burners[i], dish = b.prep ? PREPS[b.id].n.replace(/^\w+ /, '') : RECIPES[b.id].n.toLowerCase();
-    if (b.p >= Kitchen.burnAt()) return at('stove', `The ${dish} burnt. Press “Bin it”.`, 'off:' + i);
-    if (b.p >= 0.9) return at('stove', `Ready! Press “Take off” on the ${dish}.`, 'off:' + i);
-    if (b.flipped == null && b.p >= 0.4 && b.p <= 0.65) return at('stove', `Press “Flip” now!`, 'flip:' + i);
-    return at('stove', `Cooking the ${dish}. Watch the marker: flip in yellow, take off in green.`, null, { stay: true });
+    const pan = (text, more) => at('stove', text, null, { in: 'stove', ...more });
+    if (b.p >= Kitchen.burnAt()) return pan(`The ${dish} burnt. At the stove, swipe down on the pan to bin it.`);
+    if (b.p >= 0.9) return pan(`Ready! At the stove, swipe down on the pan to serve the ${dish}.`);
+    if (b.flipped == null && b.p >= 0.4 && b.p <= 0.65) return pan('Swipe up on the pan to flip, now!');
+    return pan(`Cooking the ${dish}. Swipe up to flip in yellow, down to serve in green.`, { stay: true });
   }
 
   function dish(id) {
@@ -206,7 +207,7 @@ const Guide = (() => {
     if (on() && step && !Mini.live) {
       if (open) {
         target = step.button ? document.querySelector('#box-body ' + step.button) : null;
-        if (!target && (!step.stay || UI.current.pause)) target = $('box-close');
+        if (!target && !(step.in && step.in === UI.current.id) && (!step.stay || UI.current.pause)) target = $('box-close');
         note = target === $('box-close') ? 'Close this window, then follow the arrows.' : step.text;
       } else if (step.hud) target = document.querySelector(step.hud);
     }

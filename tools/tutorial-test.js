@@ -17,7 +17,8 @@ window.tutorialTest = (async () => {
     Filleting: [[[244, 150], [262, 230], [244, 312]], [[268, 226], [340, 214], [420, 220], [505, 232]], [[505, 182], [492, 230], [505, 280]]]
   };
   async function solve(title) {
-    if (title.startsWith('Chopping ') && !title.includes('tree')) { const id = Object.keys(CHOPS).find(k => title.endsWith(ITEMS[k].n.toLowerCase())); for (let i = 0; i < CHOPS[id].cuts; i++) tap(190 + 340 * (i + 0.5) / CHOPS[id].cuts, 240); }
+    if (Mini.live.game.cooking) await cookByHand();
+    else if (title.startsWith('Chopping ') && !title.includes('tree')) { const id = Object.keys(CHOPS).find(k => title.endsWith(ITEMS[k].n.toLowerCase())); for (let i = 0; i < CHOPS[id].cuts; i++) tap(190 + 340 * (i + 0.5) / CHOPS[id].cuts, 240); }
     else if (title.startsWith('Butchering')) LINES[title].forEach(trace);
     else if (title.startsWith('Filleting')) LINES.Filleting.forEach(trace);
     else if (title.startsWith('Scaling')) { for (let y = 150; y <= 315; y += 14) { fire('pointerdown', 530, y); for (let x = 530; x >= 220; x -= 9) fire('pointermove', x, y); fire('pointerup', 220, y); } }
@@ -42,7 +43,10 @@ window.tutorialTest = (async () => {
     if (trail[trail.length - 1] !== step.text) trail.push(step.text);
     if (same > 250) { report.stuck = step.text; break; }
     Guide.paintButtons(step);
-    if (UI.current) {
+    if (UI.current?.id === 'stove' && step.in === 'stove' && !step.stay) {
+      const burnAt = Kitchen.burnAt(), i = S.burners.findIndex(b => b && (b.p >= 0.9 || (b.flipped == null && b.p >= 0.4 && b.p <= 0.65)));
+      if (i >= 0) swipeStove(i, S.burners[i].p >= 0.9 ? 'down' : 'up');
+    } else if (UI.current) {
       const b = step.button && document.querySelector('#box-body ' + step.button);
       if (b && !b.disabled) { if (!b.classList.contains('guide-glow')) unlit++; b.click(); }
       else if (!step.stay || UI.current.pause) UI.close();

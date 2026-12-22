@@ -46,15 +46,38 @@ const Kitchen = (() => {
   // ---- cooking -----------------------------------------------------------
   const cookTime = r => r.cook * (1 - S.up.stove * 0.1);
   const burnAt = () => 1.35 + S.up.stove * 0.2;
+  let reserved = 0;   // burners claimed by a dish you are still preparing
+  const freeBurners = () => { let n = -reserved; for (let i = 0; i < burnerCount(); i++) if (!S.burners[i]) n++; return n; };
+  function putOn(id, isPrep, q, skill) {
+    const r = isPrep ? PREPS[id] : RECIPES[id];
+    let free = 0; while (S.burners[free]) free++;
+    S.burners[free] = { id, prep: isPrep, i: r.i, p: 0, dur: cookTime(r), q, skill, flipped: null };
+    Sound.play('sizzle');
+  }
+  // the staff's way: straight onto a burner
   function startCooking(id, isPrep) {
     const r = isPrep ? PREPS[id] : RECIPES[id];
-    let free = -1; for (let i = 0; i < burnerCount(); i++) if (!S.burners[i]) { free = i; break; }
-    if (free < 0) { UI.toast('All burners are busy.', 'bad'); return false; }
+    if (freeBurners() <= 0) { UI.toast('All burners are busy.', 'bad'); return false; }
     const q = takeAll(r.need);
     if (q == null) return false;
-    S.burners[free] = { id, prep: isPrep, i: r.i, p: 0, dur: cookTime(r), q, flipped: null };
-    Sound.play('sizzle');
+    putOn(id, isPrep, q);
     return true;
+  }
+  // your way: prepare it by hand, then it goes on a burner (or onto the pass if it is served cold)
+  function handsOn(id, isPrep) {
+    const r = isPrep ? PREPS[id] : RECIPES[id], hot = !!r.cook;
+    if (hot && freeBurners() <= 0) { UI.toast('All burners are busy.', 'bad'); return; }
+    const q = takeAll(r.need);
+    if (q == null) return;
+    if (hot) reserved++;
+    Cook.run(id, isPrep, skill => {
+      if (hot) { reserved--; putOn(id, isPrep, q, skill); stove(); }
+      else { plate(id, clamp(q * 0.6 + skill * 0.4, 0, 1)); counter(); }
+    }, () => {
+      if (hot) reserved--;
+      for (const [k, n] of Object.entries(r.need)) give(k, n, q);
+      UI.toast('You put the ingredients back.');
+    });
   }
   function flip(i) {
     const b = S.burners[i]; if (!b || b.flipped != null) return;
@@ -73,7 +96,7 @@ const Kitchen = (() => {
     S.burners[i] = null;
     if (burnt) { UI.toast(`${b.i} Burnt to a crisp. Into the bin.`, 'bad'); Sound.play('bad'); }
     else {
-      const q = clamp(b.q * 0.5 + cookScore(b, staffQ) * 0.5, 0, 1);
+      const q = clamp(b.skill == null ? b.q * 0.5 + cookScore(b, staffQ) * 0.5 : b.q * 0.35 + b.skill * 0.3 + cookScore(b, staffQ) * 0.35, 0, 1);
       if (b.prep) { for (const [id, n] of Object.entries(PREPS[b.id].gives)) give(id, n, q); if (staffQ == null) UI.toast(`${UI.grade(q)}! ${PREPS[b.id].n.replace(/^\w+ /, '')} ready.`, 'good'); }
       else plate(b.id, q, staffQ != null);
     }
@@ -101,47 +124,26 @@ const Kitchen = (() => {
   }
 
   const unlocked = id => S.stats.dishes >= RECIPES[id].unlock;
-  function burnerRow(b, i) {
-    if (!b) return el('div', { class: 'burner' }, el('span', { class: 'ico' }, '⚪'), el('span', {}, `Burner ${i + 1} is free`));
-    const scale = v => `${clamp(v / 1.8, 0, 1) * 100}%`;
-    const name = b.prep ? PREPS[b.id].n : RECIPES[b.id].n;
-    return el('div', { class: 'burner', 'data-burner': i },
-      el('span', { class: 'ico' }, b.i),
-      el('div', { style: 'flex:1' }, el('b', {}, name),
-        el('div', { class: 'heat' },
-          el('span', { class: 'zone flip', style: `left:${scale(0.4)};width:calc(${scale(0.65)} - ${scale(0.4)})` }),
-          el('span', { class: 'zone', style: `left:${scale(0.9)};width:calc(${scale(1.12)} - ${scale(0.9)})` }),
-          el('i', { style: `left:${scale(b.p)}` }))),
-      el('button', { 'data-guide': 'flip:' + i, onclick: () => flip(i), disabled: b.flipped != null }, b.flipped != null ? 'Flipped' : 'Flip'),
-      el('button', { class: b.p >= burnAt() ? 'warn' : 'go', 'data-guide': 'off:' + i, onclick: () => takeOff(i) }, b.p >= burnAt() ? 'Bin it' : 'Take off'));
-  }
   function recipeCard(id, r, isPrep) {
     const can = hasAll(r.need);
     return el('div', { class: 'card' },
       el('h3', {}, `${r.i} ${r.n}`),
       UI.needList(r.need),
-      el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'make:' + id, disabled: !can, onclick: () => { if (r.cook) { startCooking(id, isPrep); } else assemble(id); UI.refresh(); } }, r.cook ? 'Cook' : 'Plate it'),
+      el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'make:' + id, disabled: !can, onclick: () => handsOn(id, isPrep) }, r.cook ? 'Cook' : 'Plate it'),
         !isPrep && el('span', { class: 'sub' }, `sells ~${r.price}🪙`)));
   }
   function stove() {
     UI.open('Stove', body => {
-      for (let i = 0; i < burnerCount(); i++) body.append(burnerRow(S.burners[i], i));
-      body.append(el('p', { class: 'sub' }, 'Flip while the marker is in the yellow band, take off in the green band. Food keeps cooking while you are away.'));
+      body.append(Cook.stovetop());
+      body.append(el('p', { class: 'sub' }, 'Swipe up on a pan to flip it while the marker is in the yellow band. Swipe down to serve it in the green band. Food keeps cooking while you are away.'));
       body.append(el('h3', { class: 'sec' }, 'Dishes'), el('div', { class: 'grid' }, Object.entries(RECIPES).filter(([id, r]) => r.cook && unlocked(id)).map(([id, r]) => recipeCard(id, r, false))));
       body.append(el('h3', { class: 'sec' }, 'Ingredients'), el('div', { class: 'grid' }, Object.entries(PREPS).map(([id, r]) => recipeCard(id, r, true))));
     }, { live: true, id: 'stove', slow: true });
   }
-  // the stove panel redraws only its moving parts, so buttons stay clickable
   function liveStove() {
     if (UI.current?.id !== 'stove') return;
-    for (let i = 0; i < burnerCount(); i++) {
-      const b = S.burners[i], row = document.querySelector(`[data-burner="${i}"]`);
-      if (!!b !== !!row) { UI.refresh(); return; }
-      if (b && row) {
-        row.querySelector('.heat i').style.left = `${clamp(b.p / 1.8, 0, 1) * 100}%`;
-        if (b.p >= burnAt() && !row.querySelector('button.warn')) { UI.refresh(); return; }
-      }
-    }
+    const top = document.querySelector('#box-body canvas.stovetop');
+    if (top) Cook.drawStove(top);
   }
   function counter() {
     UI.open('Prep counter', body => {
@@ -166,5 +168,5 @@ const Kitchen = (() => {
     }, { pause: true });
   }
 
-  return { chopBoard, fishTable, butcherBlock, stove, counter, pantry, startCooking, takeOff, assemble, tickBurners, liveStove, flip, unlocked, burnAt };
+  return { chopBoard, fishTable, butcherBlock, stove, counter, pantry, startCooking, handsOn, freeBurners, takeOff, assemble, tickBurners, liveStove, flip, unlocked, burnAt };
 })();

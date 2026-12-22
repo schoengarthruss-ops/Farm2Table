@@ -275,7 +275,7 @@ const Game = (() => {
 
   buildMap(); Art.paintGround(); resize(); hud();
   requestAnimationFrame(frame);
-  addEventListener('beforeunload', () => { S.pass.push(...Restaurant.carry.splice(0)); save(); });
+  addEventListener('beforeunload', () => { UI.close(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
   if (!S.seen.intro) { S.seen.intro = true; help(); }
 
   // fast(seconds) runs the clock forward; used by tests

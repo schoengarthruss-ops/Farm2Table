@@ -12,7 +12,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 - **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
 - **Fish**: cast off the dock, fight the catch, then scale and fillet it by hand.
 - **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own.
-- **Cook**: chop ingredients on the board, then plate or grill them. Flip and take off at the right moment.
+- **Cook**: chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze and toss. On the stove, swipe up to flip a pan and down to serve it.
 - **Serve**: keep guests happy to raise your star rating.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
 - **Compete**: global boards for dishes served, coins earned and restaurant rating.

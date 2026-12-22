@@ -41,7 +41,7 @@ window.playtest = (async () => {
   ok('chopped both', count('chopped_tomato') >= 2 && count('chopped_lettuce') >= 2, JSON.stringify(Object.keys(S.inv)));
 
   // plate, open, serve
-  open('counter'); ok('plate salad', click('Plate it') && S.pass.length === 1); UI.close();
+  open('counter'); click('Plate it'); await cookByHand(); ok('plate salad', S.pass.length === 1, `quality ${S.pass[0]?.q.toFixed(2)}`); UI.close();
   S.menu = { salad: true }; Restaurant.toggle(); Game.fast(20);
   const g = Restaurant.guests[0]; ok('guest seated and waiting', g && g.state === 'waiting', g && g.state);
   Restaurant.pickUp(); ok('pick up plate', Restaurant.carry.length === 1);
@@ -88,10 +88,24 @@ window.playtest = (async () => {
   Farm.useNode('rock', 0); for (let i = 0; i < 4; i++) tap(360, 300); await closed(); ok('stone', count('stone') >= 2);
 
   // stove: cook eggs, flip, take off
-  give('egg', 4, 0.8); open('stove'); ok('cook button', click('Cook') && !!S.burners[0]);
-  const b = S.burners[0]; Game.fast(b.dur * 0.5); Kitchen.flip(0); Game.fast(b.dur * 0.5); const before = S.pass.length; Kitchen.takeOff(0);
+  give('egg', 4, 0.8); open('stove'); click('Cook'); await cookByHand(); ok('cook eggs by hand', !!S.burners[0] && S.burners[0].skill > 0.3, `skill ${S.burners[0]?.skill?.toFixed(2)}`);
+  const b = S.burners[0]; Game.fast(b.dur * 0.5); swipeStove(0, 'up'); ok('swipe up flips', S.burners[0].flipped === 1); Game.fast(b.dur * 0.5); const before = S.pass.length; swipeStove(0, 'down');
   ok('dish on pass', S.pass.length === before + 1 && !S.burners[0], `quality ${S.pass.at(-1)?.q.toFixed(2)}`);
   UI.close(); give('egg', 2, 0.8); Kitchen.startCooking('eggs'); Game.fast(40); Kitchen.takeOff(0); ok('burnt food is binned', !S.burners[0] && S.pass.length === before + 1);
+
+  // every dish and ingredient, start to finish, by hand
+  S.up.burners = 0;
+  for (const [id, r, isPrep] of [...Object.entries(RECIPES).map(e => [...e, false]), ...Object.entries(PREPS).map(e => [...e, true])]) {
+    UI.close(); S.burners = []; S.pass.length = 0;
+    for (const [k, n] of Object.entries(r.need)) { delete S.inv[k]; give(k, n, 0.8); }
+    Kitchen.handsOn(id, isPrep);
+    const actions = await cookByHand();
+    const made = r.cook ? S.burners[0]?.id === id : S.pass.some(p => p.id === id);
+    ok(`make ${id}`, made && !Mini.live && Object.keys(r.need).every(k => count(k) === 0), `${actions.join('+')} → ${(r.cook ? S.burners[0]?.skill : S.pass[0]?.q)?.toFixed(2)}`);
+  }
+  // closing half-way hands the ingredients back and frees the burner
+  UI.close(); S.burners = []; delete S.inv.egg; give('egg', 2, 0.8); Kitchen.handsOn('eggs'); const held = count('egg'); UI.close();
+  ok('closing early refunds', held === 0 && count('egg') === 2 && Kitchen.freeBurners() === 1, `egg ${count('egg')}`);
 
   // upgrades and every panel
   S.coins = 100000; S.inv.wood = { n: 999, q: 1 }; S.inv.stone = { n: 999, q: 1 };

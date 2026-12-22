@@ -79,10 +79,10 @@ const Workers = (() => {
         const r = RECIPES[g.order];
         if (!hasAll(r.need)) continue;
         if (!r.cook) return { to: goStation('counter'), time: 4, say: r.i, act: () => Kitchen.assemble(g.order, true) };
-        if (Array.from({ length: burnerCount() }, (_, i) => S.burners[i]).some(b => !b)) return { to: goStation('stove'), time: 2, say: r.i, act: () => Kitchen.startCooking(g.order, false) };
+        if (Kitchen.freeBurners() > 0) return { to: goStation('stove'), time: 2, say: r.i, act: () => Kitchen.startCooking(g.order, false) };
       }
       // stock up on buns and cheese if the menu calls for them
-      for (const [id, p] of Object.entries(PREPS)) if (count(id) < 2 && hasAll(p.need) && Restaurant.menuList().some(m => RECIPES[m].need[id]) && !S.burners.some(b => b && b.id === id) && Array.from({ length: burnerCount() }, (_, i) => S.burners[i]).some(b => !b))
+      for (const [id, p] of Object.entries(PREPS)) if (count(id) < 2 && hasAll(p.need) && Restaurant.menuList().some(m => RECIPES[m].need[id]) && !S.burners.some(b => b && b.id === id) && Kitchen.freeBurners() > 0)
         return { to: goStation('stove'), time: 2, say: p.i, act: () => Kitchen.startCooking(id, true) };
     }
   };

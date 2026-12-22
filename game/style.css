@@ -113,3 +113,5 @@ input { border: 3px solid #7a3f14; border-radius: 4px; background: #fff6dc; }
 .heat, .order .bar, .daybar { border-radius: 2px; }
 #goal .next { background: #ffe066; border: 2px solid #c8901f; border-radius: 3px; }
 table.lb tr.me { background: #ffe066; }
+.stovetop { display: block; width: 100%; border: 4px solid #7a3f14; border-radius: 4px; image-rendering: pixelated; touch-action: none; cursor: grab; margin-bottom: 8px; }
+.stovetop:active { cursor: grabbing; }
