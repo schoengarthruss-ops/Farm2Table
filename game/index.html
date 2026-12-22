@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.workers.dev">
+<title>Farm2Table</title>
+<link rel="icon" href="farm.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+
+<header id="hud">
+  <div class="pill" title="Coins">🪙 <b id="h-coins">0</b></div>
+  <div class="pill" title="Restaurant rating"><span id="h-stars" class="stars"></span> <b id="h-rating">3.0</b></div>
+  <div class="pill" title="Day and time">📅 <b id="h-day">Day 1</b><span class="daybar"><i id="h-daybar"></i></span></div>
+  <div class="pill" title="Dishes served">🍽️ <b id="h-dishes">0</b></div>
+  <button id="h-sign" class="sign closed" title="Open or close the restaurant (O)">CLOSED</button>
+  <span class="grow"></span>
+  <button data-panel="pantry" title="Pantry (I)">🧺 <span>Pantry</span></button>
+  <button data-panel="menu" title="Menu and recipes (R)">📖 <span>Menu</span></button>
+  <button data-panel="upgrades" title="Upgrades (U)">🔨 <span>Upgrades</span></button>
+  <button data-panel="staff" title="Hire workers (H)">👷 <span>Staff</span></button>
+  <button data-panel="leaders" title="Global leaderboard (L)">🏆 <span>Leaders</span></button>
+  <button data-panel="help" title="How to play">❓</button>
+  <button id="h-sound" title="Sound on or off">🔊</button>
+</header>
+
+<aside id="goal"></aside>
+<aside id="orders"></aside>
+<div id="carry"></div>
+<div id="hint"></div>
+<div id="toasts"></div>
+
+<div id="modal" hidden>
+  <div id="box">
+    <div id="box-head"><h2 id="box-title"></h2><button id="box-close" title="Close (Esc)">✕</button></div>
+    <div id="box-body"></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/state.js"></script>
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/kitchen.js"></script>
+<script src="js/farm.js"></script>
+<script src="js/restaurant.js"></script>
+<script src="js/workers.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

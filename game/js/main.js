@@ -1,0 +1,268 @@
+'use strict';
+// The game loop, the chef you control, the camera and the screen furniture.
+const Game = (() => {
+  const canvas = $('world'), c = canvas.getContext('2d');
+  const chef = walker(19, 16, 4.6);
+  const keys = new Set(), floats = [];
+  let zoom = 1, camX = 0, camY = 0, hover = null, hudAt = 0, saveAt = 0, syncAt = 30, clock = 0;
+
+  const float = (pos, text) => floats.push({ x: pos.x + 0.5, y: pos.y, text, t: 1.8 });
+
+  // ---- things you can use ------------------------------------------------
+  const USE = {
+    fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
+    stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
+    coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish(), market: () => Farm.market(),
+    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades()
+  };
+  function targets() {
+    const list = [];
+    for (const k in STATIONS) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
+    for (let i = 0; i < plotCount(); i++) {
+      const p = S.plots[i], pos = plotPos(i);
+      list.push({ x: pos.x, y: pos.y, w: 1, h: 1, stand: true, use: () => Farm.usePlot(i),
+        name: !p.crop ? 'Plant a seed' : p.g >= 1 ? `Harvest ${ITEMS[p.crop].n.toLowerCase()}` : !p.water ? `Water the ${ITEMS[p.crop].n.toLowerCase()}` : `${ITEMS[p.crop].n} · growing` });
+    }
+    TREE_POS.forEach(([x, y], i) => list.push({ x, y, w: 1, h: 1, tall: true, name: 'Chop tree', use: () => Farm.useNode('tree', i) }));
+    ROCK_POS.forEach(([x, y], i) => list.push({ x, y, w: 1, h: 1, name: 'Mine rock', use: () => Farm.useNode('rock', i) }));
+    TABLE_POS.slice(0, tableCount()).forEach(([x, y], i) => {
+      const g = Restaurant.guests.find(g => g.table === i && g.state === 'waiting');
+      list.push({ x, y, w: 1, h: 1, name: g ? `Serve ${g.name}: ${RECIPES[g.order].n}` : `Table ${i + 1}`, use: () => {
+        if (!g) return;
+        if (!Restaurant.serve(i)) UI.toast(`${g.name} wants ${RECIPES[g.order].i} ${RECIPES[g.order].n}.`);
+      } });
+    });
+    return list;
+  }
+  const targetAt = (tx, ty) => targets().find(t => tx >= t.x && tx < t.x + t.w && ty >= (t.tall ? t.y - 0.8 : t.y) && ty < t.y + t.h);
+  function nearest() {
+    let best = null, bd = 1.35;
+    for (const t of targets()) {
+      const dx = Math.max(t.x - chef.x, 0, chef.x - (t.x + t.w)), dy = Math.max(t.y - chef.y, 0, chef.y - (t.y + t.h));
+      // standing on a plot beats being next to one
+      const d = Math.hypot(dx, dy) + Math.hypot(t.x + t.w / 2 - chef.x, t.y + t.h / 2 - chef.y) * 0.05;
+      if (d < bd) { bd = d; best = t; }
+    }
+    return best;
+  }
+  function goUse(t) {
+    const goals = t.stand ? [[t.x, t.y]] : around(t);
+    // prefer the side you are already on
+    goals.sort((a, b) => Math.hypot(a[0] + 0.5 - chef.x, a[1] + 0.5 - chef.y) - Math.hypot(b[0] + 0.5 - chef.x, b[1] + 0.5 - chef.y));
+    sendTo(chef, goals, () => { chef.face = Math.sign(t.x + t.w / 2 - chef.x) || chef.face; t.use(); });
+  }
+
+  // ---- input -------------------------------------------------------------
+  const world = e => [(e.clientX / zoom + camX) / TILE, (e.clientY / zoom + camY) / TILE];
+  canvas.addEventListener('pointerdown', e => {
+    if (UI.current || e.button !== 0) return;
+    const [x, y] = world(e), t = targetAt(x, y);
+    if (t) goUse(t);
+    else if (walkable(Math.floor(x), Math.floor(y))) sendTo(chef, [[Math.floor(x), Math.floor(y)]]);
+  });
+  canvas.addEventListener('pointermove', e => { const [x, y] = world(e); hover = targetAt(x, y) || null; });
+  canvas.addEventListener('pointerleave', () => { hover = null; });
+  const PANELS = { pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
+  const SHORT = { KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders' };
+  const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
+    if (e.code === 'Escape') { UI.close(); return; }
+    if (Mini.key(e, true)) return;
+    if (UI.current) return;
+    if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); }
+    else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); const t = nearest(); if (t) t.use(); }
+    else if (e.code === 'KeyO') Restaurant.toggle();
+    else if (SHORT[e.code]) PANELS[SHORT[e.code]]();
+  });
+  addEventListener('keyup', e => { keys.delete(e.code); Mini.key(e, false); });
+  addEventListener('blur', () => keys.clear());
+  document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => { b.blur(); PANELS[b.dataset.panel](); }));
+  $('h-sign').addEventListener('click', e => { e.currentTarget.blur(); Restaurant.toggle(); });
+  $('h-sound').addEventListener('click', e => { e.currentTarget.blur(); e.currentTarget.textContent = Sound.toggle() ? '🔊' : '🔇'; });
+  $('h-sound').textContent = Sound.on ? '🔊' : '🔇';
+  $('box-close').addEventListener('click', () => UI.close());
+  $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !Mini.live) UI.close(); });
+
+  function keyMove(dt) {
+    let dx = 0, dy = 0;
+    for (const k of keys) { dx += MOVE[k][0]; dy += MOVE[k][1]; }
+    if (!dx && !dy) return false;
+    const len = Math.hypot(dx, dy), step = chef.speed * dt / len, R = 0.26;
+    const free = (x, y) => [[-R, -R], [R, -R], [-R, R], [R, R]].every(([ox, oy]) => walkable(Math.floor(x + ox), Math.floor(y + oy)));
+    chef.path = []; chef.then = null;
+    if (free(chef.x + dx * step, chef.y)) chef.x += dx * step;
+    if (free(chef.x, chef.y + dy * step)) chef.y += dy * step;
+    if (dx) chef.face = Math.sign(dx);
+    chef.step += dt;
+    return true;
+  }
+
+  // ---- panels ------------------------------------------------------------
+  function upgrades() {
+    UI.open('Upgrades', body => {
+      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. Wood comes from the forest and stone from the quarry.`));
+      const groups = {};
+      for (const [id, u] of Object.entries(UPGRADES)) (groups[u.group] ||= []).push([id, u]);
+      for (const [name, list] of Object.entries(groups)) {
+        body.append(el('h3', { class: 'sec' }, name), el('div', { class: 'grid' }, list.map(([id, u]) => {
+          const lv = S.up[id], cost = u.costs[lv];
+          return el('div', { class: 'card' },
+            el('h3', {}, `${u.i} ${u.n}`),
+            el('div', { class: 'sub' }, u.d),
+            el('div', { class: 'sub' }, `Level ${lv} of ${u.costs.length}`),
+            el('div', { class: 'row' }, cost ? el('button', { class: 'go', disabled: S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2], onclick: () => buy(id) }, `${cost[0]}🪙${cost[1] ? ' ' + cost[1] + '🪵' : ''}${cost[2] ? ' ' + cost[2] + '🪨' : ''}`) : el('b', {}, '✓ Maxed')));
+        })));
+      }
+    }, { pause: true });
+  }
+  function buy(id) {
+    const cost = UPGRADES[id].costs[S.up[id]];
+    if (!cost || S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2]) return;
+    spend(cost[0]); take('wood', cost[1]); take('stone', cost[2]);
+    S.up[id]++;
+    if (id === 'sprinkler') Farm.waterAll();
+    Sound.play('good'); UI.toast(`${UPGRADES[id].i} ${UPGRADES[id].n} upgraded!`, 'good'); UI.refresh(); save();
+  }
+  function help() {
+    UI.open('How to play', body => {
+      const part = (t, x) => [el('h3', { class: 'sec' }, t), el('p', {}, x)];
+      body.append(...[
+        part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it.'),
+        part('Gather', 'Harvest and water plots, fish off the dock, collect eggs and milk from your animals, chop trees and break rocks.'),
+        part('Prepare', 'Chop produce on the board, scale and fillet fish at the fish table, and break down whole chickens and sides of beef at the butcher block.'),
+        part('Cook and serve', 'Cold dishes are plated at the prep counter, hot ones on the stove: flip in the yellow band, take off in the green. Pick plates up at the pass and click the guest’s table.'),
+        part('Rating', 'Good ingredients, clean cuts, well-timed cooking, fast service and nicer décor all earn more stars. A better rating brings more guests and bigger tips.'),
+        part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
+        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · Esc close')
+      ].flat());
+    }, { pause: true });
+  }
+
+  // ---- update ------------------------------------------------------------
+  function step(dt) {
+    const ui = UI.current, paused = ui?.pause;
+    clock += dt;
+    if (!paused) {
+      const before = Math.floor(S.t / DAY_SECONDS);
+      S.t += dt;
+      if (!ui) { if (!keyMove(dt)) walk(chef, dt); }
+      Farm.tick(dt);
+      Kitchen.tickBurners(dt);
+      Restaurant.tick(dt, ui?.slow ? dt * 0.35 : dt);
+      Workers.tick(dt);
+      if (Math.floor(S.t / DAY_SECONDS) !== before) endDay();
+    }
+    for (const f of floats) { f.t -= dt; f.y -= dt * 0.5; }
+    while (floats.length && floats[0].t <= 0) floats.shift();
+    if ((saveAt += dt) > 5) { saveAt = 0; save(); }
+    if ((syncAt += dt) > 60) { syncAt = 0; Net.sync(); }
+  }
+  function endDay() {
+    const day = S.today.day, { paid, missed } = Workers.payWages();
+    UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}.`, 'good');
+    if (missed) UI.toast(`⚠️ Not enough coins to pay ${missed} worker${missed > 1 ? 's' : ''}. Open Staff to pay them.`, 'bad');
+    S.today = { day: day + 1, dishes: 0, earned: 0 };
+    save(); Net.sync();
+  }
+
+  // ---- draw --------------------------------------------------------------
+  function resize() {
+    const dpr = devicePixelRatio || 1;
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+    zoom = clamp(Math.min(innerWidth / 1150, innerHeight / 700), 0.75, 1.5);
+  }
+  addEventListener('resize', resize);
+
+  function bubble(x, y, text, p) {
+    Art.rect(c, x - 21, y - 34, 42, 38, '#fff', 12, '#6b4526', 2);
+    Art.emoji(c, text, x, y - 17, 24);
+    if (p != null) Art.bar(c, x - 18, y + 7, 36, p, p > 0.55 ? '#5cbf4a' : p > 0.28 ? '#e9a825' : '#e0432c');
+  }
+  function draw() {
+    const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom;
+    camX = vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw);
+    camY = vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4f8a3b'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
+    c.drawImage(Art.ground, 0, 0);
+    Art.plots(c, clock);
+    Art.nature(c, clock, Farm);
+    Art.stations(c, clock);
+    Art.tables(c, { guests: Restaurant.guests });
+
+    // people and animals, back to front
+    const things = [];
+    Farm.herd('chicken').forEach((a, i) => {
+      const x = (COOP.x + 2.4 + Math.sin(clock * 0.3 + i * 2.1) * 1.3 + (i % 3) * 0.2) * TILE, y = (COOP.y + 2.6 + (i % 4) * 0.7 + Math.cos(clock * 0.23 + i) * 0.25) * TILE;
+      things.push([y, () => { Art.chicken(c, x, y, a.age >= 1, Math.cos(clock * 0.3 + i * 2.1) >= 0 ? 1 : -1, clock + i); if (a.ready) bubble(x, y - 18, '🥚'); else if (a.fed <= 0) bubble(x, y - 18, '🌽'); }]);
+    });
+    Farm.herd('cow').forEach((a, i) => {
+      const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 2.7 + Math.floor(i / 2) * 3 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
+      things.push([y, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1); if (a.ready) bubble(x, y - 34, '🥛'); else if (a.fed <= 0) bubble(x, y - 34, '🌽'); }]);
+    });
+    for (const g of Restaurant.guests) things.push([g.y * TILE, () => {
+      Art.person(c, g, g.shirt, { skin: g.skin });
+      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - 40, RECIPES[g.order].i, g.patience / g.max);
+    }]);
+    for (const role in Workers.bodies) {
+      if (!S.staff[role]) continue;
+      const w = Workers.bodies[role], s = STAFF[role];
+      things.push([w.y * TILE, () => {
+        Art.person(c, w, s.color, { apron: role === 'prep' || role === 'butcher', hat: role === 'chef' ? 'chef' : role === 'farmer' || role === 'fisher' || role === 'rancher' ? '#d9b25a' : null });
+        if (S.staff[role].unpaid) bubble(w.x * TILE, w.y * TILE - 40, '💸');
+        else if (w.busy > 0 && w.job) bubble(w.x * TILE, w.y * TILE - 40, w.job.say);
+        else if (w.holding) bubble(w.x * TILE, w.y * TILE - 40, w.holding.i);
+        Art.label(c, s.n, w.x * TILE, w.y * TILE + 22, 10);
+      }]);
+    }
+    things.push([chef.y * TILE, () => {
+      Art.person(c, { x: chef.x, y: chef.y, face: chef.face, step: chef.step, path: chef.path.length || keys.size ? [1] : [] }, '#fbfbfb', { hat: 'chef', apron: false });
+      Restaurant.carry.forEach((p, i) => { const x = chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 30, y = chef.y * TILE - 56; Art.oval(c, x, y, 15, 9, '#fff', '#999'); Art.emoji(c, p.i, x, y - 4, 22); });
+    }]);
+    things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+
+    const near = hover || (UI.current ? null : nearest());
+    if (near) { Art.rect(c, near.x * TILE + 1, near.y * TILE + 1, near.w * TILE - 2, near.h * TILE - 2, null, 9, 'rgba(255,240,150,.95)', 3); }
+    $('hint').textContent = near && !UI.current ? (hover ? near.name : `E · ${near.name}`) : '';
+    for (const f of floats) { c.globalAlpha = clamp(f.t, 0, 1); Art.label(c, f.text, f.x * TILE, f.y * TILE, 14); c.globalAlpha = 1; }
+    const tod = (S.t % DAY_SECONDS) / DAY_SECONDS;
+    if (tod > 0.75) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(30,35,95,${(tod - 0.75) * 0.9})`; c.fillRect(0, 0, canvas.width, canvas.height); }
+  }
+
+  let lastOrders = '', lastGoal = '';
+  function hud() {
+    $('h-coins').textContent = Math.floor(S.coins).toLocaleString();
+    $('h-rating').textContent = S.rating.toFixed(1);
+    $('h-stars').textContent = UI.stars(S.rating);
+    $('h-day').textContent = 'Day ' + S.today.day;
+    $('h-daybar').style.width = (S.t % DAY_SECONDS) / DAY_SECONDS * 100 + '%';
+    $('h-dishes').textContent = S.stats.dishes.toLocaleString();
+    const sign = $('h-sign'); sign.textContent = S.open ? 'OPEN' : 'CLOSED'; sign.className = 'sign ' + (S.open ? 'open' : 'closed');
+
+    const waiting = Restaurant.guests.filter(g => g.state === 'waiting');
+    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div><div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('');
+    if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
+
+    const goal = GOALS.find(g => !g.done(S));
+    const text = goal ? goal.t : '';
+    if (text !== lastGoal) { lastGoal = text; $('goal').replaceChildren(...(text ? [el('h4', {}, `Goal ${GOALS.indexOf(goal) + 1} of ${GOALS.length}`), el('div', {}, text)] : [])); }
+    $('carry').textContent = Restaurant.carry.length ? 'Carrying: ' + Restaurant.carry.map(p => `${p.i} ${RECIPES[p.id].n}`).join(', ') : '';
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    step(dt); draw(); Kitchen.liveStove();
+    if ((hudAt += dt) > 0.2) { hudAt = 0; hud(); }
+    requestAnimationFrame(frame);
+  }
+
+  buildMap(); Art.paintGround(); resize(); hud();
+  requestAnimationFrame(frame);
+  addEventListener('beforeunload', () => { S.pass.push(...Restaurant.carry.splice(0)); save(); });
+  if (!S.seen.intro) { S.seen.intro = true; help(); }
+
+  // fast(seconds) runs the clock forward; used by tests
+  return { float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };
+})();

@@ -1,0 +1,9 @@
+{
+  "name": "farm2table",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "farm2table", "database_id": "311f3290-8cd5-408a-96e2-ba00cd48b4a3" }
+  ]
+}

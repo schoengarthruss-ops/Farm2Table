@@ -1,0 +1,114 @@
+// Plays the game through its real pointer handlers. In the test browser: add this file to the page as a <script>,
+// then await window.playtest. Anything starting with FAIL needs fixing.
+window.playtest = (async () => {
+  const log = [], ok = (name, cond, extra = '') => log.push(`${cond ? 'ok  ' : 'FAIL'} ${name}${extra ? ' · ' + extra : ''}`);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const canvas = () => document.querySelector('#box-body canvas.mini');
+  const fire = (type, x, y) => { const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + x * r.width / 720, clientY: r.top + y * r.height / 440 })); };
+  HTMLCanvasElement.prototype.setPointerCapture = function () { };
+  const tap = (x, y) => { fire('pointermove', x, y); fire('pointerdown', x, y); fire('pointerup', x, y); };
+  async function trace(line) {
+    fire('pointermove', ...line[0]); fire('pointerdown', ...line[0]);
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1], [bx, by] = line[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 8);
+      for (let k = 1; k <= n; k++) fire('pointermove', ax + (bx - ax) * k / n, ay + (by - ay) * k / n);
+    }
+    fire('pointerup', ...line[line.length - 1]);
+  }
+  const closed = async () => { for (let i = 0; i < 80 && Mini.live; i++) await sleep(50); await sleep(50); };
+  const open = id => { UI.close(); Game.targets().find(t => t.x === STATIONS[id].x && t.y === STATIONS[id].y).use(); };
+  const click = text => { const b = [...document.querySelectorAll('#box-body button')].find(b => !b.disabled && b.textContent.includes(text)); if (b) b.click(); return !!b; };
+
+  UI.close(); S = freshState(); S.seen.intro = true; Workers.reset(); Restaurant.guests.length = 0; Restaurant.carry.length = 0;
+  S.animals[2].age = 1; S.animals[2].ready = true;
+
+  // farm
+  Farm.usePlot(0); ok('harvest lettuce', count('lettuce') === 2, count('lettuce'));
+  Farm.usePlot(2); ok('harvest tomato', count('tomato') === 3);
+  Farm.usePlot(0); ok('seed menu opens', UI.current && $('box-title').textContent === 'Plant a seed'); ok('plant button', click('Plant here') && S.plots[0].crop === 'tomato');
+  Farm.usePlot(0); ok('water', S.plots[0].water);
+  Game.fast(60); ok('crop grows', S.plots[0].g >= 1, S.plots[0].g.toFixed(2));
+
+  // chopping
+  async function chopIt(id) {
+    Mini.chop(id, () => { }); UI.close();
+    open('chop'); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.includes(ITEMS[id].n));
+    ok(`board lists ${id}`, !!card); card.querySelector('button').click();
+    for (let i = 0; i < CHOPS[id].cuts; i++) tap(190 + 340 * (i + 0.5) / CHOPS[id].cuts, 240);
+    await closed(); UI.close();
+  }
+  await chopIt('tomato'); await chopIt('lettuce');
+  ok('chopped both', count('chopped_tomato') >= 2 && count('chopped_lettuce') >= 2, JSON.stringify(Object.keys(S.inv)));
+
+  // plate, open, serve
+  open('counter'); ok('plate salad', click('Plate it') && S.pass.length === 1); UI.close();
+  S.menu = { salad: true }; Restaurant.toggle(); Game.fast(20);
+  const g = Restaurant.guests[0]; ok('guest seated and waiting', g && g.state === 'waiting', g && g.state);
+  Restaurant.pickUp(); ok('pick up plate', Restaurant.carry.length === 1);
+  const coins = S.coins; ok('serve', g && Restaurant.serve(g.table) && S.stats.dishes === 1 && S.coins > coins, `${coins} -> ${S.coins}, review ${S.reviews[0]?.s}`);
+  Restaurant.toggle();
+
+  // butcher a hen and the cow
+  open('coop'); ok('send hen', click('Send to butcher') && count('chicken_whole') === 1);
+  open('butcher'); ok('butcher button', click('Butcher'));
+  for (const l of [[[282, 130], [262, 168], [262, 222]], [[438, 130], [458, 168], [458, 222]], [[240, 288], [290, 292], [334, 322], [342, 378]], [[480, 288], [430, 292], [386, 322], [378, 378]], [[360, 120], [360, 200], [360, 282]]]) await trace(l);
+  await sleep(1400); ok('chicken cut up', count('chicken_wings') >= 2 && count('drumsticks') >= 2 && count('chicken_breast') === 2, `${count('chicken_wings')}/${count('drumsticks')}/${count('chicken_breast')}`);
+  open('pasture'); ok('milk button', click('Milk'));
+  for (let i = 0; i < 14; i++) tap(i % 2 ? 200 : 520, 240);
+  await closed(); ok('milked', count('milk') === 3);
+  open('pasture'); ok('send cow', click('Send to butcher') && count('beef_side') === 1);
+  open('butcher'); click('Butcher');
+  for (const l of [[[232, 112], [222, 190], [240, 260], [232, 338]], [[490, 112], [504, 200], [484, 270], [495, 338]], [[362, 108], [354, 170], [366, 224]], [[236, 228], [310, 218], [392, 228], [488, 220]]]) await trace(l);
+  await sleep(1400); ok('beef cut up', count('steak') >= 4 && count('ribs') >= 3 && count('ground_beef') >= 4, `${count('steak')}/${count('ribs')}/${count('ground_beef')}`);
+
+  // fish: scale by scraping right to left, then fillet
+  give('trout', 1, 0.8); open('fish'); ok('fish button', click('Scale'));
+  for (let y = 150; y <= 315; y += 14) { fire('pointermove', 530, y); fire('pointerdown', 530, y); for (let x = 530; x >= 220; x -= 9) fire('pointermove', x, y); fire('pointerup', 220, y); }
+  await sleep(1100); ok('moves to filleting', $('box-title').textContent.startsWith('Filleting'), $('box-title').textContent);
+  for (const l of [[[244, 150], [262, 230], [244, 312]], [[268, 226], [340, 214], [420, 220], [505, 232]], [[505, 182], [492, 230], [505, 280]]]) await trace(l);
+  await sleep(1400); ok('fillets', count('fish_fillet') >= 2, count('fish_fillet'));
+
+  // fishing: cast, strike on the bite, then hold whenever the fish is above the middle of the green zone
+  S.up.rod = 1;
+  for (let go = 0; go < 4 && !S.stats.caught; go++) {
+    open('dock'); tap(300, 200); let held = false;
+    for (let i = 0; i < 900 && Mini.live; i++) {
+      await sleep(25); if (!Mini.live) break;
+      const p = Mini.live.game.peek();
+      if (p.phase === 'bite') { fire('pointerdown', 300, 200); held = true; }
+      else if (p.phase === 'reel') { const want = p.fish > p.bar + p.zone / 2; if (want !== held) { fire(want ? 'pointerdown' : 'pointerup', 300, 200); held = want; } }
+    }
+    await sleep(200);
+  }
+  ok('catch a fish', S.stats.caught > 0, `caught ${S.stats.caught}`); UI.close(); S.up.rod = 0;
+  // gathering
+  open('dock'); UI.close(); Farm.useNode('tree', 0);
+  for (let i = 0; i < 4; i++) tap(360, 300);
+  await closed(); ok('wood', count('wood') >= 2, count('wood'));
+  Farm.useNode('rock', 0); for (let i = 0; i < 4; i++) tap(360, 300); await closed(); ok('stone', count('stone') >= 2);
+
+  // stove: cook eggs, flip, take off
+  give('egg', 4, 0.8); open('stove'); ok('cook button', click('Cook') && !!S.burners[0]);
+  const b = S.burners[0]; Game.fast(b.dur * 0.5); Kitchen.flip(0); Game.fast(b.dur * 0.5); const before = S.pass.length; Kitchen.takeOff(0);
+  ok('dish on pass', S.pass.length === before + 1 && !S.burners[0], `quality ${S.pass.at(-1)?.q.toFixed(2)}`);
+  UI.close(); give('egg', 2, 0.8); Kitchen.startCooking('eggs'); Game.fast(40); Kitchen.takeOff(0); ok('burnt food is binned', !S.burners[0] && S.pass.length === before + 1);
+
+  // upgrades and every panel
+  S.coins = 100000; S.inv.wood = { n: 999, q: 1 }; S.inv.stone = { n: 999, q: 1 };
+  for (const k in UPGRADES) { let n = 0; while (S.up[k] < UPGRADES[k].costs.length && n++ < 8) { S.inv.wood.n = 999; S.inv.stone.n = 999; Game.upgrades(); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES[k].n)); card.querySelector('button').click(); } }
+  ok('all upgrades buyable', Object.entries(UPGRADES).every(([k, u]) => S.up[k] === u.costs.length), JSON.stringify(S.up)); UI.close();
+  for (const p of ['pantry', 'menu', 'staff', 'help']) { document.querySelector(`[data-panel=${p}]`).click(); ok(`${p} panel`, !!UI.current && $('box-body').children.length > 0); UI.close(); }
+
+  // staff run the whole place
+  S.stats.dishes = 70; for (const r in STAFF) S.staff[r] = { level: 3, unpaid: false };
+  S.menu = Object.fromEntries(Object.keys(RECIPES).map(k => [k, true])); S.open = true;
+  const d0 = S.stats.dishes, t0 = S.t;
+  for (let i = 0; i < 5; i++) Farm.herd('chicken').length < 8 && S.animals.push({ kind: 'chicken', age: 1, fed: 240, timer: 0, ready: false });
+  give('feed', 100, 1);
+  Game.fast(900); Game.fast(900);
+  ok('staff serve guests on their own', S.stats.dishes - d0 >= 10, `${S.stats.dishes - d0} served, ${S.stats.lost} lost in ${Math.round(S.t - t0)}s, rating ${S.rating}, coins ${Math.floor(S.coins)}`);
+  ok('days roll over', S.today.day >= 6, S.today.day);
+  ok('inventory never negative', Object.values(S.inv).every(v => v.n >= 0 && v.q >= 0 && v.q <= 1.0001));
+  save(); const reload = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('save reloads', reload.stats.dishes === S.stats.dishes && reload.up.tables === 3);
+  return log;
+})();

@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS players (
+  id INTEGER PRIMARY KEY,
+  chef TEXT NOT NULL,
+  chef_key TEXT NOT NULL UNIQUE,      -- lower-cased, so "Sam" and "sam" are the same chef
+  restaurant TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  pin_hash TEXT NOT NULL,
+  dishes INTEGER NOT NULL DEFAULT 0,
+  coins INTEGER NOT NULL DEFAULT 0,
+  rating REAL NOT NULL DEFAULT 3,
+  reviews INTEGER NOT NULL DEFAULT 0,
+  save TEXT,
+  rev INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,  -- set to 1 to take a player off the boards
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS players_dishes ON players (hidden, dishes DESC);
+CREATE INDEX IF NOT EXISTS players_coins ON players (hidden, coins DESC);
+CREATE INDEX IF NOT EXISTS players_rating ON players (hidden, rating DESC);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  player_id INTEGER NOT NULL,
+  created INTEGER NOT NULL
+);
+-- counters for slowing down PIN guessing and sign-up spam
+CREATE TABLE IF NOT EXISTS limits (
+  k TEXT NOT NULL,
+  slot INTEGER NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (k, slot)
+);

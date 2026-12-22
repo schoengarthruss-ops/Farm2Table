@@ -1,2 +1,44 @@
 # Farm2Table
-Farm, fish, butcher, chop, cook and serve: a restaurant game for Windows with a global leaderboard.
+
+Grow it, catch it, cook it, serve it. A top-down farming and restaurant game for Windows.
+
+**[Download Farm2TableSetup.exe](https://github.com/schoengarthruss-ops/Farm2Table/releases/latest/download/Farm2TableSetup.exe)**
+
+It runs in its own window (no browser needed) and installs for the current user, without administrator rights. The installer is not code-signed, so Windows may show "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+## What you do
+
+- **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes and wheat.
+- **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
+- **Fish**: cast off the dock, fight the catch, then scale and fillet it by hand.
+- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own.
+- **Cook**: chop ingredients on the board, then plate or grill them. Flip and take off at the right moment.
+- **Serve**: keep guests happy to raise your star rating.
+- **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
+- **Compete**: global boards for dishes served, coins earned and restaurant rating.
+
+## Controls
+
+Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, F11 full screen, Esc close.
+
+## Leaderboard and saves
+
+The game saves on your PC. If you join the leaderboard with a chef name, restaurant name and PIN, the save also goes online once a minute, so you can carry your kitchen to another PC. Chef and restaurant names are public.
+
+Scores are worked out on each player's own computer. The server caps impossible jumps but cannot stop a determined cheater.
+
+## For developers
+
+| Folder | What is in it |
+| --- | --- |
+| `game/` | The whole game: plain HTML, CSS and JavaScript, all art drawn in code |
+| `electron/` | The desktop window |
+| `server/` | Leaderboard: a Cloudflare Worker with a D1 database |
+| `installer/` | `build-installer.ps1 -Version x.y.z` makes the setup program and `latest.json` |
+| `tools/` | Local test server, game playthrough, server tests, icon generator |
+
+Server: in `server/`, run `npx wrangler deploy`. To take a name off the boards:
+
+```
+npx wrangler d1 execute farm2table --remote --command "UPDATE players SET hidden = 1 WHERE chef_key = 'name in lower case'"
+```
