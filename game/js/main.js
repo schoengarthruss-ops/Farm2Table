@@ -320,7 +320,7 @@ const Game = (() => {
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const dt = clamp((now - last) / 1000, 0, 0.1); last = now;   // the first frame can be stamped a moment before the page finished loading
     step(dt); draw(); coins(dt); Kitchen.liveStove();
     if ((hudAt += dt) > 0.2) { hudAt = 0; hud(); }
     requestAnimationFrame(frame);

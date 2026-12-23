@@ -62,7 +62,7 @@ const Mini = (() => {
     let last = performance.now();
     const frame = now => {
       if (live !== me) return;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; me.time += dt;
+      const dt = clamp((now - last) / 1000, 0, 0.05); last = now; me.time += dt;
       game.update?.(dt, me.time);
       words = []; tips = [];
       const stage = layers.begin();
