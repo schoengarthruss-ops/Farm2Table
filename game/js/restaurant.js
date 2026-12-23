@@ -94,7 +94,7 @@ const Restaurant = (() => {
     const r = RECIPES[g.order], waited = 1 - g.patience / g.max, age = S.t - plate.at;
     let score = 1.4 + plate.q * 3.4 + (waited < 0.4 ? 0.6 : waited < 0.7 ? 0.2 : -0.5) + S.up.decor * 0.18 - (age > 100 ? 0.7 : 0);
     const stars = clamp(Math.round(score), 1, 5), v = VIPS[g.vip];
-    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1));
+    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay());
     const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4)) : 0;
     earn(pay + tip);
     S.stats.dishes++; S.today.dishes++;
@@ -159,7 +159,7 @@ const Restaurant = (() => {
   function tick(dt, patienceDt) {
     if (S.open) {
       nextGuest -= dt; rush -= dt;
-      if (nextGuest <= 0) { spawn(); nextGuest = rush > 0 ? rnd(6, 10) : rnd(22, 36) * (1.7 - S.rating / 5); }
+      if (nextGuest <= 0) { spawn(); nextGuest = rush > 0 ? rnd(6, 10) : rnd(22, 36) * (1.7 - S.rating / 5) * (S.prestige ? 0.8 : 1); }   // the city is busier
     }
     for (const g of [...guests]) {
       walk(g, dt);
@@ -174,6 +174,8 @@ const Restaurant = (() => {
       } else if (g.state === 'eating') { g.t -= dt; if (g.t <= 0) leave(g); }
     }
   }
+
+  function reset() { guests.length = 0; carry.length = 0; nextGuest = 4; rush = 0; }
 
   function menu() {
     UI.open('Menu & reviews', body => {
@@ -197,5 +199,5 @@ const Restaurant = (() => {
     }, { pause: true });
   }
 
-  return { guests, carry, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
+  return { guests, carry, reset, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
 })();

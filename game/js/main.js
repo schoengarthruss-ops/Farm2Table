@@ -107,7 +107,7 @@ const Game = (() => {
   // ---- panels ------------------------------------------------------------
   function upgrades() {
     UI.open('Upgrades', body => {
-      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. Wood comes from the forest and stone from the quarry.`));
+      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. ${S.prestige ? 'Wood comes from the park and stone from the building site.' : 'Wood comes from the forest and stone from the quarry.'}`), Prestige.card());
       const groups = {};
       for (const [id, u] of Object.entries(UPGRADES)) (groups[u.group] ||= []).push([id, u]);
       for (const [name, list] of Object.entries(groups)) {
@@ -142,7 +142,8 @@ const Game = (() => {
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
-        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu')
+        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu'),
+        part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
@@ -194,7 +195,7 @@ const Game = (() => {
     const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
     camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
     camY = px(vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh));
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4c8c2e'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = S.prestige ? '#3f424c' : '#4c8c2e'; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     c.imageSmoothingEnabled = false;
     c.drawImage(Art.ground, 0, 0, MW * TILE, MH * TILE);
@@ -262,6 +263,7 @@ const Game = (() => {
     const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('');
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
+    if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast('🏙️ You have it all! Open Upgrades to move to a city restaurant.', 'vip'); Sound.play('fanfare'); }
     const n = Guide.goalIndex(), step = Guide.current();
     if (lastIndex >= 0 && (n > lastIndex || n < 0)) { UI.toast('✅ Goal complete!', 'good'); Sound.play('good'); }
     lastIndex = n;
@@ -283,12 +285,15 @@ const Game = (() => {
     requestAnimationFrame(frame);
   }
 
+  // back to the kitchen, as at the very start (used when moving restaurant)
+  function home() { Object.assign(chef, walker(19, 16, 4.6), { dir: 'down' }); keys.clear(); floats.length = 0; lastIndex = -1; lastGoal = null; }
+
   buildMap(); Art.paintGround(); resize(); hud();
   $('h-served').addEventListener('click', () => Restaurant.milestones());
   requestAnimationFrame(frame);
   addEventListener('beforeunload', () => { UI.close(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
 
   // fast(seconds) runs the clock forward; used by tests
-  return { help, float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };
+  return { help, home, float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };
 })();
 Title.show();

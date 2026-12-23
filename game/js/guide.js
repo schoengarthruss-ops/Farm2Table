@@ -5,7 +5,7 @@ const Guide = (() => {
   let chef = { x: 0, y: 0 };   // handed over by the game once it exists
   const follow = who => { chef = who; };
   const on = () => !S.guideOff;
-  const goalIndex = () => GOALS.findIndex(g => !g.done(S));
+  const goalIndex = () => (S.prestige ? -1 : GOALS.findIndex(g => !g.done(S)));
 
   // ---- building blocks ----------------------------------------------------
   const btn = id => `[data-guide="${id}"]`;

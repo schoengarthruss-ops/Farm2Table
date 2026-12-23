@@ -28,6 +28,10 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 - Dishes-served milestones (10, 25, 50, 100 and on) pay bonus coins, wood and stone. Click the dish counter to see them.
 - Running shoes, in Upgrades, make you walk faster.
 
+## Prestige: the city
+
+Max every upgrade and hire all seven workers, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all.
+
 ## Menu and settings
 
 The game opens on a main menu. Press Esc to return to it, or use the gear button for settings: sound volume and screen size (1024×640 up to 1920×1080, or full screen).

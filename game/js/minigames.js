@@ -445,7 +445,9 @@ const Mini = (() => {
 
   // ---- chopping trees and breaking rocks: hit the marked spots -----------
   function gather(kind, done) {
-    const tree = kind === 'tree', SPOTS = 6, R = 36;
+    // a tree is felled like a real one: every swing lands in one notch at the base, from above then from below
+    const tree = kind === 'tree', SPOTS = 6, R = tree ? 26 : 36, CUT = 322;
+    const depth = () => (marks.length ? 14 + 70 * marks.length / SPOTS : 0);
     const chips = [], marks = [];
     let spot = null, shown = 0, hits = 0, gold = 0, shake = 0, swing = 0, fall = 0, struck = [0, 0];
 
@@ -455,7 +457,8 @@ const Mini = (() => {
         return g.finish(() => done(Math.round(hits * 4 / SPOTS), gold), 650);
       }
       let x, y;
-      do { x = tree ? rnd(322, 398) : rnd(255, 465); y = tree ? rnd(170, 345) : rnd(195, 335); }
+      if (tree) { x = 398 - depth() * 0.6 + rnd(-7, 7); y = CUT + (shown % 2 ? 31 : -31) + rnd(-2, 2); }
+      else do { x = rnd(255, 465); y = rnd(195, 335); }
       while (spot && Math.hypot(x - spot.x, y - spot.y) < 70);
       const rare = Math.random() < 0.15, life = !shown ? 1.4 : rare ? 0.7 : 0.95;
       spot = { x, y, gold: rare, life, left: life };
@@ -464,11 +467,11 @@ const Mini = (() => {
     function strike(x, y) {
       if (g.over() || !spot) return;
       swing = 1; struck = [x, y];
-      if (Math.hypot(x - spot.x, y - spot.y) > R + 8) { spot.left -= 0.15; Sound.play('thunk'); return; }   // a miss costs a little time
+      if (Math.hypot(x - spot.x, y - spot.y) > R + (tree ? 2 : 8)) { spot.left -= 0.15; Sound.play('thunk'); return; }   // a miss costs a little time
       hits++; if (spot.gold) gold++;
       shake = 0.25; Sound.play(spot.gold ? 'coin' : 'chop');
       marks.push({ x: spot.x, y: spot.y, tilt: rnd(-0.5, 0.5) });
-      for (let i = 0; i < 12; i++) chips.push({ x: spot.x, y: spot.y, vx: rnd(-240, 240), vy: rnd(-330, -60), size: rnd(5, 12), color: spot.gold ? '#ffd21f' : tree ? (i % 2 ? '#e8c68c' : '#a86a34') : (i % 2 ? '#d3d7df' : '#7d838f') });
+      for (let i = 0; i < 12; i++) chips.push({ x: spot.x, y: spot.y, vx: tree ? rnd(-60, 320) : rnd(-240, 240), vy: rnd(-330, -60), size: rnd(5, 12), color: spot.gold ? '#ffd21f' : tree ? (i % 2 ? '#e8c68c' : '#a86a34') : (i % 2 ? '#d3d7df' : '#7d838f') });
       next();
     }
 
@@ -482,10 +485,11 @@ const Mini = (() => {
       shape(c, [[380, 92], [404, 92], [408, 360], [430, 390], [388, 382]], '#6b3d22');
       c.strokeStyle = '#5b2c0f'; c.lineWidth = 4; c.lineCap = 'round';
       for (const [x, y, h] of [[332, 130, 50], [352, 210, 70], [338, 300, 40], [378, 150, 40], [372, 280, 66], [392, 225, 34]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 6, y + h / 2, x, y + h); c.stroke(); }
-      for (const m of marks) {   // a notch of pale wood where the axe bit
-        c.save(); c.translate(m.x, m.y); c.rotate(m.tilt);
-        shape(c, [[-24, 0], [0, -9], [24, 0], [0, 9]], '#f0d4a4', '#3b2010', 3);
-        c.restore();
+      if (marks.length) {   // the notch, deeper with every swing
+        const d = depth(), h = 14 + 24 * marks.length / SPOTS;
+        shape(c, [[411, CUT - h], [408 - d, CUT], [411, CUT + h]], '#f0d4a4', '#3b2010', 4);
+        c.strokeStyle = '#c8955a'; c.lineWidth = 3;
+        for (const k of [0.3, 0.6]) { c.beginPath(); c.moveTo(408 - d * k, CUT - h * (1 - k) * 0.8); c.lineTo(408 - d * k, CUT + h * (1 - k) * 0.8); c.stroke(); }
       }
       for (const [x, y, r, col] of [[268, 74, 62, '#2f6b26'], [452, 74, 62, '#2f6b26'], [360, 30, 92, '#357a2b'], [312, 74, 56, '#3f8a30'], [410, 72, 56, '#3f8a30']]) Art.oval(c, x, y, r, r * 0.8, col, '#23461d', 4);
       for (const [x, y] of [[300, 40], [384, 16], [430, 64], [262, 76], [352, 74]]) Art.oval(c, x, y, 20, 13, '#63b044');
@@ -520,9 +524,13 @@ const Mini = (() => {
         for (let i = 0; i < 26; i++) { const x = Art.seeded(i, 3) * W, y = 350 + Art.seeded(i, 8) * 84; Art.rect(c, x, y, tree ? 4 : 10, tree ? 12 : 6, tree ? '#5c9c37' : '#8b7d68', 3); }
         Art.oval(c, 360, 392, 190, 24, 'rgba(0,0,0,.22)');
         const wobble = Math.sin(shake * 90) * 8;
-        if (tree) {
-          c.save(); c.translate(360 + wobble, 396); c.rotate(Math.min(1.45, fall * fall * 6)); c.translate(-360, -396);
-          drawTree(c); c.restore();
+        if (tree && fall && hits) {
+          const hinge = 408 - depth(), part = (top, height) => { c.beginPath(); c.rect(-W, top, W * 3, height); c.clip(); drawTree(c); };
+          c.save(); c.translate(hinge, CUT); c.rotate(Math.min(1.75, fall * fall * 7)); c.translate(-hinge, -CUT); part(-H, H + CUT); c.restore();
+          c.save(); part(CUT, H - CUT); c.restore();
+          Art.oval(c, 360, CUT, 48, 11, '#f0d4a4', '#3b2010', 4); Art.oval(c, 360, CUT, 26, 5, null, '#c8955a', 3);
+        } else if (tree) {
+          c.save(); c.translate(wobble, 0); drawTree(c); c.restore();
         } else if (!fall) { c.save(); c.translate(wobble, 0); drawRock(c); c.restore(); }
         else for (const s of [-1, 1]) {   // split down the middle
           c.save(); c.translate(360 + s * Math.min(70, fall * 320), 388); c.rotate(s * Math.min(0.3, fall * 1.4)); c.translate(-360, -388);
@@ -537,13 +545,13 @@ const Mini = (() => {
           Art.oval(c, x, y, R + 30 * k, R + 30 * k, null, col, 3);   // the ring closes as time runs out
           Art.oval(c, x, y, 11, 11, spot.gold ? '#ffd21f' : '#ff5a3c', '#3b2010', 3);
           if (spot.gold) Art.emoji(c, '✨', x + 28, y - 30, 30);
-          if (shown <= 2) tip(x - R - 26, y, 0, 'Click!');
+          if (shown <= 2) { if (tree) tip(x + R + 26, y, Math.PI, 'Click!'); else tip(x - R - 26, y, 0, 'Click!'); }
         }
-        banner(c, g.over() ? (tree ? 'Timber!' : 'Cracked it!') : `Hit the spots · ${shown} of ${SPOTS}`);
+        banner(c, g.over() ? (!tree ? 'Cracked it!' : hits ? 'Timber!' : 'Too slow!') : `Hit the spots · ${shown} of ${SPOTS}`);
         say(`Hits ${hits}${gold ? ` · gold ${gold}` : ''}`, 640, 410, 20);
       }
     };
-    run(tree ? 'Chopping a tree' : 'Breaking a rock', 'Click each marked spot before its ring closes. Gold spots give extra.', g);
+    run(tree ? 'Chopping a tree' : 'Breaking a rock', tree ? 'Cut the notch at the base: click each mark before its ring closes. Gold marks give extra.' : 'Click each marked spot before its ring closes. Gold spots give extra.', g);
     next();
   }
 

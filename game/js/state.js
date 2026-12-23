@@ -4,7 +4,7 @@ const SAVE_KEY = 'f2t.save.v1';
 
 function freshState() {
   const s = {
-    v: 1, t: 0, coins: 150, open: false,
+    v: 1, t: 0, coins: 150, open: false, prestige: 0,
     inv: {}, up: {}, staff: {},
     plots: [], animals: [], burners: [], pass: [],
     menu: { salad: true, eggs: true, soup: true },

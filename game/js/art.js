@@ -150,7 +150,19 @@ const Art = (() => {
       up: [10, ['.......oo.......', '......oqqo......', '......ohho......', '......ohho......', '......ohho......', '......ohho......', '.......ho.......', '.......o........']],
       side: [8, ['..oo............', '.ohho...........', 'ohhq............', 'ohho............', 'ohho............', '.oo.............']]
     },
-    spiky: Object.fromEntries(['down', 'up', 'side'].map(d => [d, [3, ['.....o...o..o...', '....oho.oho.ho..', '....ohhohhhohho.']]]))
+    spiky: {   // three spikes, centred; from the side they sweep back
+      down: [3, ['.......oo.......', '...o..ohho..o...', '..oho.ohho.oho..', '..ohhohhhhohho..', '..ohhhhhhhhhho..']],
+      up: [3, ['.......oo.......', '...o..ohho..o...', '..oho.ohho.oho..', '..ohhohhhhohho..', '..ohhhhhhhhhho..']],
+      side: [3, ['....o...oo......', '...oho.ohho.o...', '...ohhohhhhoho..', '...ohhhhhhhhho..', '...ohhhhhhhhho..']]
+    }
+  };
+  // under a hat only the fuller sides show, so no tips poke out beside it
+  const UNDER_HAT = {
+    spiky: {
+      down: [6, ['...ohhhhhhhho...', '..ohhhhhhhhhho..']],
+      up: [6, ['...ohhhhhhhho...', '..ohhhhhhhhhho..']],
+      side: [6, ['...ohhhhhhhho...', '...ohhhhhhhhho..']]
+    }
   };
   const people = new Map();
   function sprite(dir, frame, look) {
@@ -161,7 +173,7 @@ const Art = (() => {
     const body = pic([...HEAD[dir], ...BODY[dir], ...LEGS[frame]], pal);
     img = canvas(16, 25); const g = img.getContext('2d');
     g.drawImage(body, 0, 4);
-    const cut = STYLES[look.style]?.[dir];
+    const cut = ((look.hat && UNDER_HAT[look.style]) || STYLES[look.style])?.[dir];
     if (cut) g.drawImage(pic(cut[1], pal), 0, cut[0]);
     face(g, dir, look);
     if (look.hat) g.drawImage(pic(HATS[look.hat], pal), 0, look.hat === 'straw' ? 3 : 1);
@@ -374,6 +386,65 @@ const Art = (() => {
     return cv;
   }
 
+  // ---- the city (after prestige): paving, streets and buildings instead of grass and woods ----
+  const STREET_DECOR = [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10]];   // bushes on the farm; lamps and planters in town
+  const INK = '#2b2e38';
+  function pavement(p, r) {
+    p(0, 0, MW * N, MH * N, '#bdb8ae');
+    for (let y = 0; y < MH * N; y += 8) for (let x = (y / 8) % 2 ? -6 : 0; x < MW * N; x += 12) {
+      if (r(x, y, 4) < 0.12) p(x, y, 12, 8, '#b2ada3');
+      p(x, y, 12, 1, '#a5a096'); p(x, y, 1, 8, '#a5a096');
+    }
+    // planted beds: crops, cows, a park for the trees; a building site for the rocks
+    const bed = (x, y, w, h, base, a, b) => {
+      const X = x * N, Y = y * N, W = w * N, H = h * N;
+      p(X - 2, Y - 2, W + 4, H + 4, '#6f747f'); p(X - 1, Y - 1, W + 2, H + 2, '#d8d4cc'); p(X + 1, Y + 1, W - 2, H - 2, base);
+      for (let i = 0; i < w * h * 5; i++) p(X + 2 + r(i, 20 + x) * (W - 6) | 0, Y + 2 + r(i, 21 + y) * (H - 6) | 0, 2, 2, i % 2 ? a : b);
+    };
+    bed(1.5, 2.5, 7, 8.25, '#72b446', '#86c653', '#5c9c37');
+    bed(20.25, 2.25, 8.5, 7.5, '#72b446', '#86c653', '#5c9c37');
+    bed(1.25, 14.25, 9.25, 12.25, '#72b446', '#86c653', '#5c9c37');
+    bed(32.25, 20.5, 6.5, 6.25, '#a9a39a', '#8b857c', '#cfcac2');
+    for (let x = 32.25 * N; x < 38.75 * N; x += 8) { p(x, 20.5 * N - 6, 4, 3, '#f0c02c'); p(x + 4, 20.5 * N - 6, 4, 3, INK); }
+  }
+  function roadMarks(p) {
+    for (let x = 2 * N; x < 32 * N; x += 14) p(x, 12 * N - 1, 7, 2, '#f0c02c');
+    for (let y = 14 * N; y < 26 * N; y += 14) { p(31 * N - 1, y, 2, 7, '#f0c02c'); p(11.75 * N - 1, y, 2, 7, '#f0c02c'); }
+    for (let y = 11 * N + 4; y < 13 * N - 4; y += 6) p(20 * N + 2, y, 2 * N - 4, 3, '#eef0f2');   // crossing by the kitchen door
+  }
+  function fountain(p, x, y) {
+    const disc = (rad, col, dy = 0) => { for (let j = -rad; j <= rad; j++) { const w = Math.round(Math.sqrt(rad * rad - j * j)); p(x - w, y + dy + j, w * 2 + 1, 1, col); } };
+    disc(19, '#4c4f58'); disc(17, '#c9ced8'); disc(13, '#54a2d6'); disc(5, '#8d929d');
+    p(x - 2, y - 14, 5, 14, '#c9ced8'); p(x - 3, y - 16, 7, 3, '#8d929d');
+    for (const [a, b] of [[0, -22], [0, -20], [-4, -19], [4, -19], [-7, -16], [7, -16], [-9, -11], [9, -11], [-10, -6], [10, -6]]) p(x + a, y + b, 2, 3, '#dff2ff');
+  }
+  function cityEdge(g, p, r) {
+    const paints = [['#a4512f', '#7e3c22'], ['#e2d3ac', '#a8946a'], ['#5f7fa6', '#42597a'], ['#c9933a', '#946824'], ['#4f8a7a', '#356055'], ['#8d6a9c', '#644a72']];
+    const pick = i => paints[(i + S.prestige) % paints.length];
+    // shop fronts along the top
+    for (let x = 0, i = 0; x < MW * N; i++) {
+      const w = 40 + (r(i, 31) * 4 | 0) * 8, h = 23 + (r(i, 32) * 3 | 0) * 2, [wall, dark] = pick(i);
+      p(x, 0, w, h + 1, INK); p(x + 1, 0, w - 2, h, wall); p(x + 1, 0, w - 2, 3, dark);
+      for (let wx = x + 5; wx < x + w - 9; wx += 10) { p(wx - 1, 5, 8, 9, INK); p(wx, 6, 6, 7, r(wx, 33) < 0.35 ? '#ffe9a0' : '#9ed4ea'); p(wx + 3, 6, 1, 7, INK); p(wx, 6, 3, 1, '#ffffff'); }
+      p(x + 3, h - 8, w - 6, 1, INK);
+      for (let k = 0; k * 4 < w - 6; k++) p(x + 3 + k * 4, h - 7, Math.min(4, w - 6 - k * 4), 4, k % 2 ? '#f4efe2' : dark);
+      x += w;
+    }
+    // flat roofs seen from above down both sides and along the bottom, leaving the guests' way in clear
+    const roof = (x, y, w, h, i) => {
+      const [wall, dark] = pick(i);
+      p(x, y, w, h, INK); p(x + 1, y + 1, w - 2, h - 2, wall); p(x + 3, y + 3, w - 6, h - 6, dark);
+      if (w > 20 || h > 30) { const ax = x + 4 + (r(i, 34) * Math.max(1, w - 14) | 0), ay = y + 4 + (r(i, 35) * Math.max(1, h - 12) | 0); p(ax, ay, 8, 6, INK); p(ax + 1, ay + 1, 6, 4, '#c9ced8'); p(ax + 2, ay + 2, 4, 1, '#8d929d'); }
+    };
+    for (const [x0, seed] of [[0, 2], [MW * N - 14, 5]]) for (let y = 24, i = seed; y < MH * N - 16; i++) { const h = Math.min(40 + (r(i, x0 + 36) * 4 | 0) * 8, MH * N - 16 - y); roof(x0, y, 14, h, i); y += h; }
+    for (const [from, to, seed] of [[0, 25.5 * N, 1], [28.5 * N, MW * N, 4]]) for (let x = from, i = seed; x < to; i++) { const w = Math.min(48 + (r(i, 37) * 4 | 0) * 8, to - x); roof(x, MH * N - 16, w, 16, i); x += w; }
+    STREET_DECOR.forEach(([tx, ty], i) => {
+      const x = tx * N, y = ty * N;
+      if (i % 2) { p(x, y + 9, 14, 7, INK); p(x + 1, y + 10, 12, 5, '#a86a34'); g.drawImage(bush, x, y); }
+      else { p(x + 4, y + 13, 8, 3, INK); p(x + 7, y - 6, 2, 20, INK); p(x + 4, y - 11, 8, 6, INK); p(x + 5, y - 10, 6, 4, '#ffe36b'); }
+    });
+  }
+
   // ---- the parts that never move --------------------------------------------
   let ground = null;
   function paintGround() {
@@ -381,12 +452,15 @@ const Art = (() => {
     const g = ground.getContext('2d');
     const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
     const r = (x, y, k = 0) => seeded(x + k * 17, y - k * 31);
+    const city = S.prestige > 0;
     // grass: broad soft patches, then speckles, tufts and flowers
+    if (!city) {
     p(0, 0, MW * N, MH * N, '#72b446');
     for (let i = 0; i < 700; i++) { const x = r(i, 1) * MW * N | 0, y = r(i, 2) * MH * N | 0, w = 6 + r(i, 3) * 14 | 0; p(x, y + 2, w, 4, '#6aab40'); p(x + 2, y, w - 4, 8, '#6aab40'); }
     for (let i = 0; i < 5200; i++) { const x = r(i, 4) * MW * N | 0, y = r(i, 5) * MH * N | 0; p(x, y, 1, 1, r(i, 6) < 0.5 ? '#86c653' : '#5c9c37'); }
     for (let i = 0; i < 900; i++) { const x = r(i, 7) * MW * N | 0, y = r(i, 8) * MH * N | 0; p(x, y, 1, 3, '#4c8c2e'); p(x + 2, y - 1, 1, 4, '#4c8c2e'); p(x + 4, y + 1, 1, 2, '#4c8c2e'); p(x + 2, y - 2, 1, 1, '#9bd460'); }
     for (let i = 0; i < 150; i++) { const x = r(i, 9) * MW * N | 0, y = r(i, 10) * MH * N | 0, col = ['#fff3a3', '#f7c6e0', '#ffffff', '#b9a4ff'][i % 4]; p(x + 1, y, 1, 3, col); p(x, y + 1, 3, 1, col); p(x + 1, y + 1, 1, 1, '#d9741a'); }
+    } else pavement(p, r);
 
     // dirt paths with ragged, grassy edges
     const mask = new Uint8Array(MW * N * MH * N), W = MW * N;
@@ -396,18 +470,21 @@ const Art = (() => {
     for (let y = 0; y < MH * N; y++) for (let x = 0; x < W; x++) {
       if (!inPath(x, y)) continue;
       const edge = d => !inPath(x - d, y) || !inPath(x + d, y) || !inPath(x, y - d) || !inPath(x, y + d);
+      if (city) { p(x, y, 1, 1, edge(2) ? '#e4e1da' : r(x, y, 2) < 0.04 ? '#686c76' : r(x, y, 3) < 0.04 ? '#50535c' : '#5b5e68'); continue; }
       if (edge(1) && r(x, y) < 0.55) continue;
       p(x, y, 1, 1, edge(2) ? '#b9844a' : r(x, y, 2) < 0.04 ? '#c08c50' : r(x, y, 3) < 0.04 ? '#eac688' : '#d9ab6a');
     }
-    for (let i = 0; i < 160; i++) { const x = r(i, 11) * W | 0, y = r(i, 12) * MH * N | 0; if (inPath(x, y) && inPath(x + 3, y + 2)) { p(x, y, 3, 2, '#a8763e'); p(x, y, 2, 1, '#e8c68c'); } }
+    if (city) roadMarks(p);
+    else for (let i = 0; i < 160; i++) { const x = r(i, 11) * W | 0, y = r(i, 12) * MH * N | 0; if (inPath(x, y) && inPath(x + 3, y + 2)) { p(x, y, 3, 2, '#a8763e'); p(x, y, 2, 1, '#e8c68c'); } }
 
     // pond: sandy bank, then water with a darker rim
     const round = (x, y, w, h, rad, col) => { for (let j = 0; j < h; j++) { const dy = j < rad ? rad - j - 0.5 : j >= h - rad ? j - (h - rad) + 0.5 : 0; const cut = Math.round(rad - Math.sqrt(rad * rad - dy * dy)); p(x + cut, y + j, w - cut * 2, 1, col); } };
     const px = POND.x * N, py = POND.y * N, pw = POND.w * N, ph = POND.h * N;
-    round(px - 6, py - 6, pw + 12, ph + 12, 18, '#a8763e'); round(px - 4, py - 4, pw + 8, ph + 8, 16, '#e3c58a');
+    round(px - 6, py - 6, pw + 12, ph + 12, 18, city ? '#4c4f58' : '#a8763e'); round(px - 4, py - 4, pw + 8, ph + 8, 16, city ? '#c9ced8' : '#e3c58a');
     round(px - 1, py - 1, pw + 2, ph + 2, 14, '#2c6a9c'); round(px + 1, py + 2, pw - 2, ph - 3, 13, '#3f8fc8'); round(px + 8, py + 10, pw - 16, ph - 20, 14, '#3a82bd');
     for (let i = 0; i < 260; i++) p(px + 4 + r(i, 13) * (pw - 10) | 0, py + 6 + r(i, 14) * (ph - 12) | 0, 2, 1, r(i, 15) < 0.5 ? '#54a2d6' : '#3577ad');
-    for (const [dx, dy] of [[0.2, 0.08], [0.75, 0.2], [0.65, 0.82], [0.25, 0.92], [0.85, 0.55]]) { const x = px + dx * pw | 0, y = py + dy * ph | 0; blob(p, [[x, y, 4]], ['#23461d', '#357a2b', '#4f9e36', '#7cc444']); p(x, y - 1, 1, 3, '#2c6a9c'); if (dy < 0.5) { p(x - 1, y - 3, 3, 2, '#f7c6e0'); p(x, y - 3, 1, 1, '#e8c158'); } }
+    if (city) fountain(p, px + pw / 2 | 0, py + ph * 0.72 | 0);
+    else for (const [dx, dy] of [[0.2, 0.08], [0.75, 0.2], [0.65, 0.82], [0.25, 0.92], [0.85, 0.55]]) { const x = px + dx * pw | 0, y = py + dy * ph | 0; blob(p, [[x, y, 4]], ['#23461d', '#357a2b', '#4f9e36', '#7cc444']); p(x, y - 1, 1, 3, '#2c6a9c'); if (dy < 0.5) { p(x - 1, y - 3, 3, 2, '#f7c6e0'); p(x, y - 3, 1, 1, '#e8c158'); } }
     // dock
     const dx = DOCK.x * N, dy = DOCK.y * N, dw = DOCK.w * N, dh = DOCK.h * N;
     p(dx + 16, dy + dh, dw - 16, 3, 'rgba(10,30,60,.35)');
@@ -418,11 +495,12 @@ const Art = (() => {
     for (const yard of [COOP, PASTURE]) {
       const x = yard.x * N, y = yard.y * N, w = yard.w * N, h = yard.h * N;
       if (yard === COOP) { round(x + 4, y + 4, w - 8, h - 8, 8, '#d9ab6a'); for (let i = 0; i < 180; i++) p(x + 8 + r(i, 16) * (w - 18) | 0, y + 8 + r(i, 17) * (h - 16) | 0, 3, 1, r(i, 18) < 0.5 ? '#eed28a' : '#b9844a'); }
-      const post = (cx, cy) => { p(cx - 2, cy - 7, 5, 11, '#3b2010'); p(cx - 1, cy - 6, 3, 9, '#b9743c'); p(cx - 1, cy - 6, 3, 1, '#e8b878'); p(cx - 3, cy + 4, 7, 1, 'rgba(30,40,10,.3)'); };
-      const rails = (ax, ay, bw) => { for (const o of [-4, 0]) { p(ax, ay + o, bw, 3, '#3b2010'); p(ax, ay + o + 1, bw, 1, '#c8844a'); } };
+      const [dk, mid, hi] = city ? ['#1f2128', '#4c4f58', '#9aa0aa'] : ['#3b2010', '#b9743c', '#e8b878'];
+      const post = (cx, cy) => { p(cx - 2, cy - 7, 5, 11, dk); p(cx - 1, cy - 6, 3, 9, mid); p(cx - 1, cy - 6, 3, 1, hi); p(cx - 3, cy + 4, 7, 1, 'rgba(30,40,10,.3)'); };
+      const rails = (ax, ay, bw) => { for (const o of [-4, 0]) { p(ax, ay + o, bw, 3, dk); p(ax, ay + o + 1, bw, 1, city ? hi : '#c8844a'); } };
       const l = x + 8, rr = x + w - 9, t = y + 10, b = y + h - 8;
       rails(l, t, rr - l); rails(l, b, rr - l);
-      for (const cx of [l, rr]) { p(cx - 1, t, 3, b - t, '#3b2010'); p(cx, t, 1, b - t, '#c8844a'); }
+      for (const cx of [l, rr]) { p(cx - 1, t, 3, b - t, dk); p(cx, t, 1, b - t, city ? hi : '#c8844a'); }
       for (let cx = l; cx <= rr + 1; cx += (rr - l) / yard.w) { post(cx | 0, t); post(cx | 0, b); }
       for (let cy = t; cy < b; cy += (b - t) / yard.h) { post(l, cy | 0); post(rr, cy | 0); }
     }
@@ -440,10 +518,11 @@ const Art = (() => {
     }
     for (const [x, y] of DOORS) { p(x * N, y * N + 2, N, 12, '#a86a34'); p(x * N, y * N + 4, N, 8, '#c8844a'); }
 
+    if (city) return cityEdge(g, p, r);
     // woods around the edge of the farm, and a few bushes
     for (let x = 0; x < MW; x += 1) { g.drawImage(x % 3 === 1 ? pine : oak, x * N - 9, -26); g.drawImage(x % 3 === 2 ? oak : pine, x * N - 9, MH * N - 34); }
     for (let y = 1; y < MH - 1; y++) { g.drawImage(y % 3 ? pine : oak, -18, y * N - 30); g.drawImage(y % 3 === 1 ? oak : pine, MW * N - 16, y * N - 30); }
-    for (const [x, y] of [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10]]) g.drawImage(bush, x * N, y * N + 3);
+    for (const [x, y] of STREET_DECOR) g.drawImage(bush, x * N, y * N + 3);
   }
 
   // ---- everything that is drawn fresh each frame ------------------------------
@@ -567,7 +646,8 @@ const Art = (() => {
     const lamp = clamp((tod - 0.68) / 0.15, 0, 1);
     if (!lamp) return;
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (const [x, y, r] of [[17, 17, 4], [17, 23, 4], [25, 17, 4], [25, 23, 4], [15.5, 7, 2], [9.8, 12, 2], [34.5, 10.5, 2]]) {
+    const street = S.prestige ? STREET_DECOR.filter((_, i) => !(i % 2)).map(([x, y]) => [x + 0.5, y - 0.4, 2.5]) : [];
+    for (const [x, y, r] of [...street, [17, 17, 4], [17, 23, 4], [25, 17, 4], [25, 23, 4], [15.5, 7, 2], [9.8, 12, 2], [34.5, 10.5, 2]]) {
       const sx = (x * T - view.camX) * view.zoom, sy = (y * T - view.camY) * view.zoom, sr = r * T * view.zoom;
       const g = c.createRadialGradient(sx, sy, 0, sx, sy, sr); g.addColorStop(0, `rgba(255,170,70,${0.2 * lamp})`); g.addColorStop(1, 'rgba(255,170,70,0)');
       c.fillStyle = g; c.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);

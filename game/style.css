@@ -193,3 +193,7 @@ canvas.look { display: block; box-sizing: content-box; margin: 0 auto; image-ren
 @keyframes guide-glow { from { box-shadow: 0 0 4px 3px rgba(255,210,31,.55); } to { box-shadow: 0 0 18px 10px rgba(255,210,31,.95); } }
 #guide-arrow { position: fixed; z-index: 40; transform: translateX(-50%); font: 40px/1 "Segoe UI Symbol", sans-serif; color: #ffd21f; -webkit-text-stroke: 2px #6b3d00; pointer-events: none; animation: guide-bob .5s ease-in-out infinite alternate; }
 @keyframes guide-bob { from { margin-top: -4px; } to { margin-top: 5px; } }
+
+/* the prestige card at the top of Upgrades */
+.card.city { margin-bottom: 6px; }
+.card.city > div.progress:not(.row) { align-self: stretch; margin: 2px 0; padding: 0; background: #00000055; }

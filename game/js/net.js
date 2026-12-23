@@ -36,7 +36,7 @@ const Net = (() => {
   }
 
   function adopt(remote) {
-    S = loadState(remote); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.guests.length = 0; Restaurant.carry.length = 0; save();
+    S = loadState(remote); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.reset(); save();
   }
   async function loadCloud() {
     const r = await api('/api/me');
