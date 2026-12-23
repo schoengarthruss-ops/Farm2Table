@@ -67,6 +67,47 @@ const Dish = (() => {
   const sprinkle = (c, x, y, rx, ry, n = 22, seed = 31) => specks(c, n, seed, x, y, rx, ry, '#4f9e36', 1.7);
 
   const DISHES = {
+    mabel_toast(c) {
+      plate(c);
+      for (const [x, y, a] of [[-11, 5, -0.28], [10, -3, 0.2]]) {
+        c.save(); c.translate(x, y); c.rotate(a);
+        c.beginPath(); c.roundRect(-20, -15, 40, 30, 9); c.fillStyle = shade(c, 0, 0, 22, 17, '#e8a648'); c.fill(); c.strokeStyle = '#8c561a'; c.lineWidth = 2.2; c.stroke();
+        c.beginPath(); c.roundRect(-14, -10, 28, 20, 6); c.fillStyle = '#f8d684'; c.fill();
+        c.restore();
+      }
+      shape(c, [[-6, -12], [8, -11], [7, -1], [-7, -2]], '#fff0a0', '#c9a63a', 1.6); specks(c, 26, 81, 2, 0, 26, 12, '#fffdf4', 1.3); gloss(c, -18, -5, 8, 3, 0.55);
+    },
+    priya_salad(c) {
+      bowl(c, '#e8708c');
+      for (const [x, y, a, col] of [[-23, -4, -0.5, '#7fc445'], [-3, -11, 0.3, '#97d457'], [22, -4, 0.7, '#7fc445'], [-12, 2, 0.2, '#a6de62'], [13, 2, -0.3, '#8ccd4c']]) leaf(c, x, y, 18, 11, col, a, x + 20);
+      for (const [x, y] of [[-18, -3], [7, -9], [19, 4], [-4, 6]]) food(c, 'chopped_strawberry', x, y, 0.3);
+      for (const [x, y] of [[-8, -8], [8, 1], [-22, 5]]) ball(c, x, y, 5, 4, '#fff3cc', '#c9a63a', 1.1);
+    },
+    bruno_meatballs(c) {
+      plate(c);
+      shape(c, [[-34, 6], [-18, -9], [6, -13], [30, -4], [35, 11], [14, 22], [-14, 21], [-30, 17]], '#d8402c', '#8e1f14', 1.8);
+      food(c, 'meatball', 0, 1, 0.92); for (const [x, y, a] of [[-4, -14, -0.6], [6, -12, 0.5]]) leaf(c, x, y, 11, 7, '#4f9c38', a, x + 3);
+    },
+    theo_stew(c) {
+      bowl(c, '#3b72a8', '#e0662c');
+      food(c, 'fish_fillet', -13, -2, 0.46); food(c, 'chopped_potato', 17, 1, 0.34); food(c, 'fish_fillet', 9, -7, 0.34); food(c, 'chopped_tomato', -2, 6, 0.28);
+      sprinkle(c, 0, 0, 30, 9, 16); steam(c, 0, -16);
+    },
+    carmen_churros(c) {
+      plate(c);
+      food(c, 'churro', 2, -1, 1.04);
+      ball(c, 27, 16, 11, 8, '#f4f6fa', '#6a6478', 1.8); oval(c, 27, 13, 8, 5, '#f0a81e', '#a8700a', 1.2); gloss(c, 24, 11, 3, 1.4, 0.8);
+    },
+    juniper_crumble(c) { oval(c, 0, 33, 40, 9, 'rgba(40,16,0,.22)'); food(c, 'crumble', 0, 0, 1.14); steam(c, 0, -22); },
+    kenji_onigiri(c) {
+      plate(c);
+      for (const [x, y] of [[-17, 6], [17, 6], [0, -8]]) {
+        shape(c, [[x, y - 17], [x + 8, y - 11], [x + 16, y + 6], [x + 11, y + 13], [x - 11, y + 13], [x - 16, y + 6], [x - 8, y - 11]], '#fbfaf4', '#a8a490', 2);
+        specks(c, 14, 83 + x, x, y - 1, 9, 9, '#e4e0d0', 1.5);
+        poly(c, [[x - 6, y + 1], [x + 6, y + 1], [x + 6, y + 13], [x - 6, y + 13]], '#22392a', '#10201a', 1.4);
+      }
+    },
+    otto_pie(c) { oval(c, 0, 33, 40, 9, 'rgba(40,16,0,.22)'); food(c, 'shepherd', 0, 0, 1.14); steam(c, 0, -20); },
     grape_juice(c) { drink(c, '#7a2a90'); Food.grapes(c, 22, 22, 0.72); },
     goat_salad(c) {
       bowl(c, '#f4efe2');

@@ -14,6 +14,7 @@ const Kitchen = (() => {
     for (const [id, n] of Object.entries(base)) parts[id] = n + (q >= 0.8 ? bonus[id] || 0 : 0);
     for (const [id, n] of Object.entries(parts)) give(id, n, q);
     S.stats.butchered++;
+    Requests.note('butcher');
     UI.toast(`${UI.grade(q)} butchery! ${Object.entries(parts).map(([id, n]) => `${n}× ${ITEMS[id].n}`).join(', ')}`, 'good');
   };
   const cleanOut = (kind, q) => {
@@ -122,7 +123,7 @@ const Kitchen = (() => {
     }
   }
 
-  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock && (!RECIPES[id].city || S.prestige > 0) && available(RECIPES[id]);
+  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock && (!RECIPES[id].city || S.prestige > 0) && available(RECIPES[id]) && (!RECIPES[id].family || Regulars.knows(RECIPES[id].family));
   function recipeCard(id, r, isPrep) {
     const can = hasAll(r.need);
     return el('div', { class: 'card' },

@@ -4,7 +4,7 @@
 const Prestige = (() => {
   const BONUS = 0.5, PURSE = 500;
   // what a new restaurant inherits; everything else starts over
-  const KEPT = ['t', 'stats', 'today', 'seen', 'vips', 'sinceVip', 'milestones', 'room', 'look', 'owned', 'guideOff', 'mastery', 'home', 'pet', 'petDay', 'rested'];
+  const KEPT = ['t', 'stats', 'today', 'seen', 'vips', 'sinceVip', 'milestones', 'room', 'look', 'owned', 'guideOff', 'mastery', 'home', 'pet', 'petDay', 'rested', 'regulars', 'book', 'dayPage', 'boardHidden'];
 
   const pay = () => 1 + BONUS * S.prestige;
   // `need` is how far an upgrade must go before you can move; the later additions are optional
@@ -47,7 +47,7 @@ const Prestige = (() => {
         el('h3', { class: 'sec' }, 'Starts over'),
         el('p', {}, `Coins (you begin with ${PURSE}), your bank savings and shares, wood, stone and ingredients, upgrades, workers, crops and animals, your menu and your star rating.`),
         el('h3', { class: 'sec' }, 'Comes with you'),
-        el('p', {}, 'Unlocked recipes and their mastery, your chef and everything you bought to style them, your house, furniture and pet, your restaurant’s look, milestones, and your leaderboard totals.'),
+        el('p', {}, 'Unlocked recipes and their mastery, your regulars and collection, your chef and everything you bought to style them, your house, furniture and pet, your restaurant’s look, milestones, and your leaderboard totals.'),
         el('p', {}, el('b', {}, 'There is no moving back.')),
         el('div', { class: 'row' }, el('button', { class: 'go', id: 'city-go', onclick: move }, `${next.icon} Move now`), el('button', { onclick: () => UI.close() }, 'Stay for now')));
     }, { pause: true });

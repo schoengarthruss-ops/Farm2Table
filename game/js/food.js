@@ -412,6 +412,35 @@ const Food = (() => {
       const drop = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.8); c.bezierCurveTo(x + r * 0.5, y - r, x + r, y - r * 0.4, x + r, y + r * 0.15); c.arc(x, y + r * 0.15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.5, y - r, x, y - r * 1.8); paint(c, shade(c, x, y, r, r, '#fbf0d4'), '#b8a470', 1.4); gloss(c, x - r * 0.35, y - r * 0.2, r * 0.22, r * 0.38, 0.9, 0.3); };
       drop(-13, 3, 9); drop(10, -5, 11); drop(8, 17, 6);
     },
+    churro(c) {
+      for (const [x, y, a] of [[-6, -9, 0.22], [6, 8, -0.12]]) {
+        c.save(); c.translate(x, y); c.rotate(a);
+        c.beginPath(); c.roundRect(-31, -6.5, 62, 13, 6.5); paint(c, shade(c, 0, 0, 32, 7, '#d8903a'), '#80501a', 1.6);
+        for (let i = -3; i <= 3; i++) stroke(c, 'rgba(130,70,14,.6)', 1.5, () => { c.moveTo(i * 8.4, -5.5); c.lineTo(i * 8.4 + 3, 5.5); });
+        specks(c, 18, 61 + y, 0, -1, 27, 4, '#fff6dc', 1.2); gloss(c, -18, -3, 9, 1.6, 0.6, 0);
+        c.restore();
+      }
+    },
+    crumble(c) {
+      ball(c, 0, 8, 38, 23, '#c4603a', '#6e2a12', 1.8); oval(c, 0, 1, 34, 18, '#d98a1e', '#8a4a14', 1.4);
+      for (const [x, y, a] of [[-27, 1, 0.5], [26, -3, -0.6], [18, 12, 0.2], [-15, 13, -0.3]]) oval(c, x, y, 7, 3.6, '#f8dc8a', '#b07820', 1, a);
+      // rough crumbs of every size, piled higher in the middle
+      for (let i = 0; i < 70; i++) {
+        const a = i * 2.39, d = Math.sqrt(i / 70), x = Math.cos(a) * 26 * d, y = Math.sin(a) * 12 * d - (1 - d) * 5, r = 2.4 + (i * 7 % 5) * 0.8;
+        c.beginPath();
+        for (let k = 0; k < 6; k++) { const t = k + i, q = r * (0.65 + ((i * 3 + k * 5) % 7) / 12); c[k ? 'lineTo' : 'moveTo'](x + Math.cos(t * 1.05) * q, y + Math.sin(t * 1.05) * q * 0.8); }
+        c.closePath(); c.fillStyle = ['#c8862e', '#e0a448', '#f0c068', '#b8721e'][i * 5 % 4]; c.fill();
+        c.strokeStyle = 'rgba(122,70,14,.55)'; c.lineWidth = 0.7; c.stroke();
+      }
+      specks(c, 16, 79, 0, -3, 22, 9, '#fbe4a8', 1);
+    },
+    meatball(c) { for (const [x, y, r] of [[-19, 4, 13], [17, -3, 13.5], [1, 11, 14]]) { ball(c, x, y, r, r * 0.86, '#8a4426', '#451c0c', 1.6); specks(c, 9, 67 + x, x, y - 2, r * 0.7, r * 0.5, '#b86a40', 1.3); gloss(c, x - r * 0.35, y - r * 0.4, r * 0.3, r * 0.16, 0.5); } },
+    shepherd(c) {
+      ball(c, 0, 8, 39, 23, '#c8d4e4', '#5a6478', 1.8); oval(c, 0, 2, 34, 18, '#7a3a1c', '#451c0c', 1.4);
+      ball(c, 0, -1, 31, 15, '#f6dc8e', '#b08830', 1.4);
+      for (let i = -2; i <= 2; i++) stroke(c, 'rgba(196,140,40,.85)', 2, () => { c.moveTo(i * 11 - 7, -8); c.quadraticCurveTo(i * 11 + 2, 0, i * 11 - 3, 9); });
+      specks(c, 14, 73, 0, -2, 25, 10, '#c8842a', 1.6); gloss(c, -14, -8, 9, 3, 0.5);
+    },
     grape_tart(c) {
       ball(c, 0, 6, 37, 24, '#c98a3c', '#80501a', 1.8); ball(c, 0, 0, 37, 23, '#eec173', '#a9702a', 1.6); oval(c, 0, -1, 29, 17, '#f8e09a', '#c99a44', 1.2);
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; ball(c, Math.cos(a) * 33, Math.sin(a) * 20, 4.2, 3, '#eebb6c', '#a26a26', 0.9); }

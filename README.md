@@ -12,7 +12,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 - **Animals**: raise chickens, cows and pigs, gather eggs, milk the cows, then butcher them at the block, cut by cut. Beehives give honey.
 - **Fish**: three waters, each with its own catch: the pond (sardine, trout, carp), the river (trout, perch, salmon) and the sea pier (mackerel, crab, sea bass, tuna). Better rods find the rarer ones. Scale and fillet fish by hand, or crack crabs open for the meat.
 - **Gather**: chop wood (trees drop apples too) and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades need fewer swings; the finest ones take a single swing and always strike gold.
-- **Cook**: 56 dishes. Chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze, toss, grate cheese, squeeze juice, roll out and crimp pastry, scoop ice cream and pipe cream. On the stove, swipe up to flip a pan and down to serve it.
+- **Cook**: 64 dishes, eight of them family recipes taught by your regulars. Chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze, toss, grate cheese, squeeze juice, roll out and crimp pastry, scoop ice cream and pipe cream. On the stove, swipe up to flip a pan and down to serve it.
 - **Serve**: keep guests happy to raise your star rating. One dish each day is the special and pays half as much again, and serving a dish often earns it up to five mastery stars, each adding 8% to its price.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire up to nine kinds of worker.
 - **Compete**: global boards for dishes served, coins earned and restaurant rating.
@@ -28,6 +28,16 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 - Dishes-served milestones (10, 25, 50, 100 and on) pay bonus coins, wood and stone. Click the dish counter to see them.
 - Running shoes, in Upgrades, make you walk faster.
 - Popularity, in Upgrades, brings guests in more often: 20% more per level.
+
+## Requests, regulars and your collection
+
+Press B for the book.
+
+- **Requests**: after your eighth dish, three jobs are pinned up at a time: serve a kind of dish, catch a fish, harvest a crop, fell trees and so on. There is no time limit, you can swap one a day, and every fifth finished job brings a trophy for your house.
+- **Regulars**: eight people who keep coming back, each with a favourite dish. Good plates fill their hearts, which bring coins, a basket of ingredients, a family recipe, double tips and a keepsake for your house. Now and then they ask for something extra, which you add at the table by hand; you can also serve without it.
+- **Collection**: every dish, fish (with your biggest catch), crop and special guest, with blanks for what you have not found yet.
+
+At the end of each day a summary shows your best seller, why anyone left hungry, tomorrow's special and weather, and what is running low. It can be switched off.
 
 ## Your house and pet
 
@@ -81,7 +91,7 @@ Only the newest version can be played. When the game starts (and every 30 minute
 
 ## Controls
 
-Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. M town map (click a place to walk there), I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, V decorate house, F11 full screen, Esc close or main menu.
+Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. M town map (click a place to walk there), I pantry, R menu, U upgrades, H staff, L leaderboard, B book, C style shop, V decorate house, F11 full screen, Esc close or main menu.
 
 ## Leaderboard and saves
 

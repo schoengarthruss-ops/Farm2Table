@@ -111,8 +111,10 @@ const Delivery = (() => {
     Restaurant.review(stars, `${who()}: ${r.n} — delivered ${spare > 0.4 ? 'hot and fast' : 'just in time'}.`);
     Game.float({ x: door().x, y: (door().y || 0) + 1.8 }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
     Sound.play('coin');
+    const id = order.id;
     finish();
     Restaurant.served();
+    DayEnd.served(id); Requests.note('served', id); Requests.note('deliver'); if (stars === 5) Requests.note('five');
   }
 
   // the door to run to, while you are carrying a box

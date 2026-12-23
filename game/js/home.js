@@ -70,7 +70,44 @@ const Home = (() => {
     window: { n: 'Window', i: '🪟', cost: [200, 8, 4], w: 2, h: 1, lift: 0, comfort: 3, kind: 'wall', draw: k => { slab(k, 5, 1, 38, 21, '#f4efe2'); k.p(8, 4, 32, 15, '#8fd0ec'); k.p(8, 14, 32, 5, '#6fb546'); k.p(23, 3, 2, 17, '#f4efe2'); k.p(7, 11, 34, 1, '#f4efe2'); for (const x of [2, 40]) { k.p(x, 0, 6, 22, '#c4492f'); k.p(x + 1, 0, 2, 22, '#e8715a'); } } },
     clock: { n: 'Wall clock', i: '🕰️', cost: [130, 6, 2], w: 1, h: 1, lift: 0, comfort: 2, kind: 'wall', fx: 'clock', draw: k => { k.oval(12, 11, 10, 10, wood); k.oval(12, 11, 8, 8, '#fbf6ea'); for (const [x, y] of [[11, 4], [11, 17], [5, 10], [18, 10]]) k.p(x, y, 2, 2, '#3a3440'); } },
     trophy: { n: 'Trophy shelf', i: '🏆', cost: [420, 10, 6], w: 2, h: 1, lift: 0, comfort: 4, kind: 'wall', draw: k => { slab(k, 2, 17, 44, 4, wood); for (const x of [8, 22, 36]) { k.poly([[x - 5, 4], [x + 6, 4], [x + 3, 11], [x - 2, 11]], '#f0c02c'); k.p(x - 3, 5, 2, 4, '#fff0a0'); k.p(x, 11, 2, 4, '#c98c14'); k.p(x - 3, 15, 8, 2, '#8a5428'); } } },
-    garland: { n: 'Flower garland', i: '🌸', cost: [90, 0, 0], w: 2, h: 1, lift: 0, comfort: 2, kind: 'wall', draw: k => { for (let x = 2; x < 46; x++) k.p(x, 6 + Math.sin(x / 46 * Math.PI) * 7, 1, 2, '#3f7e28'); for (let i = 0; i < 8; i++) { const x = 4 + i * 5.6, y = 7 + Math.sin(x / 46 * Math.PI) * 7; k.ball(x, y, 3, 3, ['#e85a8a', '#ffd23f', '#ffffff'][i % 3], 0); k.dot(x, y, '#d9741a'); } } }
+    garland: { n: 'Flower garland', i: '🌸', cost: [90, 0, 0], w: 2, h: 1, lift: 0, comfort: 2, kind: 'wall', draw: k => { for (let x = 2; x < 46; x++) k.p(x, 6 + Math.sin(x / 46 * Math.PI) * 7, 1, 2, '#3f7e28'); for (let i = 0; i < 8; i++) { const x = 4 + i * 5.6, y = 7 + Math.sin(x / 46 * Math.PI) * 7; k.ball(x, y, 3, 3, ['#e85a8a', '#ffd23f', '#ffffff'][i % 3], 0); k.dot(x, y, '#d9741a'); } } },
+    // keepsakes from regulars and request-board trophies: `earned` pieces are given, never sold
+    globe: { n: 'Mabel’s globe', i: '🌍', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 14, comfort: 4, draw: k => {
+      k.oval(12, 34, 7, 3, dark(wood, 0.3)); k.p(11, 26, 3, 8, wood); k.ball(12, 17, 9, 9, '#3f8ad0', 0.1); k.oval(9, 14, 4, 3, '#5aac44'); k.oval(15, 20, 3.4, 4, '#5aac44'); k.line(3, 12, 8, 27, '#c99a2e'); k.line(8, 27, 17, 27, '#c99a2e'); k.p(8, 11, 2, 2, '#cfeaff');
+    } },
+    bouquet: { n: 'Priya’s flower stand', i: '💐', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 14, comfort: 4, draw: k => {
+      for (const [x, y, col] of [[7, 12, '#e85a8a'], [12, 7, '#ffd23f'], [17, 12, '#ffffff'], [9, 18, '#b06ad8'], [15, 18, '#ff8a3c']]) { k.line(x, y + 2, 12, 26, '#3f7e28'); k.ball(x, y, 3.6, 3.6, col, 0); k.dot(x, y, '#d9741a'); }
+      k.poly([[5, 23], [19, 23], [16, 36], [8, 36]], '#8d929d'); k.p(5, 22, 14, 3, '#c9ced8'); k.p(7, 27, 2, 7, '#c9ced8');
+    } },
+    pots: { n: 'Bruno’s copper pots', i: '🍲', cost: [0, 0, 0], earned: true, w: 2, h: 1, lift: 0, comfort: 4, kind: 'wall', draw: k => {
+      k.p(2, 3, 44, 3, dark(wood, 0.2)); for (const [x, r] of [[11, 7], [25, 6], [38, 5]]) { k.line(x, 5, x, 10, '#565a68'); k.ball(x, 10 + r, r, r * 0.86, '#d0743a', 0.1); k.p(x - r, 9 + r * 0.4, r * 2, 2, '#f0a060'); }
+    } },
+    ship: { n: 'Theo’s ship in a bottle', i: '⛵', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 8, comfort: 4, draw: k => {
+      for (const x of [4, 17]) k.p(x, 24, 3, 8, dark(wood, 0.3)); slab(k, 2, 20, 20, 5, wood); k.oval(11, 13, 10, 7, '#cfeefa'); k.p(19, 11, 4, 5, '#cfeefa'); k.p(22, 11, 2, 5, '#c8894a');
+      k.poly([[5, 15], [17, 15], [14, 18], [8, 18]], '#8a5428'); k.p(11, 7, 1, 8, '#4a2a14'); k.poly([[12, 7], [17, 13], [12, 13]], '#ffffff'); k.poly([[10, 9], [6, 13], [10, 13]], '#c4492f');
+    } },
+    easel: { n: 'Carmen’s painting', i: '🎨', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 22, comfort: 4, draw: k => {
+      k.line(12, 3, 4, 44, wood, 2); k.line(12, 3, 20, 44, wood, 2); k.line(12, 3, 12, 40, dark(wood, 0.3), 2); slab(k, 2, 9, 20, 22, '#c99a2e'); k.p(4, 11, 16, 18, '#2a1a44'); k.poly([[12, 14], [17, 27], [7, 27]], '#d0362a'); k.ball(12, 14, 2.4, 2.4, '#f0b48c', 0); k.p(6, 26, 12, 2, '#f0c02c'); k.p(3, 31, 18, 3, wood);
+    } },
+    rocking: { n: 'Juniper’s rocking chair', i: '🪑', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 12, comfort: 5, draw: k => {
+      for (const x of [5, 16]) { k.p(x, 4, 3, 24, wood); k.p(x, 4, 1, 24, lit(wood, 0.3)); } slab(k, 6, 6, 12, 5, wood); slab(k, 6, 14, 12, 4, wood); slab(k, 3, 22, 18, 7, '#d98a1f'); for (const x of [4, 18]) k.p(x, 29, 2, 4, dark(wood, 0.2)); k.line(1, 31, 6, 34, dark(wood, 0.3), 2); k.line(6, 34, 18, 34, dark(wood, 0.3), 2); k.line(18, 34, 23, 31, dark(wood, 0.3), 2);
+    } },
+    bonsai: { n: 'Kenji’s bonsai', i: '🌳', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 10, comfort: 4, draw: k => {
+      for (const x of [5, 16]) k.p(x, 27, 3, 6, dark(wood, 0.3)); slab(k, 3, 24, 18, 4, wood); k.p(6, 19, 12, 6, '#3b72a8'); k.p(5, 18, 14, 2, '#5a90c8');
+      k.line(12, 18, 10, 12, '#6a3c14', 3); k.line(10, 12, 15, 8, '#6a3c14', 2); k.ball(8, 10, 5, 3.4, '#4f9c38', 0.3); k.ball(16, 7, 5.4, 3.6, '#5aac44', 0.3); k.ball(12, 13, 4, 2.6, '#3f8a2e', 0.3);
+    } },
+    cuckoo: { n: 'Otto’s cuckoo clock', i: '🕰️', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 0, comfort: 4, kind: 'wall', fx: 'clock', draw: k => {
+      k.poly([[1, 7], [12, 0], [23, 7]], '#8a2a1c'); slab(k, 3, 6, 18, 14, wood); k.oval(12, 11, 7, 7, '#fbf6ea'); for (const [x, y] of [[11, 5], [11, 16], [6, 10], [17, 10]]) k.p(x, y, 2, 2, '#3a3440'); for (const x of [8, 15]) { k.p(x, 20, 1, 3, '#c99a2e'); k.ball(x, 22, 1.6, 2, '#c99a2e', 0); }
+    } },
+    rosette: { n: 'Market rosette', i: '🏵️', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 0, comfort: 3, kind: 'wall', draw: k => {
+      k.poly([[9, 12], [7, 22], [10, 20], [12, 23], [13, 12]], '#2f6ab0'); k.poly([[11, 12], [14, 23], [15, 19], [18, 21], [15, 12]], '#c4492f'); for (let i = 0; i < 10; i++) k.ball(12 + Math.cos(i * 0.63) * 6, 9 + Math.sin(i * 0.63) * 6, 2.6, 2.6, '#3b82c8', 0); k.ball(12, 9, 5, 5, '#f0c02c', 0); k.oval(12, 9, 2.4, 2.4, '#fff0a0');
+    } },
+    gnome: { n: 'Garden gnome', i: '🍄', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 10, comfort: 3, draw: k => {
+      k.oval(12, 31, 8, 3, '#6a6a74'); k.poly([[6, 30], [8, 19], [16, 19], [18, 30]], '#3b72a8'); k.p(7, 25, 10, 2, '#4a2a14'); k.ball(12, 16, 5, 4.4, '#f0c49a', 0); k.poly([[7, 17], [12, 27], [17, 17]], '#f4f2ec'); k.poly([[6, 14], [12, 1], [18, 14]], '#d0362a'); k.p(10, 14, 1, 2, '#2a1a20'); k.p(14, 14, 1, 2, '#2a1a20'); k.ball(12, 17, 1.6, 1.6, '#e8908c', 0);
+    } },
+    ladle: { n: 'Golden ladle', i: '🥄', cost: [0, 0, 0], earned: true, w: 1, h: 1, lift: 0, comfort: 4, kind: 'wall', draw: k => {
+      slab(k, 4, 2, 16, 20, '#8a5428'); k.p(11, 4, 3, 12, '#f0c02c'); k.p(11, 4, 1, 12, '#fff0a0'); k.p(11, 3, 6, 3, '#f0c02c'); k.ball(12, 17, 5, 3.6, '#f0c02c', 0); k.oval(12, 16, 3.4, 1.8, '#c98c14');
+    } }
   };
   const solidPiece = f => f.kind !== 'rug' && f.kind !== 'wall' && f.solid !== false;
   const sprites = new Map();
@@ -105,6 +142,9 @@ const Home = (() => {
     return seen.size === IN.w * IN.h - block.size;
   }
 
+  const owns = id => !!(S.home.stored[id] || S.home.placed.some(p => p.id === id));
+  // a keepsake or trophy turns up in storage
+  function award(id) { if (!owns(id)) { S.home.stored[id] = 1; save(); } }
   const comfort = () => placed().reduce((n, p) => n + FURN[p.id].comfort, 0);
   const tipBonus = () => 1 + Math.min(0.15, Math.floor(comfort() / 4) * 0.01);
   const inside = w => w.x >= IN.x && w.x < IN.x + IN.w && w.y >= IN.y - 1 && w.y < IN.y + IN.h;
@@ -195,7 +235,7 @@ const Home = (() => {
       if (!stored.length) body.append(el('p', {}, 'Nothing in storage.'));
       else body.append(el('div', { class: 'grid' }, stored.map(([id, n]) => el('div', { class: 'card' }, picture(id), el('h3', {}, `${FURN[id].n}${n > 1 ? ' ×' + n : ''}`),
         el('div', { class: 'row' }, el('button', { class: holding === id ? '' : 'go', 'data-place': id, onclick: () => { holding = holding === id ? null : id; UI.refresh(); } }, holding === id ? '✓ Placing' : 'Place'))))));
-      body.append(el('h3', { class: 'sec' }, `Furniture shop · ${Math.floor(S.coins)}🪙 ${count('wood')}🪵 ${count('stone')}🪨`), el('div', { class: 'grid' }, Object.entries(FURN).map(([id, f]) => el('div', { class: 'card' }, picture(id), el('h3', {}, f.n),
+      body.append(el('h3', { class: 'sec' }, `Furniture shop · ${Math.floor(S.coins)}🪙 ${count('wood')}🪵 ${count('stone')}🪨`), el('div', { class: 'grid' }, Object.entries(FURN).filter(([, f]) => !f.earned).map(([id, f]) => el('div', { class: 'card' }, picture(id), el('h3', {}, f.n),
         el('div', { class: 'sub' }, `Comfort +${f.comfort}${f.kind === 'wall' ? ' · wall' : f.kind === 'rug' ? ' · rug' : ''}`),
         el('div', { class: 'row' }, el('button', { class: 'go', 'data-furn': id, disabled: !affordable(f), onclick: () => { if (buy(id)) { Sound.play('coin'); holding = id; UI.refresh(); } } }, `${f.cost[0]}🪙${f.cost[1] ? ' ' + f.cost[1] + '🪵' : ''}${f.cost[2] ? ' ' + f.cost[2] + '🪨' : ''}`))))));
       for (const [slot, title] of [['floor', 'Floor'], ['wall', 'Walls']]) body.append(el('h3', { class: 'sec' }, title),
@@ -359,5 +399,5 @@ const Home = (() => {
     return list;
   }
 
-  return { FURN, PETS, IN, pet, fits, place, pickUp, buy, comfort, tipBonus, inside, solids, panel, rest, soak, adopt, cuddle, marketCard, follow, scenery, targets };
+  return { owns, award, FURN, PETS, IN, pet, fits, place, pickUp, buy, comfort, tipBonus, inside, solids, panel, rest, soak, adopt, cuddle, marketCard, follow, scenery, targets };
 })();

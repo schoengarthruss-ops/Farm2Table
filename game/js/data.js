@@ -136,7 +136,16 @@ const RECIPES = {
   crayfish_boil: { n: 'Crayfish Boil',   i: '🦞', price: 112, cook: 22, unlock: 0, mountain: true, need: { crayfish_tail: 2, corn: 1, chopped_potato: 1, chopped_garlic: 1 } },
   grilled_eel:  { n: 'Grilled Eel',      i: '🍱', price: 118, cook: 20, unlock: 0, mountain: true, need: { eel_fillet: 1, rice: 2 } },
   fondue:       { n: 'Cheese Fondue',    i: '🫕', price: 128, cook: 22, unlock: 0, mountain: true, need: { cheese: 2, goat_cheese: 1, bun: 1, chopped_garlic: 1 } },
-  herb_ribs:    { n: 'Herb Roast Ribs',  i: '🍖', price: 130, cook: 28, unlock: 0, mountain: true, need: { ribs: 1, chopped_herbs: 1, chopped_potato: 1 } }
+  herb_ribs:    { n: 'Herb Roast Ribs',  i: '🍖', price: 130, cook: 28, unlock: 0, mountain: true, need: { ribs: 1, chopped_herbs: 1, chopped_potato: 1 } },
+  // family recipes: each is taught by the regular named in `family`, at three hearts
+  mabel_toast:     { n: 'Mabel’s French Toast', i: '🍞', price: 66,  cook: 16, unlock: 0, family: 'mabel',   need: { bun: 1, egg: 1, milk: 1 } },
+  priya_salad:     { n: 'Priya’s Berry Salad',  i: '🥗', price: 70,  cook: 0,  unlock: 0, family: 'priya',   need: { chopped_lettuce: 1, chopped_strawberry: 1, cheese: 1 } },
+  bruno_meatballs: { n: 'Bruno’s Meatballs',    i: '🧆', price: 108, cook: 22, unlock: 0, family: 'bruno',   need: { ground_beef: 1, chopped_tomato: 2, chopped_garlic: 1 } },
+  theo_stew:       { n: 'Theo’s Fish Stew',     i: '🍲', price: 92,  cook: 22, unlock: 0, family: 'theo',    need: { fish_fillet: 2, chopped_potato: 1, chopped_tomato: 1 } },
+  carmen_churros:  { n: 'Carmen’s Churros',     i: '🥖', price: 86,  cook: 18, unlock: 0, family: 'carmen',  need: { flour: 2, egg: 1, honey: 1 } },
+  juniper_crumble: { n: 'Juniper’s Crumble',    i: '🥧', price: 98,  cook: 24, unlock: 0, family: 'juniper', need: { chopped_apple: 2, flour: 1, honey: 1 } },
+  kenji_onigiri:   { n: 'Kenji’s Rice Balls',   i: '🍙', price: 68,  cook: 0,  unlock: 0, family: 'kenji',   need: { rice: 3, fish_fillet: 1 } },
+  otto_pie:        { n: 'Otto’s Shepherd’s Pie', i: '🥧', price: 120, cook: 26, unlock: 0, family: 'otto',   need: { ground_beef: 1, chopped_potato: 2, chopped_carrot: 1 } }
 };
 // Things you cook that are ingredients rather than dishes.
 const PREPS = {

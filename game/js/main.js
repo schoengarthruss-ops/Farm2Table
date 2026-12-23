@@ -76,8 +76,8 @@ const Game = (() => {
   });
   canvas.addEventListener('pointermove', e => { const [x, y] = world(e); hover = targetAt(x, y) || null; });
   canvas.addEventListener('pointerleave', () => { hover = null; });
-  const PANELS = { map: () => TownMap.panel(), wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
-  const SHORT = { KeyM: 'map', KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
+  const PANELS = { book: () => Journal.open(), map: () => TownMap.panel(), wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
+  const SHORT = { KeyB: 'book', KeyM: 'map', KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
@@ -146,6 +146,8 @@ const Game = (() => {
       const part = (t, x) => [el('h3', { class: 'sec' }, t), el('p', {}, x)];
       body.append(...[
         part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it. Lost? Open the Map (M) and click a place to walk there.'),
+        part('The book', 'Press B. Requests are three open jobs with no time limit. Regulars are people who come back: fill their hearts for presents, a family recipe and a keepsake, and add any extra they ask for at the table. The collection shows everything you have cooked, caught and grown.'),
+        part('Each day', 'At the end of a day a summary shows your best seller, why anyone left, and what is running low. You can switch it off on that page and open it again from the book.'),
         part('Gather', 'Harvest and water plots, collect eggs and milk from your animals, chop trees (for wood and apples) and break rocks.'),
         part('New land', 'South of the restaurant: the pig pen (piglets are sold at the market; pigs give bacon, sausages and chops), beehives for honey, and a second field once you have more than 24 plots.'),
         part('Specials and mastery', 'One dish each day is the special and pays half as much again. Serve a dish often to earn up to five mastery stars, each adding 8% to its price.'),
@@ -157,7 +159,7 @@ const Game = (() => {
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
-        part('Keys', 'O open/close · M map · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
+        part('Keys', 'O open/close · B book · M map · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move on from the Upgrades page: first to a city restaurant, then to a lodge in the mountains. You start again, but dishes pay more.'),
@@ -196,7 +198,7 @@ const Game = (() => {
     if ((syncAt += dt) > 60) { syncAt = 0; Net.sync(); }
   }
   function endDay() {
-    const day = S.today.day, { paid, missed, fromBank } = Workers.payWages();
+    const ended = S.today, day = S.today.day, { paid, missed, fromBank } = Workers.payWages();
     UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}${fromBank ? ` (${fromBank}🪙 from the bank)` : ''}.`, 'good');
     if (missed) UI.toast(`⚠️ Not enough coins to pay ${missed} worker${missed > 1 ? 's' : ''}. Open Staff to pay them.`, 'bad');
     S.today = { day: day + 1, dishes: 0, earned: 0, special: S.today.special };
@@ -204,6 +206,7 @@ const Game = (() => {
     const bank = Bank.newDay();
     if (bank.paid) UI.toast(`🏦 Your savings earned ${bank.paid}🪙 interest.`, 'good');
     if (bank.news) UI.toast('📰 ' + bank.news, 'vip');
+    DayEnd.record(ended, { paid, missed, interest: bank.paid || 0 });
     save(); Net.sync();
   }
 
@@ -221,7 +224,8 @@ const Game = (() => {
   const OUTFITS = ['jacket', 'shirt', 'dress', 'sweater', 'overalls', 'jacket'], CUTS = ['short', 'short', 'long', 'ponytail', 'spiky', 'short'];
   const VIP_LOOK = { critic: { outfit: 'jacket', inner: '#f4efe2', extra: 'glasses', style: 'short' }, royal: { outfit: 'dress', inner: '#f0c02c', style: 'long' }, blogger: { outfit: 'dress', inner: '#ffffff', style: 'ponytail' }, gardener: { outfit: 'overalls', pants: '#3a5a9a', extra: 'moustache', style: 'short' } };
   const guestLook = g => {
-    const v = VIPS[g.vip];
+    const v = VIPS[g.vip], known = Regulars.PEOPLE[g.regular];
+    if (known) return { ...known.look };
     if (v) return { skin: g.skin, hair: v.look.hair, hat: v.look.hat, ...VIP_LOOK[g.vip] };
     const outfit = OUTFITS[g.id % OUTFITS.length];
     return { skin: g.skin, outfit, style: outfit === 'dress' ? (g.id % 2 ? 'long' : 'ponytail') : CUTS[(g.id * 5 + 1) % CUTS.length], extra: g.id % 7 === 3 ? 'glasses' : g.id % 11 === 6 ? 'moustache' : null };
@@ -264,7 +268,8 @@ const Game = (() => {
       const v = VIPS[g.vip];
       Art.person(c, g, g.shirt, { ...guestLook(g), eat: g.state === 'eating' });
       if (v) { Art.sparkle(c, g.x * TILE, g.y * TILE, clock); Art.label(c, v.n, g.x * TILE, g.y * TILE + 26, 10); }
-      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - (v ? 104 : 90), 'd:' + g.order, g.patience / g.max, v && '#ffd443');   // higher, so their hat shows
+      if (g.regular) Art.label(c, `${g.name} ${'♥'.repeat(Regulars.hearts(g.regular))}${g.twist && g.state === 'waiting' ? ` +${ITEMS[g.twist].n.toLowerCase()}` : ''}`, g.x * TILE, g.y * TILE + 26, 10);
+      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - (v || g.regular ? 104 : 90), 'd:' + g.order, g.patience / g.max, v ? '#ffd443' : g.regular && '#ffd6e4');   // higher, so their hat shows
     }]);
     for (const role in Workers.bodies) {
       if (!S.staff[role]) continue;
@@ -319,22 +324,30 @@ const Game = (() => {
     const sign = $('h-sign'); sign.textContent = S.open ? 'OPEN' : 'CLOSED'; sign.className = 'sign ' + (S.open ? 'open' : 'closed');
 
     const waiting = Restaurant.guests.filter(g => g.state === 'waiting');
-    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}">${Dish.html('d:' + g.order, 'ico')}<div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
+    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}">${Dish.html('d:' + g.order, 'ico')}<div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : g.regular ? `<b>💗 ${g.name}${g.twist ? ` · ${Regulars.wants(g)}` : ''}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
     if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast(S.area === 'farm' ? '🏙️ You have it all! Open Upgrades to move to a city restaurant.' : '⛰️ You have it all! Open Upgrades to move to a mountain lodge.', 'vip'); Sound.play('fanfare'); }
     const n = Guide.goalIndex(), step = Guide.current();
     if (lastIndex >= 0 && (n > lastIndex || n < 0)) { UI.toast('✅ Goal complete!', 'good'); Sound.play('good'); }
     lastIndex = n;
-    const text = n < 0 ? '' : `${n}|${Guide.on()}|${step.text}`;
+    // once the lessons are done the request board takes their place; the last goal is the long game, so it sits underneath
+    const board = Requests.ensure(), long = n === GOALS.length - 1, jobs = n < 0 || long ? board : [];
+    const text = jobs.length ? `jobs|${n}|${Guide.on()}|${!!S.boardHidden}|${jobs.map(j => Requests.text(j) + j.have).join('|')}` : n >= 0 ? `${n}|${Guide.on()}|${step.text}` : '';
     if (text !== lastGoal) {
       lastGoal = text;
-      $('goal').replaceChildren(...(text ? [el('h4', {}, `Goal ${n + 1} of ${GOALS.length}`), el('div', {}, GOALS[n].t),
+      $('goal').replaceChildren(...(!text ? [] : !jobs.length ? [el('h4', {}, `Goal ${n + 1} of ${GOALS.length}`), el('div', {}, GOALS[n].t),
         Guide.on() && el('div', { class: 'next' }, '👉 ' + step.text),
-        el('button', { class: 'small', onclick: () => { Guide.toggle(); hud(); } }, Guide.on() ? 'Hide arrows' : 'Show arrows')].filter(Boolean) : []));
+        el('button', { class: 'small', onclick: () => { Guide.toggle(); hud(); } }, Guide.on() ? 'Hide arrows' : 'Show arrows')].filter(Boolean)
+        : [el('h4', {}, 'Requests'), ...(S.boardHidden ? [] : jobs.map(j => el('div', { class: 'job' }, el('b', {}, Requests.text(j)), el('small', {}, `${j.have} of ${j.need} · ${Requests.rewardText(j)}`), el('div', { class: 'bar' }, el('i', { style: `width:${j.have / j.need * 100}%` }))))),
+          long && el('div', { class: 'job' }, `🏆 Goal ${n + 1}: ${GOALS[n].t}`),
+          el('div', { class: 'row' }, el('button', { class: 'small', id: 'jobs-open', onclick: e => { e.currentTarget.blur(); Journal.open('requests'); } }, 'Open'),
+            el('button', { class: 'small', id: 'jobs-hide', onclick: () => { S.boardHidden = !S.boardHidden; save(); hud(); } }, S.boardHidden ? 'Show' : 'Hide'),
+            long && el('button', { class: 'small', id: 'jobs-arrows', onclick: () => { Guide.toggle(); hud(); } }, Guide.on() ? 'Arrows off' : 'Arrows on'))].filter(Boolean)));
     }
     const holding = [...Restaurant.carry.map(p => `${p.i} ${RECIPES[p.id].n}`), Delivery.carrying].filter(Boolean);
     $('carry').textContent = holding.length ? 'Carrying: ' + holding.join(', ') : '';
+    DayEnd.offer();
   }
 
   // the coin total counts up or down to where it should be, with a little hop when you earn

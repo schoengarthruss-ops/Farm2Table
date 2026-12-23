@@ -28,7 +28,7 @@ const Farm = (() => {
     if (!p.crop) return seedMenu(i);
     if (p.g >= 1) {
       const crop = p.crop, got = harvest(i);
-      if (got) { Sound.play('good'); Game.float(plotPos(i), `+${got} ${ITEMS[crop].i}`); }
+      if (got) { Sound.play('good'); Game.float(plotPos(i), `+${got} ${ITEMS[crop].i}`); Requests.note('harvest', crop, got); }
       else UI.toast(`The fridge is full of ${ITEMS[crop].n.toLowerCase()}.`, 'bad');
       return;
     }
@@ -128,6 +128,7 @@ const Farm = (() => {
     Mini.gather(kind, (good, gold) => {
       const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2)) + Premium.extra;
       give(mat, n, 1); nodes[kind][i] = S.t + 75;
+      Requests.note(kind === 'tree' ? 'chop' : 'mine');
       // shaken loose as the tree comes down (not out of a pine), and now and then a crystal in the cave rock
       const apples = kind === 'tree' && !inMountain() ? give('apple', 1 + Math.min(2, gold) + Premium.extra, 0.9) : 0;
       const gems = kind === 'rock' && inMountain() ? give('crystal', (gold > 0 || Math.random() < 0.3 ? 1 : 0) + (Math.random() < 0.35 * S.up.lantern ? 1 : 0), 1) : 0;
@@ -155,7 +156,12 @@ const Farm = (() => {
   function fish(water) {
     Mini.fishing(water, (kind, q) => {
       if (!kind) { UI.toast('The fish got away.', 'bad'); return; }
-      if (give(kind, 1, q)) { S.stats.caught++; UI.toast(`${ITEMS[kind].i} Caught a ${ITEMS[kind].n.toLowerCase()}! Clean it in the kitchen.`, 'good'); }
+      if (give(kind, 1, q)) {
+        S.stats.caught++;
+        const { size, record } = Journal.fish(kind);
+        UI.toast(`${ITEMS[kind].i} Caught a ${size} cm ${ITEMS[kind].n.toLowerCase()}!${record ? ' 🏅 Your biggest yet.' : ' Clean it in the kitchen.'}`, 'good');
+        Requests.note('catch', kind);
+      }
       else UI.toast('No room in the fridge for another one of those.', 'bad');
     });
   }

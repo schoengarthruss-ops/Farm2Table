@@ -19,7 +19,7 @@ window.playtest = (async () => {
   const open = id => { UI.close(); Game.targets().find(t => t.x === STATIONS[id].x && t.y === STATIONS[id].y).use(); };
   const click = text => { const b = [...document.querySelectorAll('#box-body button')].find(b => !b.disabled && b.textContent.includes(text)); if (b) b.click(); return !!b; };
 
-  UI.close(); S = freshState(); S.seen.intro = true; Workers.reset(); Restaurant.guests.length = 0; Restaurant.carry.length = 0;
+  UI.close(); S = freshState(); S.seen.intro = true; S.dayPage = false; Workers.reset(); Restaurant.guests.length = 0; Restaurant.carry.length = 0;
   S.animals[2].age = 1; S.animals[2].ready = true;
 
   // farm

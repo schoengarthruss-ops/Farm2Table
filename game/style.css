@@ -37,6 +37,7 @@ input { font: inherit; padding: 6px 10px; border: 3px solid var(--edge); border-
 .ic-wardrobe { background-image: url(ui/wardrobe.svg); }
 .ic-settings { background-image: url(ui/settings.svg); }
 .ic-map { background-image: url(ui/map.svg); }
+.ic-book { background-image: url(ui/book.svg); }
 .townmap { position: relative; margin: 0 auto; width: min(100%, calc(64vh * 52 / 38)); aspect-ratio: 52 / 38; }
 .townmap canvas { display: block; width: 100%; height: 100%; border-radius: 6px; cursor: pointer; }
 #box .townmap button { position: absolute; translate: -50% -50%; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
@@ -66,7 +67,16 @@ input { font: inherit; padding: 6px 10px; border: 3px solid var(--edge); border-
 #goal h4, #orders h4 { margin: -2px 8px 8px; padding: 3px 10px; text-align: center; text-transform: uppercase; font: 700 13px var(--chunky); color: #fff; text-shadow: 0 2px 0 #0b3f74;
   background: linear-gradient(180deg, #55cdff, #1f8fe2 55%, #1470bc); border: 2px solid #0b3f74; border-radius: 3px; box-shadow: 0 3px 0 rgba(40,10,0,.35); }
 #orders h4 { background: linear-gradient(180deg, #ff5fe6, #d416c0 55%, #a80c99); border-color: #5e0656; text-shadow: 0 2px 0 #5e0656; }
-#goal > div:not(.next), .order { background: var(--cream); border: 2px solid var(--edge); border-radius: 6px; padding: 5px 8px; }
+#goal .job { margin-top: 6px; font-size: 12.5px; }
+#goal .job small { display: block; color: #7a4a22; }
+#goal .job .bar { height: 7px; margin-top: 3px; background: #3b201055; border-radius: 4px; overflow: hidden; }
+#goal .job .bar i { display: block; height: 100%; background: linear-gradient(180deg, #ffe36b, #f0a81f); }
+#goal .row { justify-content: center; margin-top: 7px; }
+/* the collection book and the end-of-day page */
+.grid.book { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.card img.mystery { filter: brightness(0); opacity: .35; }
+#goal > div:not(.next):not(.row), .order { background: var(--cream); border: 2px solid var(--edge); border-radius: 6px; padding: 5px 8px; }
 #goal .next { margin-top: 7px; padding: 6px 8px; background: #ffe45e; border: 2px solid #a86a00; border-radius: 6px; font-weight: 700; }
 button.small { font-size: 11.5px; padding: 2px 9px; margin-top: 7px; }
 .order { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
@@ -125,6 +135,7 @@ button.small { font-size: 11.5px; padding: 2px 9px; margin-top: 7px; }
 .card .row { margin-top: auto; justify-content: center; }
 .card .row:has(.need) { margin-top: 0; gap: 4px; }
 .card .row .sub { font-weight: 700; }
+.card > div.sub.hearts { color: #e0245e; font-size: 18px; letter-spacing: 2px; }
 .card.locked { filter: grayscale(.6) brightness(.8); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row .grow { flex: 1; }

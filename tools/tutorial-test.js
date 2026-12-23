@@ -30,7 +30,7 @@ window.tutorialTest = (async () => {
     for (let i = 0; i < 60 && Mini.live; i++) await sleep(50);
   }
 
-  UI.close(); S = freshState(); S.seen.intro = true; Workers.reset(); Restaurant.guests.length = 0; Restaurant.carry.length = 0; Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0;
+  UI.close(); S = freshState(); S.seen.intro = true; S.dayPage = false; Workers.reset(); Restaurant.guests.length = 0; Restaurant.carry.length = 0; Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0;
   const trail = [], report = { stuck: null, reached: 0, trail };
   let same = 0, last = '', goal = -1, unlit = 0;
   for (let turn = 0; turn < 2500; turn++) {
