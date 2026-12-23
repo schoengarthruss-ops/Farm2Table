@@ -17,13 +17,13 @@ window.tutorialTest = (async () => {
     Filleting: [[[244, 150], [262, 230], [244, 312]], [[268, 226], [340, 214], [420, 220], [505, 232]], [[505, 182], [492, 230], [505, 280]]]
   };
   async function solve(title) {
-    if (Mini.live.game.cooking) await cookByHand();
+    if (Mini.live.game.cooking || title.startsWith('Opening ')) await cookByHand();
     else if (title.startsWith('Chopping ') && !title.includes('tree')) { const id = Object.keys(CHOPS).find(k => title.endsWith(ITEMS[k].n.toLowerCase())); for (let i = 0; i < CHOPS[id].cuts; i++) tap(190 + 340 * (i + 0.5) / CHOPS[id].cuts, 240); }
     else if (title.startsWith('Butchering')) LINES[title].forEach(trace);
     else if (title.startsWith('Filleting')) LINES.Filleting.forEach(trace);
     else if (title.startsWith('Scaling')) { for (let y = 150; y <= 315; y += 14) { fire('pointerdown', 530, y); for (let x = 530; x >= 220; x -= 9) fire('pointermove', x, y); fire('pointerup', 220, y); } }
     else if (title === 'Milking') for (let i = 0; i < 14; i++) tap(i % 2 ? 200 : 520, 240);
-    else if (title === 'Fishing') {
+    else if (title.endsWith(' fishing')) {
       tap(300, 200); let held = false;
       for (let i = 0; i < 900 && Mini.live; i++) { await sleep(25); if (!Mini.live) break; const p = Mini.live.game.peek(); if (p.phase === 'bite') { fire('pointerdown', 300, 200); held = true; } else if (p.phase === 'reel') { const want = p.fish > p.bar + p.zone / 2; if (want !== held) { fire(want ? 'pointerdown' : 'pointerup', 300, 200); held = want; } } }
     } else for (let i = 0; i < 40 && Mini.live; i++) { const s = Mini.live.game.peek().spot; if (s) tap(s.x, s.y); await sleep(30); }   // tree or rock

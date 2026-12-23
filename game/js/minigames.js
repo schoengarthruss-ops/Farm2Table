@@ -313,6 +313,7 @@ const Mini = (() => {
     c.beginPath(); c.moveTo(252, 250); c.quadraticCurveTo(300, 258, 304, 292); c.quadraticCurveTo(266, 288, 252, 250); c.fillStyle = 'rgba(40,65,80,.35)'; c.fill();
   }
   function clean(kind, done) {
+    if (FISH[kind].shell) return crackShell(kind, done);
     const spec = FISH[kind], scales = [];
     for (let row = 0; row < 9; row++) for (let col = 0; col < 14; col++) {
       const x = 262 + col * 18 + (row % 2) * 9, y = 158 + row * 18, dx = (x - 362) / 140, dy = (y - 230) / 82;
@@ -385,12 +386,59 @@ const Mini = (() => {
     run(`Filleting the ${ITEMS[kind].n.toLowerCase()}`, 'Press on the yellow dot, hold, and drag along each dashed line.', g);
   }
 
+  // ---- crabs: crack each marked part, then lift the meat out into the bowl ----
+  function crackShell(kind, done) {
+    const cx = 300, cy = 236, K = 4, bowl = [604, 316];
+    const parts = Object.entries(Food.CRAB).map(([id, [x, y]]) => ({ id, x: cx + x * K, y: cy + y * K, open: false }));
+    let meat = [], drag = null, mx = 560, my = 150, swing = 0, misses = 0;
+    const next = () => parts.find(p => !p.open), lump = () => meat.find(m => !m.in);
+    const score = () => clamp(1 - misses * 0.08, 0.4, 1);
+    const g = {
+      down(x, y) {
+        mx = x; my = y; if (g.over()) return;
+        if (meat.length) { drag = meat.find(m => !m.in && Math.hypot(x - m.x, y - m.y) < 52) || null; return; }
+        swing = 1;
+        const hit = parts.filter(p => !p.open).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+        if (!hit || Math.hypot(hit.x - x, hit.y - y) > 50) { misses++; Sound.play('thunk'); return; }
+        hit.open = true; Sound.play('chop'); shake(0.16);
+        juice(hit.x, hit.y, ['#e8502c', '#ff8a5c', '#ffd9c4'], 18, { kind: 'chip', size: 6 });
+        if (!next()) setTimeout(() => { if (!g.over()) { meat = parts.map(p => ({ x: p.x, y: p.y, hx: p.x, hy: p.y, in: false })); Sound.play('good'); } }, 350);
+      },
+      move(x, y) { mx = x; my = y; if (drag) { drag.x = x; drag.y = y; } },
+      up(x, y) {
+        if (!drag) return;
+        if (Math.hypot(x - bowl[0], (y - bowl[1]) * 1.4) < 110) {
+          const n = meat.filter(m => m.in).length;
+          Object.assign(drag, { in: true, x: bowl[0] - 34 + (n % 3) * 34, y: bowl[1] - 8 + (n > 2 ? -16 : 6) }); Sound.play('splash');
+          if (!lump()) { const q = score(); Sound.play('good'); juice(...bowl, ['#ffd23f', '#fff6c0'], 20, { kind: 'spark', size: 7, gravity: 200 }); g.finish(() => done(q), 800); }
+        } else { drag.x = drag.hx; drag.y = drag.hy; }
+        drag = null;
+      },
+      update(dt) { swing = Math.max(0, swing - dt * 6); },
+      peek() { if (g.over()) return null; if (!meat.length) return next() && { type: 'shell', at: [next().x, next().y] }; const m = lump(); return m && { type: 'pick', from: [m.x, m.y], to: bowl }; },
+      draw(c, t) {
+        board(c, true);
+        if (meat.length) Tools.vessel(c, 'bowl', bowl[0], bowl[1], 82, 44);
+        Food.sharp(c, h => {
+          h.save(); h.translate(cx, cy); h.scale(K, K); Food.crab(h, Object.fromEntries(parts.map(p => [p.id, p.open])), meat.length ? Object.fromEntries(parts.map((p, i) => [p.id, meat[i].x !== p.x || meat[i].in])) : {}); h.restore();
+          for (const m of meat) Food.item(h, 'crab_meat', m.x, m.y, m === drag ? 1.15 : m.in ? 0.75 : 1);
+        });
+        const p = next(), m = meat.length ? lump() : null;
+        if (p) {
+          const r = 34 + Math.sin(t * 7) * 3;
+          Art.oval(c, p.x, p.y, r, r, 'rgba(255,230,60,.35)', '#3b2010', 6); Art.oval(c, p.x, p.y, r, r, null, '#ffd21f', 3);
+          tip(p.x, p.y - r - 8, Math.PI / 2, parts.some(q => q.open) ? '' : 'Click');
+          Tools.mallet(c, mx + 24, my - 24, swing);
+        } else if (m) { if (drag) tip(bowl[0], bowl[1] - 60, Math.PI / 2, 'Drop it here'); else tip(m.x, m.y - 40, Math.PI / 2, 'Drag me'); }
+        banner(c, g.over() ? `${UI.grade(score())} crab meat!` : meat.length ? 'Lift the meat into the bowl' : `Crack the shell · ${parts.filter(q => !q.open).length} left`);
+      }
+    };
+    run(`Opening a ${ITEMS[kind].n.toLowerCase()}`, 'Click each marked part of the shell to crack it, no rush. Then drag the meat into the bowl.', g);
+  }
+
   // ---- fishing -----------------------------------------------------------
-  function fishing(done) {
-    const rod = S.up.rod, pool = Object.entries(FISH).filter(([, f]) => f.rod <= rod);
-    let roll = Math.random() * pool.reduce((s, [, f]) => s + f.weight, 0), kind = pool[0][0];
-    for (const [k, f] of pool) { roll -= f.weight; if (roll <= 0) { kind = k; break; } }
-    const spec = FISH[kind], zone = 92 + rod * 22;
+  function fishing(water, done) {
+    const rod = S.up.rod, kind = rollCatch(water), spec = FISH[kind], zone = 92 + rod * 22;
     let phase = 'cast', power = 0, timer = 0, bar = 40, vel = 0, fish = 200, goal = 200, progress = 0.3, slack = 0, total = 0;
     const act = () => {
       if (g.over()) return;
@@ -417,13 +465,7 @@ const Mini = (() => {
         }
       },
       draw(c, t) {
-        Stage.outdoors(c, t, 172);
-        Stage.box(c, 0, 170, W, H - 170, Stage.grad(c, 170, H, ['#63bdda', '#2f7fb6', '#1c5188']));
-        // the far bank mirrored in the water, then glints sliding across it
-        for (let i = 0; i < 26; i++) { const x = i * 29 + Math.sin(t * 1.6 + i) * 3; Stage.shape(c, [[x - 13, 172], [x + 13, 172], [x, 198 + Art.seeded(i, 2) * 20]], 'rgba(30,90,80,.3)'); }
-        for (let i = 0; i < 44; i++) { const x = (i * 97 + t * (10 + i % 5 * 4)) % (W + 40) - 20, y = 188 + Art.seeded(i, 7) * 240, w = 10 + Art.seeded(i, 9) * 30; Stage.box(c, x, y + Math.sin(t * 2 + i) * 2, w, 2.5, `rgba(230,250,255,${0.16 + 0.3 * Math.max(0, Math.sin(t * 2 + i * 1.7))})`, 1); }
-        // lily pads
-        for (const [x, y, r] of [[610, 390, 30], [665, 356, 20], [300, 418, 24]]) { const dy = Math.sin(t * 1.4 + x) * 2; c.beginPath(); c.moveTo(x, y + dy); c.ellipse(x, y + dy, r, r * 0.45, 0, -0.3, Math.PI * 2 - 0.9); c.closePath(); c.fillStyle = '#4c9a3c'; c.fill(); c.strokeStyle = '#2c6428'; c.lineWidth = 3; c.stroke(); if (r > 25) { Stage.oval(c, x + 6, y + dy - 7, 9, 6, '#ff9ac8', '#a83c6c', 2); Stage.oval(c, x + 6, y + dy - 10, 4, 3, '#ffe060'); } }
+        Stage.waterside(c, t, water, S.prestige > 0);
         // the jetty
         for (const x of [26, 100, 170]) { Stage.box(c, x, 368, 14, 58, '#6b4226', 3, '#3a2010', 3); Stage.oval(c, x + 7, 426 + Math.sin(t * 2 + x) * 1.5, 16, 5, null, 'rgba(225,250,255,.55)', 2); }
         Stage.box(c, -10, 354, 204, 24, '#b9804a', 5, '#4c2a12', 3);
@@ -458,7 +500,7 @@ const Mini = (() => {
         }
       }
     };
-    run('Fishing', 'Click (or press Space) to cast, click when it bites, then hold and release to keep the fish in the green zone.', g);
+    run(WATERS[water].n, 'Click (or press Space) to cast, click when it bites, then hold and release to keep the fish in the green zone.', g);
   }
 
   // ---- milking: squeeze left and right in turn ---------------------------

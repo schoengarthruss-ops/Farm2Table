@@ -14,7 +14,7 @@ const Game = (() => {
   const USE = {
     fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
     stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
-    coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish(), market: () => Farm.market(),
+    coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish('pond'), river: () => Farm.fish('river'), pier: () => Farm.fish('sea'), market: () => Farm.market(),
     harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter(), bank: () => Bank.panel()
   };
   function targets() {
@@ -140,8 +140,9 @@ const Game = (() => {
       const part = (t, x) => [el('h3', { class: 'sec' }, t), el('p', {}, x)];
       body.append(...[
         part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it.'),
-        part('Gather', 'Harvest and water plots, fish off the dock, collect eggs and milk from your animals, chop trees and break rocks.'),
-        part('Prepare', 'Chop produce on the board, scale and fillet fish at the fish table, and break down whole chickens and sides of beef at the butcher block.'),
+        part('Gather', 'Harvest and water plots, collect eggs and milk from your animals, chop trees and break rocks.'),
+        part('Fishing', 'There are three places to fish, each with its own catch. Pond: sardine, trout and carp. River (north-east): trout, perch and salmon. Sea pier (far east): mackerel, crab, sea bass and tuna. Better rods find the rarer ones.'),
+        part('Prepare', 'Chop produce on the board, scale and fillet fish or crack crabs at the fish table, and break down whole chickens and sides of beef at the butcher block.'),
         part('Cook and serve', 'Cold dishes are plated at the prep counter, hot ones on the stove: flip in the yellow band, take off in the green. Pick plates up at the pass and click the guest’s table.'),
         part('Rating', 'Good ingredients, clean cuts, well-timed cooking, fast service and nicer décor all earn more stars. A better rating brings more guests and bigger tips.'),
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
@@ -151,7 +152,7 @@ const Game = (() => {
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
-        part('The city', 'City restaurants can serve pizza and sushi (sushi rice is at the market). While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
+        part('The city', 'City restaurants can serve pizza, noodles, cheesecake and sushi (sushi rice is at the market). They can also hire a stock keeper, who buys, raises and sends off your livestock; with a butcher too, meat looks after itself. While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
@@ -175,6 +176,7 @@ const Game = (() => {
       Restaurant.tick(dt, ui?.slow ? dt * 0.35 : dt);
       Workers.tick(dt);
       Delivery.tick(ui?.slow ? dt * 0.35 : dt);
+      City.tick(dt, [chef, ...Object.values(Workers.bodies), ...Restaurant.guests]);
       if (Math.floor(S.t / DAY_SECONDS) !== before) endDay();
     }
     for (const f of floats) { f.t -= dt; f.y -= dt * 0.5; }
@@ -213,7 +215,7 @@ const Game = (() => {
     return { skin: g.skin, outfit, style: outfit === 'dress' ? (g.id % 2 ? 'long' : 'ponytail') : CUTS[(g.id * 5 + 1) % CUTS.length], extra: g.id % 7 === 3 ? 'glasses' : g.id % 11 === 6 ? 'moustache' : null };
   };
   const STAFF_LOOK = { farmer: { outfit: 'overalls', hat: 'straw', pants: '#3a5a9a' }, rancher: { outfit: 'jacket', hat: 'cowboy', inner: '#f4efe2' }, fisher: { outfit: 'sweater', hat: 'cap', inner: '#f4efe2' },
-    prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' } };
+    prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' }, stock: { outfit: 'overalls', hat: 'cowboy', inner: '#c4492f', pants: '#4a5a70' } };
   let nextSpark = 0;   // the Premium sparkle trail
   function draw() {
     const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
@@ -282,6 +284,7 @@ const Game = (() => {
   let lastOrders = '', lastGoal = '', lastIndex = -1;
   function hud() {
     if (!S.seen.bankNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.bankNews = true; UI.toast('🏦 The bank is open, by the road between the chickens and the cows. Save for interest or buy shares.', 'vip'); }
+    else if (!S.seen.shoreNews && S.stats.cleaned > 0 && !Title.open && !UI.current) { S.seen.shoreNews = true; UI.toast('🎣 There is more to catch: walk east past the pond for the river jetty and the sea pier.', 'vip'); if (S.stats.dishes >= 20) UI.toast('📖 There are new dishes to cook. Add them on your Menu page, and find strawberry seeds when you plant.', 'vip'); }
     $('h-rating').textContent = S.rating.toFixed(1);
     $('h-stars').textContent = UI.stars(S.rating);
     $('h-day').textContent = 'Day ' + S.today.day;

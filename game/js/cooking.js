@@ -14,8 +14,8 @@ const Cook = (() => {
   // ---- the gestures ---------------------------------------------------------
   // Each step has: title, par seconds, down/move/up/update/draw, peek() for tests, and `result` (0..1) once done.
 
-  // drag ingredients into the pot, pan, bowl or plate
-  function add(kind, ids, title) {
+  // drag ingredients into the pot, pan, bowl or plate. `inside` colours what is already in it, `ring` adds piped cream, `spots` says where things land
+  function add(kind, ids, title, { inside, ring, spots = [[-70, -10], [55, 12], [-5, -38]] } = {}) {
     const vx = 480, vy = 270, rx = 160, ry = 90;
     const rows = { 1: [270], 2: [200, 340], 3: [165, 265, 365] }[ids.length];
     const items = ids.map((id, i) => ({ id, x: 110, y: rows[i], hx: 110, hy: rows[i], in: false }));
@@ -27,7 +27,7 @@ const Cook = (() => {
       up(x, y) {
         if (!drag) return;
         if (inEll(x, y, vx, vy, rx + 20, ry + 30)) {
-          const k = items.filter(it => it.in).length, spot = [[-70, -10], [55, 12], [-5, -38]][k % 3];
+          const k = items.filter(it => it.in).length, spot = spots[k % spots.length];
           drag.in = true; drag.x = vx + spot[0]; drag.y = vy + spot[1]; Sound.play(kind === 'fryer' || kind === 'pan' ? 'sizzle' : 'thunk');
           if (items.every(it => it.in)) s.result = clamp(1 - misses * 0.15, 0.4, 1);
         } else { drag.x = drag.hx; drag.y = drag.hy; misses++; Sound.play('thunk'); }
@@ -36,8 +36,8 @@ const Cook = (() => {
       peek() { const it = items.find(i => !i.in); return it && { type: 'add', from: [it.x, it.y], to: [vx, vy] }; },
       draw(c, t) {
         for (const it of items) if (!it.in) Art.oval(c, it.hx, it.hy + 14, 58, 26, '#fbf8f0', '#a99c86', 4);
-        vessel(c, kind, vx, vy, rx, ry);
-        Food.sharp(c, h => { for (const it of items) food(h, it.id, it.x, it.y, it === drag ? 1.55 : 1.35); });
+        if (kind === 'sundae') Gesture.sundae(c, vx, vy, 3); else vessel(c, kind, vx, vy, rx, ry, inside);
+        Food.sharp(c, h => { if (ring) Gesture.swirls(h, vx, vy); for (const it of items) food(h, it.id, it.x, it.y, it === drag ? 1.55 : 1.35); });
         const next = items.find(i => !i.in);
         if (next && s.result == null) { if (drag) Mini.tip(vx, vy - 66, Math.PI / 2, 'Drop it here'); else Mini.tip(next.x + 66, next.y, Math.PI, 'Drag me'); }
       }
@@ -400,6 +400,8 @@ const Cook = (() => {
     return s;
   }
 
+  const { grate, press, rollOut, pipe, scoop, crimp, stretch } = Gesture;
+
   // ---- what each dish asks you to do ----------------------------------------
   const STEPS = {
     salad: () => [add('bowl', ['chopped_lettuce', 'chopped_tomato'], 'Drag the greens into the bowl'), pour('#d9b53a', 0.45, 'Add the dressing', 'Dressing'), shake(['chopped_lettuce', 'chopped_tomato'], null, 'Toss the salad!')],
@@ -420,7 +422,26 @@ const Cook = (() => {
     pizza: () => [toss(3, 'Spin the dough'), brush('pizza_base', '#c8371f', 'Spread the sauce'), add('pizza', ['cheese', 'chopped_tomato'], 'Add the toppings')],
     sushi: () => [add('mat', ['rice', 'fish_fillet', 'chopped_carrot'], 'Lay out the fillings'), roll('Roll it, then slice')],
     bun: () => [add('bowl', ['flour', 'egg'], 'Flour and egg into the bowl'), pour('#fbf7ea', 0.35, 'Add a splash of water', 'Water'), pound('flour', 'Knead the dough', true)],
-    cheese: () => [pour('#fbf7ea', 0.75, 'Pour the milk', 'Milk'), stir('#fbf7ea', '#f6cf55', 5, 'Stir until it curdles')]
+    cheese: () => [pour('#fbf7ea', 0.75, 'Pour the milk', 'Milk'), stir('#fbf7ea', '#f6cf55', 5, 'Stir until it curdles')],
+    juice: () => [press('carrot_half', '#f58a22', 'Squeeze the carrots'), pour('#f58a22', 0.8, 'Fill the glass', 'Juice')],
+    smoothie: () => [add('bowl', ['chopped_strawberry', 'milk', 'chopped_strawberry'], 'Strawberries and milk'), shake(['chopped_strawberry'], '#ff9ab4', 'Blend it!', 10), pour('#ff9ab4', 0.8, 'Fill the glass', 'Fill')],
+    pancakes: () => [crack(1, 'Crack the egg'), stir('#fbf3dc', '#f4d890', 4, 'Whisk the batter', ['flour', 'yolk']), pour('#f4d890', 0.5, 'Measure the batter', 'Batter')],
+    omelette: () => [crack(3, 'Crack the eggs'), stir('#fff1c2', '#ffd23a', 4, 'Whisk them up', ['yolk', 'chopped_onion', 'yolk']), grate('cheese', 'Grate the cheese over', 'omelette')],
+    cheesy_fries: () => [add('fryer', ['chopped_potato', 'chopped_potato'], 'Fry the potatoes'), grate('cheese', 'Bury them in cheese', 'chopped_potato')],
+    crab_cakes: () => [add('bowl', ['crab_meat', 'egg', 'flour'], 'Crab, egg and flour'), pound('crab_cake', 'Pat the cakes flat', true), season('crab_cake', 'Season them')],
+    sundae: () => [stir('#fbf7ea', '#fff3dc', 5, 'Churn the ice cream'), scoop(3, 'Three big scoops'), add('sundae', ['chopped_strawberry'], 'Strawberries on top', { spots: [[0, -56]] })],
+    tacos: () => [rollOut('Roll out the tortillas', '#f6e2b4'), season('fish_fillet', 'Spice the fish'), add('plate', ['tortilla', 'chopped_lettuce', 'chopped_tomato'], 'Set out the toppings')],
+    pie: () => [rollOut('Roll out the pastry'), add('tin', ['chopped_strawberry', 'chopped_strawberry', 'chopped_strawberry'], 'Fill the pie', { inside: '#c9283f', spots: [[-62, 4], [58, 8], [-2, -20]] }), crimp('Crimp the edge')],
+    bass: () => [season('bass_fillet', 'Season the bass'), brush('bass_fillet', '#f0b63c', 'Brush on the butter'), add('tray', ['bass_fillet', 'chopped_onion', 'chopped_potato'], 'Onto the baking tray')],
+    cake: () => [stir('#fffdf4', '#fff4ee', 4, 'Whisk the cream'), pipe('Pipe a ring of cream'), add('cake', ['chopped_strawberry', 'chopped_strawberry'], 'Strawberries on top', { ring: true, spots: [[-36, 2], [38, 4]] })],
+    noodles: () => [pound('flour', 'Knead the dough', true), stretch('Pull the noodles'), add('pot', ['noodles', 'chicken_breast', 'chopped_carrot'], 'Into the broth')],
+    cheesecake: () => [stir('#fbf1c8', '#fff3cf', 4, 'Beat the filling smooth', ['cheese', 'yolk']), pour('#fff3cf', 0.7, 'Measure the filling', 'Filling'), add('tin', ['chopped_strawberry'], 'Strawberries on top', { inside: '#fff3cf', spots: [[0, 0]] })],
+    sponge: () => [crack(2, 'Crack the eggs'), stir('#fff1c2', '#f4d890', 4, 'Whisk in the flour', ['flour', 'yolk']), pour('#f4d890', 0.6, 'Measure the batter', 'Batter')]
+  };
+  // what is in the pan while these cook, where it is not simply the ingredients: [drawing, x, y, size]
+  const IN_PAN = {
+    pizza: [['pizza', 0, 0, 1.45]], bun: [['bun', -24, 0, 0.9], ['bun', 24, 2, 0.9]], pancakes: [['pancake', 0, 0, 1.25]], omelette: [['omelette', 0, 0, 1.2]], crab_cakes: [['crab_cake', -23, -2, 0.85], ['crab_cake', 23, 3, 0.85]],
+    tacos: [['tortilla', -17, -3, 0.95], ['fish_fillet', 18, 4, 0.8]], pie: [['pie', 0, 0, 1.25]], noodles: [['noodles', 0, 0, 1.25], ['chopped_carrot', 24, -2, 0.55]], cheesecake: [['cheesecake', 0, 0, 1.2]], sponge: [['sponge', 0, 0, 1.2]]
   };
 
   function headChef(c, mood, t) {   // that is you, at work
@@ -526,8 +547,7 @@ const Cook = (() => {
           const soup = b.id === 'soup'; Food.ball(h, 0, 0, 50, 27, soup ? '#d8402c' : '#f4dc7e', soup ? '#8e1f14' : '#c9a63a', 2);
           for (let n = 0; n < 5; n++) { const a = n * 1.9 + t * 1.3; Food.ball(h, Math.cos(a) * 26, Math.sin(a) * 13, 6, 4, soup ? '#f08a66' : '#fff6d8', soup ? '#a8321f' : '#d9bd55', 1); }
           Food.gloss(h, -20, -10, 15, 5, 0.35, -0.2);
-        } else if (b.id === 'pizza') { food(h, 'pizza', 0, 0, 1.45);
-        } else if (b.id === 'bun') { food(h, 'bun', -24, 0, 0.9); food(h, 'bun', 24, 2, 0.9); }
+        } else if (IN_PAN[b.id]) for (const [id, x, y, z] of IN_PAN[b.id]) food(h, id, x, y, z);
         else ids.slice(0, 3).forEach((id, n) => food(h, id, (n - (Math.min(3, ids.length) - 1) / 2) * 30, (n % 2) * 6 - 3, 0.95));
       });
       s.restore();
@@ -541,7 +561,7 @@ const Cook = (() => {
       Art.rect(s, scale(b.p) - 3, 158, 7, 30, '#c4321f', 2);
       Art.oval(s, cx, 226, 60, 22, '#fbf8f0', '#a99c86', 4);
       words.push([(b.prep ? PREPS[b.id].n.replace(/^\w+ /, '') : RECIPES[b.id].n).replace(/^./, m => m.toUpperCase()), cx, 27, 15, '#fff']);
-      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? (b.id === 'pizza' ? 'Swipe ↑ TURN!' : 'Swipe ↑ FLIP!') : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
+      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? (['pizza', 'pie', 'cheesecake', 'sponge', 'noodles'].includes(b.id) ? 'Swipe ↑ TURN!' : 'Swipe ↑ FLIP!') : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
       if (Guide.on() && Guide.current()) {
         const bounce = Math.abs(Math.sin(t * 5)) * 10;
         if (ready) arrows.push([cx + 62, 205 + bounce, Math.PI / 2]);

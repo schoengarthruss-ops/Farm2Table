@@ -121,6 +121,62 @@ const Stage = (() => {
     });
     for (let i = 0; i < 3; i++) cloud(c, (i * 290 + t * (9 + i * 3)) % (W + 160) - 110, 50 + i * 34, 0.75 - i * 0.12);
   }
+  // the view from each fishing spot, on the farm or in town: a painted far bank, then moving water from y = 170 down
+  const HORIZON = 170;
+  function farBank(g, water, city) {
+    const sky = city ? ['#7db4dc', '#c4e2f0', '#f8ecd0'] : ['#6fbdf0', '#bfe8fb', '#f6f3d2'];
+    box(g, 0, 0, W, HORIZON + 4, grad(g, 0, HORIZON, sky));
+    const sun = g.createRadialGradient(620, 58, 8, 620, 58, 70); sun.addColorStop(0, '#fffbe0'); sun.addColorStop(0.35, '#ffe57a'); sun.addColorStop(1, 'rgba(255,229,122,0)'); oval(g, 620, 58, 70, 70, sun);
+    const towers = (base, col, lights, k) => { for (let x = -10, i = 0; x < W; i++) { const w = 34 + noise(i, k) * 40, h = 40 + noise(k, i) * 78; box(g, x, base - h, w, h + 6, col); if (lights) for (let a = 6; a < w - 8; a += 11) for (let b = 8; b < h - 6; b += 13) box(g, x + a, base - h + b, 5, 7, noise(a + i, b) > 0.55 ? '#ffe9a0' : 'rgba(255,255,255,.3)'); x += w + noise(i, i + k) * 14; } };
+    if (city && water !== 'river') { towers(HORIZON - 6, 'rgba(150,176,204,.75)', false, 3); if (water === 'pond') towers(HORIZON, '#8a9cb8', true, 8); }
+    if (water === 'pond' && city) {   // the park: round trees, a hedge and a path
+      for (let i = 0; i < 13; i++) { const x = i * 60 + noise(i, 6) * 20; box(g, x - 4, HORIZON - 34, 8, 34, '#6b4226'); for (const [dx, dy, r] of [[-14, -40, 18], [14, -42, 18], [0, -56, 21]]) oval(g, x + dx, HORIZON + dy, r, r * 0.86, i % 2 ? '#4a9440' : '#5aa84a'); oval(g, x - 6, HORIZON - 62, 9, 6, 'rgba(255,255,220,.25)'); }
+      box(g, 0, HORIZON - 14, W, 18, '#3f8636'); for (let i = 0; i < 90; i++) oval(g, noise(i, 1) * W, HORIZON - 12 + noise(1, i) * 8, 4, 3, i % 2 ? '#63ac48' : '#347a2e');
+    } else if (water === 'river' && city) {   // tall brick houses along the canal
+      for (let x = -8, i = 0; x < W; i++) {
+        const w = 74 + noise(i, 5) * 34, h = 118 + noise(5, i) * 40, col = ['#a8583c', '#d8b078', '#7f8fa8', '#c47a58', '#8c5a6c'][i % 5], y = HORIZON - 14 - h;
+        box(g, x, y, w - 2, h + 2, col, 0, '#4a3630', 2); shape(g, [[x - 2, y], [x + w / 2 - 14, y - 22], [x + w / 2 + 12, y - 22], [x + w, y]], '#5a4a4c', '#3a2c30', 2);
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const wx = x + 9 + a * (w - 20) / 3, wy = y + 12 + b * 36; box(g, wx, wy, 14, 21, noise(i + a, b) > 0.6 ? '#ffe49a' : '#a8d4e8', 1, '#f4eedd', 3); }
+        x += w;
+      }
+      box(g, 0, HORIZON - 14, W, 20, '#8d8f98'); for (let x = 0; x < W; x += 34) { box(g, x, HORIZON - 14, 2, 18, '#6a6c76'); box(g, x + 12, HORIZON - 34, 3, 22, '#2f333e'); } box(g, 0, HORIZON - 34, W, 3, '#2f333e'); box(g, 0, HORIZON - 16, W, 4, '#c4c6cc');
+    } else if (water === 'river') {   // steep pine woods, and a waterfall
+      const hills = (base, high, col, k) => { g.beginPath(); g.moveTo(0, HORIZON); for (let x = 0; x <= W; x += 20) g.lineTo(x, base - Math.sin(x / 90 + k) * high - Math.sin(x / 41 + k * 2) * high * 0.4); g.lineTo(W, HORIZON); g.fillStyle = col; g.fill(); };
+      hills(HORIZON - 92, 28, '#9ccaa8', 2); hills(HORIZON - 48, 24, '#6fae74', 5);
+      box(g, 470, HORIZON - 92, 54, 94, '#8a879a'); shape(g, [[478, HORIZON - 96], [516, HORIZON - 96], [522, HORIZON], [470, HORIZON]], '#e4f6fc');
+      for (let i = 0; i < 46; i++) { const x = i * 16.4 + noise(i, 6) * 10; if (x > 456 && x < 536) continue; pine(g, x, HORIZON - 2 + noise(6, i) * 5, 0.8 + noise(i, i) * 0.9, ['#2f7446', '#3f8a52', '#276238'][i % 3]); }
+      for (const [x, y, r] of [[462, 162, 15], [532, 160, 17], [448, 169, 9], [548, 168, 9]]) oval(g, x, y, r, r * 0.8, '#8f8da0', '#5a586c', 2);
+    } else if (water === 'sea') {   // open sea to the horizon
+      box(g, 0, HORIZON - 28, W, 34, grad(g, HORIZON - 28, HORIZON + 6, ['#5aa6d0', '#3f90c4']));
+      if (city) {
+        for (const [x, h] of [[70, 108], [168, 92]]) { box(g, x, HORIZON - 28 - h, 7, h, '#c4562e'); box(g, x + 32, HORIZON - 28 - h, 7, h, '#c4562e'); box(g, x - 30, HORIZON - 30 - h, 118, 8, '#d8683a'); box(g, x + 10, HORIZON - 44 - h, 18, 16, '#e87a48'); for (const l of [x + 60, x + 74]) box(g, l, HORIZON - 22 - h, 2, 34, '#5a5e68'); }
+        shape(g, [[210, HORIZON - 44], [500, HORIZON - 44], [478, HORIZON - 14], [232, HORIZON - 14]], '#7a2f2a'); for (let i = 0; i < 9; i++) for (let j = 0; j < 1 + (i * 7 % 3); j++) box(g, 236 + i * 25, HORIZON - 58 - j * 14, 24, 13, ['#c4562e', '#3a6ea0', '#4d8f5a', '#d9a83a'][(i + j * 2) % 4], 0, 'rgba(0,0,0,.25)', 1); box(g, 466, HORIZON - 82, 22, 38, '#f4efe2');
+      } else {
+        shape(g, [[60, HORIZON - 26], [96, HORIZON - 48], [140, HORIZON - 56], [190, HORIZON - 42], [226, HORIZON - 26]], '#7fae8a'); shape(g, [[126, HORIZON - 54], [140, HORIZON - 54], [137, HORIZON - 92], [129, HORIZON - 92]], '#ffffff', '#8a8a94', 2); box(g, 127, HORIZON - 80, 12, 9, '#d8483a'); box(g, 126, HORIZON - 102, 14, 11, '#ffe57a', 2, '#5a5e68', 2);
+        shape(g, [[420, HORIZON - 34], [452, HORIZON - 34], [446, HORIZON - 25], [426, HORIZON - 25]], '#8a4a2a'); shape(g, [[436, HORIZON - 36], [436, HORIZON - 72], [454, HORIZON - 38]], '#fffdf4'); shape(g, [[433, HORIZON - 38], [433, HORIZON - 64], [420, HORIZON - 38]], '#f0dcc0');
+      }
+    }
+  }
+  function waterside(c, t, water, city) {
+    if (water === 'pond' && !city) outdoors(c, t, HORIZON + 2);
+    else { still(c, `bank-${water}-${city}`, g => farBank(g, water, city)); if (water !== 'river' || !city) for (let i = 0; i < 3; i++) cloud(c, (i * 290 + t * (9 + i * 3)) % (W + 160) - 110, 34 + i * 20, 0.62 - i * 0.12); }
+    const deep = { pond: ['#63bdda', '#2f7fb6', '#1c5188'], river: city ? ['#5a9ab0', '#3a6e92', '#23486c'] : ['#8ad4e4', '#3f9cc4', '#23689c'], sea: city ? ['#4f94b8', '#2f6e98', '#1c4870'] : ['#4fb8cc', '#2486b4', '#145a8e'] }[water];
+    box(c, 0, HORIZON, W, H - HORIZON, grad(c, HORIZON, H, deep));
+    if (water !== 'sea') for (let i = 0; i < 26; i++) { const x = i * 29 + Math.sin(t * 1.6 + i) * 3; shape(c, [[x - 13, HORIZON + 2], [x + 13, HORIZON + 2], [x, HORIZON + 28 + noise(i, 2) * 20]], city && water === 'river' ? 'rgba(120,70,50,.28)' : 'rgba(30,90,80,.3)'); }
+    // still water glints, the river runs, and the sea rolls in
+    const run = { pond: 10, river: city ? 26 : 95, sea: 18 }[water];
+    for (let i = 0; i < 44; i++) { const x = (i * 97 + t * (run + i % 5 * run * 0.4)) % (W + 60) - 30, y = 188 + noise(i, 7) * 240, w = (10 + noise(i, 9) * 30) * (water === 'river' ? 1.6 : 1); box(c, x, y + Math.sin(t * 2 + i) * 2, w, 2.5, `rgba(230,250,255,${0.16 + 0.3 * Math.max(0, Math.sin(t * 2 + i * 1.7))})`, 1); }
+    if (water === 'pond') for (const [x, y, r] of [[610, 390, 30], [665, 356, 20], [300, 418, 24]]) { const dy = Math.sin(t * 1.4 + x) * 2; c.beginPath(); c.moveTo(x, y + dy); c.ellipse(x, y + dy, r, r * 0.45, 0, -0.3, Math.PI * 2 - 0.9); c.closePath(); c.fillStyle = '#4c9a3c'; c.fill(); c.strokeStyle = '#2c6428'; c.lineWidth = 3; c.stroke(); if (r > 25) { oval(c, x + 6, y + dy - 7, 9, 6, '#ff9ac8', '#a83c6c', 2); oval(c, x + 6, y + dy - 10, 4, 3, '#ffe060'); } }
+    if (water === 'river' && !city) {
+      for (let i = 0; i < 12; i++) { const k = (t * 1.2 + noise(i, 3)) % 1; box(c, 480 + noise(i, 4) * 34, HORIZON - 94 + k * 90, 4, 18, 'rgba(255,255,255,.9)', 2); oval(c, 470 + noise(i, 5) * 56, HORIZON + 4, 6 + k * 14, 3 + k * 5, `rgba(255,255,255,${0.8 - k * 0.7})`); }
+      for (const [x, y, r] of [[470, 226, 20], [268, 250, 15], [500, 398, 24]]) { oval(c, x + 6, y + r * 0.62, r * 1.7, r * 0.42, 'rgba(255,255,255,.75)'); oval(c, x, y, r, r * 0.72, '#8f8da0', '#55536a', 3); oval(c, x - r * 0.3, y - r * 0.26, r * 0.4, r * 0.2, 'rgba(255,255,255,.4)'); }
+    }
+    if (water === 'sea') for (let n = 0; n < 5; n++) {
+      const y = 196 + n * 52 + Math.sin(t * 0.9 + n) * 5, high = 4 + n * 1.6;
+      c.beginPath(); c.moveTo(-10, y); for (let x = -10; x <= W + 10; x += 16) c.lineTo(x, y - Math.abs(Math.sin(x / (58 + n * 9) + t * 0.8 + n * 2)) * high); c.strokeStyle = `rgba(240,253,255,${0.35 + n * 0.07})`; c.lineWidth = 2.5 + n * 0.5; c.stroke();
+    }
+    if (water === 'sea') for (let i = 0; i < 3; i++) { const x = (t * (22 + i * 7) + i * 260) % (W + 80) - 40, y = 40 + i * 24 + Math.sin(t + i) * 6, f = Math.sin(t * 6 + i) * 6; c.strokeStyle = '#4a5468'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 13, y - f); c.quadraticCurveTo(x - 6, y - 7, x, y); c.quadraticCurveTo(x + 6, y - 7, x + 13, y - f); c.stroke(); }
+  }
   function meadow(c, ground, stony) {
     still(c, `ground${ground}${stony ? 's' : ''}`, g => {
       box(g, 0, ground, W, H - ground, grad(g, ground, H, stony ? ['#c2b49a', '#93846a'] : ['#8ecb5c', '#5a9a3c']));
@@ -177,5 +233,5 @@ const Stage = (() => {
     c.restore();
   }
 
-  return { board, kitchen, outdoors, meadow, cloud, pine, tool, star, heart, drop, rays, box, oval, shape, grad };
+  return { board, kitchen, outdoors, waterside, meadow, cloud, pine, tool, star, heart, drop, rays, box, oval, shape, grad };
 })();

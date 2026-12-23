@@ -7,7 +7,7 @@ const Prestige = (() => {
 
   const pay = () => 1 + BONUS * S.prestige;
   function progress() {
-    const ups = Object.entries(UPGRADES), roles = Object.keys(STAFF);
+    const ups = Object.entries(UPGRADES), roles = Object.keys(STAFF).filter(r => !STAFF[r].city || S.prestige);
     return {
       up: ups.reduce((n, [id, u]) => n + Math.min(S.up[id], u.costs.length), 0), upMax: ups.reduce((n, [, u]) => n + u.costs.length, 0),
       staff: roles.filter(r => S.staff[r]).length, staffMax: roles.length
@@ -53,7 +53,8 @@ const Prestige = (() => {
     Delivery.reset(); buildMap(); Game.home(); Art.paintGround(); Game.hud(); save(); Net.sync();
     Sound.play('fanfare');
     UI.toast(`🏙️ Welcome to the city! Dishes now pay ${Math.round((pay() - 1) * 100)}% extra.`, 'vip');
-    UI.toast('🍕 New here: pizza and sushi on your Menu page, and delivery orders while you are open.', 'vip');
+    UI.toast('🍕 New here: pizza, sushi, noodles and cheesecake on your Menu page, and delivery orders while you are open.', 'vip');
+    if (S.prestige === 1) UI.toast('🐮 City restaurants can hire a stock keeper, who runs your livestock for you.', 'vip');
   }
 
   return { pay, progress, ready, card, confirm, move };

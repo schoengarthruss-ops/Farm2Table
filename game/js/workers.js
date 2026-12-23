@@ -2,7 +2,7 @@
 // Hired help. Each worker walks to where the job is, spends a moment on it, then looks for the next one.
 const Workers = (() => {
   const bodies = {};   // role -> walker (not saved; rebuilt from S.staff)
-  const HOME = { farmer: [8, 11], rancher: [18, 11], fisher: [30, 12], prep: [17, 16], butcher: [16, 23], waiter: [22, 18], chef: [18, 24] };
+  const HOME = { farmer: [8, 11], rancher: [18, 11], fisher: [30, 12], prep: [17, 16], butcher: [16, 23], waiter: [22, 18], chef: [18, 24], stock: [22, 10] };
   const skill = role => 0.5 + S.staff[role].level * 0.12;
   const pace = role => 1 + (S.staff[role].level - 1) * 0.35;
   const goStation = k => around(STATIONS[k]);
@@ -27,12 +27,12 @@ const Workers = (() => {
       if (ready) return { to: goStation(ready.kind === 'cow' ? 'pasture' : 'coop'), time: ready.kind === 'cow' ? 5 : 2.5, say: ANIMALS[ready.kind].product, act: () => Farm.collect(ready, skill('rancher')) };
     },
     fisher() {
-      if (count('sardine') + count('trout') + count('salmon') + count('tuna') >= 12) return null;
-      return { to: goStation('dock'), time: 20, say: '🎣', act: () => {
-        const pool = Object.entries(FISH).filter(([, f]) => f.rod <= S.up.rod);
-        let roll = Math.random() * pool.reduce((s, [, f]) => s + f.weight, 0);
-        for (const [k, f] of pool) { roll -= f.weight; if (roll <= 0) { give(k, 1, skill('fisher')); break; } }
-      } };
+      if (Object.keys(FISH).reduce((n, k) => n + count(k), 0) >= 12) return null;
+      // off to wherever the scarcest cut swims, with a little wandering so no water is forgotten
+      const stock = f => count(f.out) + Object.keys(FISH).reduce((n, k) => n + (FISH[k].out === f.out ? count(k) * FISH[k].n : 0), 0);
+      const short = Object.values(FISH).filter(f => f.rod <= S.up.rod).map(f => [stock(f) + Math.random() * 5, f]).sort((a, b) => a[0] - b[0])[0][1];
+      const water = short.at[Math.floor(Math.random() * short.at.length)];
+      return { to: goStation(WATERS[water].station), time: 20, say: '🎣', act: () => { give(rollCatch(water), 1, skill('fisher')); } };
     },
     prep() {
       // keep a working stock of everything, scarcest first
@@ -84,6 +84,22 @@ const Workers = (() => {
       // stock up on buns and cheese if the menu calls for them
       for (const [id, p] of Object.entries(PREPS)) if (count(id) < 2 && hasAll(p.need) && Restaurant.menuList().some(m => RECIPES[m].need[id]) && !S.burners.some(b => b && b.id === id) && Kitchen.freeBurners() > 0)
         return { to: goStation('stove'), time: 2, say: id, act: () => Kitchen.startCooking(id, true) };
+    },
+    // the whole meat trade, from chick and calf to the butcher's block, without spending your last coins
+    stock() {
+      const PURSE = 120, yard = a => goStation(a.kind === 'cow' ? 'pasture' : 'coop'), food = count('feed') + count('wheat');
+      if (S.animals.length && food < 6 && S.coins >= Farm.FEED.cost + (food ? PURSE : 0) && count('feed') + Farm.FEED.n <= fridgeCap()) return { to: goStation('market'), time: 2, say: 'feed', act: () => { Farm.buyFeed(); } };
+      const hungry = S.animals.find(a => a.fed <= 30);
+      if (hungry && food) return { to: yard(hungry), time: 2, say: 'feed', act: () => { Farm.feed(hungry); } };
+      for (const [kind, cuts, low, keep] of [['cow', ['steak', 'ribs', 'ground_beef'], 6, Math.min(cap('cow') - 1, 1)], ['chicken', ['chicken_breast', 'chicken_wings', 'drumsticks'], 6, 2]]) {
+        const { meat, product } = ANIMALS[kind], grown = Farm.herd(kind).filter(a => a.age >= 1).sort((a, b) => a.ready - b.ready);
+        const wanted = !count(meat) && Math.min(...cuts.map(count)) < low;
+        // with room for a single cow, wait until there is milk put by before letting it go
+        if (wanted && grown.length > keep && (keep || count(product) >= 4)) return { to: yard(grown[0]), time: 3, say: meat, act: () => { Farm.toButcher(grown[0]); } };
+      }
+      // fill the empty places, smallest herd first
+      const kind = ['chicken', 'cow'].filter(k => Farm.herd(k).length < cap(k) && S.coins >= ANIMALS[k].cost + PURSE).sort((a, b) => Farm.herd(a).length / cap(a) - Farm.herd(b).length / cap(b))[0];
+      if (kind) return { to: goStation('market'), time: 2.5, say: kind === 'cow' ? '🐄' : '🐣', act: () => { Farm.buyAnimal(kind); } };
     }
   };
 
@@ -123,7 +139,7 @@ const Workers = (() => {
     UI.open('Staff', body => {
       body.append(el('p', {}, 'Workers do the jobs for you, a bit less skilfully than you can by hand. Wages come out at the end of each day; train them for better, faster work.'));
       body.append(el('div', { class: 'grid' }, Object.entries(STAFF).map(([role, s]) => {
-        const h = S.staff[role], open = S.stats.dishes >= s.unlock;
+        const h = S.staff[role], town = !s.city || S.prestige > 0, open = town && S.stats.dishes >= s.unlock;
         const train = h ? s.hire * h.level : 0;
         return el('div', { class: 'card' + (open || h ? '' : ' locked') },
           el('h3', {}, `${s.i} ${s.n}${h ? ' · level ' + h.level : ''}`),
@@ -135,7 +151,7 @@ const Workers = (() => {
             el('button', { class: 'warn', onclick: () => { delete S.staff[role]; delete bodies[role]; UI.refresh(); } }, 'Let go')
           ] : open
             ? el('button', { class: 'go', 'data-guide': 'hire:' + role, disabled: S.coins < s.hire, onclick: () => { if (spend(s.hire)) { S.staff[role] = { level: 1, unpaid: false }; Sound.play('good'); UI.toast(`${s.i} ${s.n} hired!`, 'good'); UI.refresh(); } } }, `Hire ${s.hire}🪙`)
-            : el('span', {}, `🔒 Serve ${s.unlock} dishes`)));
+            : el('span', {}, town ? `🔒 Serve ${s.unlock} dishes` : '🔒 City restaurants only')));
       })));
     }, { pause: true });
   }

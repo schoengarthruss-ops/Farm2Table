@@ -1,10 +1,11 @@
 'use strict';
 // The map, walking and path finding. Coordinates are in tiles; the screen scale is applied only when drawing.
-const TILE = 48, MW = 40, MH = 28;
+const TILE = 48, MW = 52, MH = 28;
 const HOUSE = { x: 13, y: 13, w: 17, h: 14 };          // outer walls included
 const DOORS = [[20, 13], [21, 13], [13, 20], [26, 26], [27, 26], [29, 18]];
 const COOP = { x: 13, y: 3, w: 5, h: 6 }, PASTURE = { x: 20, y: 2, w: 9, h: 8 };
 const POND = { x: 32, y: 4, w: 7, h: 15 }, DOCK = { x: 30, y: 10, w: 5, h: 2 };
+const JETTY = { x: 40, y: 4, w: 2, h: 2 }, PIER = { x: 45, y: 15, w: 5, h: 2 };   // by the river and out over the sea
 
 const solid = new Uint8Array(MW * MH);
 const setSolid = (x, y, v = 1) => { if (x >= 0 && y >= 0 && x < MW && y < MH) solid[y * MW + x] = v; };
@@ -28,6 +29,8 @@ const STATIONS = {
   coop:    { x: 15, y: 9, w: 1, h: 1, n: 'Chicken coop' },
   pasture: { x: 24, y: 10, w: 1, h: 1, n: 'Cow pasture' },
   dock:    { x: 34, y: 10, w: 1, h: 2, n: 'Fishing dock' },
+  river:   { x: 41, y: 4, w: 1, h: 2, n: 'River jetty' },
+  pier:    { x: 49, y: 15, w: 1, h: 2, n: 'Sea pier' },
   market:  { x: 9, y: 12, w: 2, h: 1, n: 'Market stall' },
   bank:    { x: 17, y: 9, w: 3, h: 2, n: 'Bank' },
   takeaway: { x: 18, y: 14, w: 1, h: 1, n: 'Takeaway counter', city: true },
@@ -38,13 +41,16 @@ const STATIONS = {
 
 function buildMap() {
   solid.fill(0);
+  STATIONS.market.y = S.prestige ? 9 : 12;   // in the city it stands on the pavement, not in the road
   for (let x = 0; x < MW; x++) { setSolid(x, 0); setSolid(x, MH - 1); }
   for (let y = 0; y < MH; y++) { setSolid(0, y); setSolid(MW - 1, y); }
   const box = r => { for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) if (x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1) setSolid(x, y); };
   box(HOUSE); box(COOP); box(PASTURE);
   for (const [x, y] of DOORS) setSolid(x, y, 0);
   for (let x = POND.x; x < POND.x + POND.w; x++) for (let y = POND.y; y < POND.y + POND.h; y++) setSolid(x, y);
-  for (let x = DOCK.x; x < DOCK.x + DOCK.w; x++) for (let y = DOCK.y; y < DOCK.y + DOCK.h; y++) setSolid(x, y, 0);
+  for (let x = 41; x < MW; x++) for (let y = 0; y < MH; y++) if (Shore.wet(x, y)) setSolid(x, y);
+  for (const q of [DOCK, JETTY, PIER]) for (let x = q.x; x < q.x + q.w; x++) for (let y = q.y; y < q.y + q.h; y++) setSolid(x, y, 0);
+  for (const [x, y] of [...Shore.solids(), ...(S.prestige ? City.solids() : [])]) setSolid(x, y);
   for (const k in STATIONS) { const s = STATIONS[k]; if (s.city && !S.prestige) continue; for (let x = s.x; x < s.x + s.w; x++) for (let y = s.y; y < s.y + s.h; y++) setSolid(x, y); }
   for (const [x, y] of TREE_POS) setSolid(x, y);
   for (const [x, y] of ROCK_POS) setSolid(x, y);
@@ -58,6 +64,7 @@ function findPath(sx, sy, goals) {
   const start = sy * MW + sx;
   const [gx, gy] = goals[0];
   const h = i => Math.abs((i % MW) - gx) + Math.abs(Math.floor(i / MW) - gy);
+  const toll = S.prestige ? i => (City.roadTile(i % MW, Math.floor(i / MW)) ? 2 : 0) : () => 0;   // city folk use the pavement
   const open = [start], came = new Map([[start, -1]]), cost = new Map([[start, 0]]);
   while (open.length) {
     let bi = 0; for (let i = 1; i < open.length; i++) if (cost.get(open[i]) + h(open[i]) < cost.get(open[bi]) + h(open[bi])) bi = i;
@@ -67,7 +74,7 @@ function findPath(sx, sy, goals) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = cx + dx, ny = cy + dy;
       if (!walkable(nx, ny)) continue;
-      const n = ny * MW + nx, c = cost.get(cur) + 1;
+      const n = ny * MW + nx, c = cost.get(cur) + 1 + toll(n);
       if (!cost.has(n) || c < cost.get(n)) { cost.set(n, c); came.set(n, cur); if (!open.includes(n)) open.push(n); }
     }
   }

@@ -5,17 +5,21 @@ const DAY_SECONDS = 600;   // wages fall due once a day
 const ITEMS = {
   tomato: { n: 'Tomato', i: '🍅', sell: 3 }, lettuce: { n: 'Lettuce', i: '🥬', sell: 3 }, onion: { n: 'Onion', i: '🧅', sell: 4 },
   carrot: { n: 'Carrot', i: '🥕', sell: 4 }, potato: { n: 'Potato', i: '🥔', sell: 4 }, wheat: { n: 'Wheat', i: '🌾', sell: 2 },
+  strawberry: { n: 'Strawberry', i: '🍓', sell: 5 },
   egg: { n: 'Egg', i: '🥚', sell: 4 }, milk: { n: 'Milk', i: '🥛', sell: 6 }, feed: { n: 'Animal feed', i: '🌽', sell: 1 },
   sardine: { n: 'Sardine', i: '🐟', sell: 6 }, trout: { n: 'Trout', i: '🐟', sell: 9 }, salmon: { n: 'Salmon', i: '🐠', sell: 18 }, tuna: { n: 'Tuna', i: '🐡', sell: 32 },
+  carp: { n: 'Carp', i: '🐟', sell: 14 }, perch: { n: 'Perch', i: '🐟', sell: 8 }, mackerel: { n: 'Mackerel', i: '🐟', sell: 10 }, bass: { n: 'Sea bass', i: '🐟', sell: 24 }, crab: { n: 'Crab', i: '🦀', sell: 20 },
   chicken_whole: { n: 'Whole chicken', i: '🐔', sell: 30 }, beef_side: { n: 'Side of beef', i: '🐄', sell: 130 },
   chopped_tomato: { n: 'Sliced tomato', i: '🍅', sell: 4, cut: true }, chopped_lettuce: { n: 'Chopped lettuce', i: '🥬', sell: 4, cut: true },
   chopped_onion: { n: 'Diced onion', i: '🧅', sell: 5, cut: true }, chopped_carrot: { n: 'Carrot coins', i: '🥕', sell: 5, cut: true },
   chopped_potato: { n: 'Potato fries', i: '🥔', sell: 5, cut: true }, flour: { n: 'Flour', i: '🌾', sell: 3, cut: true },
+  chopped_strawberry: { n: 'Sliced strawberries', i: '🍓', sell: 6, cut: true },
   fish_fillet: { n: 'Fish fillet', i: '🍥', sell: 9 }, salmon_fillet: { n: 'Salmon fillet', i: '🍣', sell: 16 }, tuna_steak: { n: 'Tuna steak', i: '🍱', sell: 28 },
+  bass_fillet: { n: 'Sea bass fillet', i: '🍥', sell: 20 }, crab_meat: { n: 'Crab meat', i: '🦀', sell: 18 },
   chicken_breast: { n: 'Chicken breast', i: '🍗', sell: 12 }, chicken_wings: { n: 'Chicken wings', i: '🍗', sell: 10 }, drumsticks: { n: 'Drumsticks', i: '🍗', sell: 10 },
   steak: { n: 'Steak', i: '🥩', sell: 24 }, ribs: { n: 'Ribs', i: '🍖', sell: 26 }, ground_beef: { n: 'Ground beef', i: '🧆', sell: 16 },
   rice: { n: 'Sushi rice', i: '🍚', sell: 2 },   // sold at the city market
-  bun: { n: 'Bread bun', i: '🍞', sell: 8 }, cheese: { n: 'Cheese', i: '🧀', sell: 16 },
+  bun: { n: 'Bread bun', i: '🍞', sell: 8 }, cheese: { n: 'Cheese', i: '🧀', sell: 16 }, sponge: { n: 'Sponge cake', i: '🍰', sell: 14 },
   wood: { n: 'Wood', i: '🪵', sell: 3, mat: true }, stone: { n: 'Stone', i: '🪨', sell: 4, mat: true }
 };
 
@@ -23,45 +27,79 @@ const ITEMS = {
 const CHOPS = {
   tomato: { out: 'chopped_tomato', cuts: 5, shape: 'tomato' }, lettuce: { out: 'chopped_lettuce', cuts: 6, shape: 'lettuce' },
   onion: { out: 'chopped_onion', cuts: 7, shape: 'onion' }, carrot: { out: 'chopped_carrot', cuts: 8, shape: 'carrot' },
-  potato: { out: 'chopped_potato', cuts: 6, shape: 'potato' }, wheat: { out: 'flour', cuts: 6, shape: 'wheat' }
+  potato: { out: 'chopped_potato', cuts: 6, shape: 'potato' }, wheat: { out: 'flour', cuts: 6, shape: 'wheat' },
+  strawberry: { out: 'chopped_strawberry', cuts: 5, shape: 'strawberry' }
+};
+// Where to fish. Each water has its own catch.
+const WATERS = {
+  pond:  { station: 'dock', n: 'Pond fishing', at: 'the dock on the pond' },
+  river: { station: 'river', n: 'River fishing', at: 'the river jetty' },
+  sea:   { station: 'pier', n: 'Sea fishing', at: 'the sea pier' }
 };
 const FISH = {
-  sardine: { out: 'fish_fillet', n: 1, rod: 0, speed: 0.8, weight: 50, color: '#8fb3c7' },
-  trout: { out: 'fish_fillet', n: 2, rod: 0, speed: 1.05, weight: 34, color: '#9aa877' },
-  salmon: { out: 'salmon_fillet', n: 2, rod: 1, speed: 1.35, weight: 18, color: '#e8907a' },
-  tuna: { out: 'tuna_steak', n: 3, rod: 2, speed: 1.7, weight: 9, color: '#566f9e' }
+  sardine:  { out: 'fish_fillet', n: 1, at: ['pond'], rod: 0, speed: 0.8, weight: 50, color: '#8fb3c7' },
+  trout:    { out: 'fish_fillet', n: 2, at: ['pond', 'river'], rod: 0, speed: 1.05, weight: 34, color: '#9aa877' },
+  carp:     { out: 'fish_fillet', n: 3, at: ['pond'], rod: 1, speed: 1.2, weight: 20, color: '#c79a4e' },
+  perch:    { out: 'fish_fillet', n: 1, at: ['river'], rod: 0, speed: 0.9, weight: 36, color: '#8fa35a' },
+  salmon:   { out: 'salmon_fillet', n: 2, at: ['river'], rod: 1, speed: 1.35, weight: 30, color: '#e8907a' },
+  mackerel: { out: 'fish_fillet', n: 2, at: ['sea'], rod: 0, speed: 1.15, weight: 42, color: '#5f9fb0' },
+  crab:     { out: 'crab_meat', n: 2, at: ['sea'], rod: 0, speed: 0.75, weight: 30, color: '#e8502c', shell: true },
+  bass:     { out: 'bass_fillet', n: 2, at: ['sea'], rod: 1, speed: 1.4, weight: 24, color: '#93a3ad' },
+  tuna:     { out: 'tuna_steak', n: 3, at: ['sea'], rod: 2, speed: 1.7, weight: 14, color: '#566f9e' }
 };
+const catchAt = water => Object.entries(FISH).filter(([, f]) => f.at.includes(water) && f.rod <= S.up.rod);
+function rollCatch(water) {
+  const pool = catchAt(water);
+  let roll = Math.random() * pool.reduce((s, [, f]) => s + f.weight, 0);
+  for (const [k, f] of pool) if ((roll -= f.weight) <= 0) return k;
+  return pool[0][0];
+}
 
 // cook = seconds on a burner (0 = plated cold at the prep counter). unlock = dishes served before it appears.
 const RECIPES = {
   salad:        { n: 'Garden Salad',     i: '🥗', price: 18, cook: 0,  unlock: 0,  need: { chopped_lettuce: 1, chopped_tomato: 1 } },
   eggs:         { n: 'Scrambled Eggs',   i: '🍳', price: 20, cook: 14, unlock: 0,  need: { egg: 2 } },
   soup:         { n: 'Tomato Soup',      i: '🍲', price: 30, cook: 18, unlock: 0,  need: { chopped_tomato: 2, chopped_onion: 1 } },
+  juice:        { n: 'Carrot Juice',     i: '🧃', price: 24, cook: 0,  unlock: 2,  need: { carrot: 2 } },
   grilled_fish: { n: 'Grilled Fish',     i: '🐟', price: 36, cook: 18, unlock: 3,  need: { fish_fillet: 1, chopped_lettuce: 1 } },
+  pancakes:     { n: 'Pancakes',         i: '🥞', price: 34, cook: 14, unlock: 5,  need: { flour: 1, egg: 1, milk: 1 } },
   shake:        { n: 'Farm Milkshake',   i: '🥤', price: 26, cook: 0,  unlock: 6,  need: { milk: 2 } },
   chips:        { n: 'Fish & Chips',     i: '🍟', price: 46, cook: 20, unlock: 8,  need: { fish_fillet: 1, chopped_potato: 2 } },
+  smoothie:     { n: 'Strawberry Smoothie', i: '🍓', price: 38, cook: 0, unlock: 9, need: { chopped_strawberry: 2, milk: 1 } },
   wings:        { n: 'Crispy Wings',     i: '🍗', price: 44, cook: 20, unlock: 10, need: { chicken_wings: 1, flour: 1 } },
   drums:        { n: 'Glazed Drumsticks',i: '🍗', price: 46, cook: 20, unlock: 12, need: { drumsticks: 1, chopped_onion: 1 } },
   roast:        { n: 'Roast Chicken',    i: '🍽️', price: 58, cook: 24, unlock: 14, need: { chicken_breast: 1, chopped_carrot: 1, chopped_potato: 1 } },
+  omelette:     { n: 'Cheese Omelette',  i: '🍳', price: 50, cook: 14, unlock: 16, need: { egg: 3, cheese: 1, chopped_onion: 1 } },
   steak:        { n: 'Steak Dinner',     i: '🥩', price: 68, cook: 22, unlock: 18, need: { steak: 1, chopped_potato: 1 } },
+  cheesy_fries: { n: 'Cheesy Fries',     i: '🍟', price: 52, cook: 18, unlock: 20, need: { chopped_potato: 2, cheese: 1 } },
   burger:       { n: 'Beef Burger',      i: '🍔', price: 74, cook: 20, unlock: 22, need: { ground_beef: 1, bun: 1, chopped_lettuce: 1, chopped_tomato: 1 } },
+  crab_cakes:   { n: 'Crab Cakes',       i: '🦀', price: 74, cook: 18, unlock: 24, need: { crab_meat: 2, egg: 1, flour: 1 } },
+  sundae:       { n: 'Strawberry Sundae', i: '🍨', price: 56, cook: 0, unlock: 26, need: { milk: 2, chopped_strawberry: 1 } },
+  tacos:        { n: 'Fish Tacos',       i: '🌮', price: 66, cook: 16, unlock: 28, need: { fish_fillet: 1, flour: 1, chopped_lettuce: 1, chopped_tomato: 1 } },
   ribs:         { n: 'BBQ Ribs',         i: '🍖', price: 84, cook: 28, unlock: 30, need: { ribs: 1, chopped_onion: 1 } },
+  pie:          { n: 'Strawberry Pie',   i: '🥧', price: 76, cook: 26, unlock: 32, need: { flour: 2, chopped_strawberry: 2, egg: 1 } },
   salmon:       { n: 'Seared Salmon',    i: '🍣', price: 72, cook: 18, unlock: 35, need: { salmon_fillet: 1, chopped_carrot: 1 } },
+  bass:         { n: 'Baked Sea Bass',   i: '🐟', price: 84, cook: 20, unlock: 38, need: { bass_fillet: 1, chopped_onion: 1, chopped_potato: 1 } },
+  cake:         { n: 'Strawberry Cake',  i: '🍰', price: 92, cook: 0,  unlock: 42, need: { sponge: 1, milk: 1, chopped_strawberry: 2 } },
   cheeseburger: { n: 'Cheeseburger',     i: '🍔', price: 96, cook: 22, unlock: 45, need: { ground_beef: 1, bun: 1, cheese: 1, chopped_tomato: 1 } },
   surf:         { n: 'Surf & Turf',      i: '🦞', price: 165, cook: 26, unlock: 60, need: { steak: 1, tuna_steak: 1, chopped_carrot: 1 } },
   // only city restaurants serve these
   sushi:        { n: 'Sushi Rolls',      i: '🍙', price: 88,  cook: 0,  unlock: 0, city: true, need: { rice: 2, fish_fillet: 1, chopped_carrot: 1 } },
-  pizza:        { n: 'City Pizza',       i: '🍕', price: 108, cook: 24, unlock: 0, city: true, need: { flour: 2, chopped_tomato: 2, cheese: 1 } }
+  pizza:        { n: 'City Pizza',       i: '🍕', price: 108, cook: 24, unlock: 0, city: true, need: { flour: 2, chopped_tomato: 2, cheese: 1 } },
+  noodles:      { n: 'Pulled Noodles',   i: '🍜', price: 98,  cook: 18, unlock: 0, city: true, need: { flour: 2, egg: 1, chicken_breast: 1, chopped_carrot: 1 } },
+  cheesecake:   { n: 'Baked Cheesecake', i: '🍰', price: 112, cook: 22, unlock: 0, city: true, need: { cheese: 2, egg: 1, flour: 1, chopped_strawberry: 1 } }
 };
 // Things you cook that are ingredients rather than dishes.
 const PREPS = {
   bun:    { n: 'Bake bread bun', i: '🍞', cook: 16, need: { flour: 2, egg: 1 }, gives: { bun: 2 } },
-  cheese: { n: 'Make cheese',    i: '🧀', cook: 16, need: { milk: 2 }, gives: { cheese: 2 } }
+  cheese: { n: 'Make cheese',    i: '🧀', cook: 16, need: { milk: 2 }, gives: { cheese: 2 } },
+  sponge: { n: 'Bake sponge cake', i: '🍰', cook: 18, need: { flour: 2, egg: 2 }, gives: { sponge: 2 } }
 };
 
 const CROPS = {
   tomato: { seed: 2, grow: 55, yield: 3 }, lettuce: { seed: 2, grow: 45, yield: 2 }, onion: { seed: 3, grow: 70, yield: 3 },
-  carrot: { seed: 3, grow: 65, yield: 3 }, potato: { seed: 3, grow: 80, yield: 4 }, wheat: { seed: 2, grow: 50, yield: 4 }
+  carrot: { seed: 3, grow: 65, yield: 3 }, potato: { seed: 3, grow: 80, yield: 4 }, wheat: { seed: 2, grow: 50, yield: 4 },
+  strawberry: { seed: 4, grow: 75, yield: 4 }
 };
 const ANIMALS = {
   chicken: { n: 'Chick', cost: 18, grow: 150, every: 55, product: 'egg', meat: 'chicken_whole' },
@@ -86,7 +124,7 @@ const UPGRADES = {
   fertilizer: { group: 'Farm', n: 'Rich soil', i: '🪱', d: 'Crops grow 20% faster per level.', costs: [[130, 6, 6], [350, 14, 14], [800, 28, 28]] },
   coop:       { group: 'Farm', n: 'Bigger coop', i: '🐔', d: 'Room for 3 / 5 / 8 chickens.', costs: [[140, 18, 4], [400, 36, 12]] },
   barn:       { group: 'Farm', n: 'Bigger pasture', i: '🐄', d: 'Room for 1 / 2 / 4 cows.', costs: [[260, 25, 10], [650, 50, 24]] },
-  rod:        { group: 'Fishing & gathering', n: 'Better rod', i: '🎣', d: 'Easier catches. Level 1 finds salmon, level 2 finds tuna.', costs: [[140, 10, 2], [450, 24, 10], [900, 40, 20]] },
+  rod:        { group: 'Fishing & gathering', n: 'Better rod', i: '🎣', d: 'Easier catches. Level 1 finds carp, salmon and sea bass; level 2 finds tuna.', costs: [[140, 10, 2], [450, 24, 10], [900, 40, 20]] },
   tools:      { group: 'Fishing & gathering', n: 'Axe and pick', i: '⛏️', d: 'More wood and stone from every swing.', costs: [[110, 6, 6], [380, 18, 18]] },
   harvester:  { group: 'Harvesters', n: 'Crop harvester', i: '🚜', d: 'Picks ripe crops and replants them for you. Higher levels work faster.', costs: [[500, 30, 25], [900, 45, 40], [1600, 70, 60]] },
   sawmill:    { group: 'Harvesters', n: 'Sawmill', i: '🪚', d: 'Makes wood on its own.', costs: [[220, 10, 15], [500, 20, 35], [1100, 35, 60]] },
@@ -96,11 +134,13 @@ const UPGRADES = {
 const STAFF = {
   farmer:  { n: 'Farmer',    i: '🧑‍🌾', d: 'Waters, harvests and replants your plots.', hire: 200, wage: 30, unlock: 8,  color: '#4d8f3a' },
   rancher: { n: 'Rancher',   i: '🤠', d: 'Feeds the animals, gathers eggs and milk.', hire: 220, wage: 30, unlock: 12, color: '#a86b32' },
-  fisher:  { n: 'Fisher',    i: '🎣', d: 'Catches fish all day.', hire: 260, wage: 35, unlock: 14, color: '#3b82b8' },
+  fisher:  { n: 'Fisher',    i: '🎣', d: 'Fishes the pond, the river and the sea, wherever you are running short.', hire: 260, wage: 35, unlock: 14, color: '#3b82b8' },
   prep:    { n: 'Prep cook', i: '🔪', d: 'Chops vegetables and mills wheat.', hire: 300, wage: 40, unlock: 18, color: '#7a55a8' },
   butcher: { n: 'Butcher',   i: '🥩', d: 'Butchers meat and cleans fish.', hire: 380, wage: 50, unlock: 22, color: '#b33c3c' },
   waiter:  { n: 'Waiter',    i: '🤵', d: 'Carries finished plates to the tables.', hire: 300, wage: 40, unlock: 20, color: '#333a46' },
-  chef:    { n: 'Line chef', i: '👨‍🍳', d: 'Cooks and plates whatever guests have ordered.', hire: 600, wage: 75, unlock: 30, color: '#d98a1f' }
+  chef:    { n: 'Line chef', i: '👨‍🍳', d: 'Cooks and plates whatever guests have ordered.', hire: 600, wage: 75, unlock: 30, color: '#d98a1f' },
+  // only city restaurants can hire this one
+  stock:   { n: 'Stock keeper', i: '🐮', d: 'Runs your livestock: buys chicks, calves and feed, raises them, and sends grown animals to the butcher when meat runs low. Always keeps some for eggs and milk.', hire: 800, wage: 70, unlock: 0, city: true, color: '#7d5a3c' }
 };
 
 // Rare visitors. `pay` multiplies the price, `patience` how long they wait, `weight` how much their review counts.
@@ -184,7 +224,7 @@ const GOALS = [
   { t: 'Chop a tomato too, then make a Garden Salad at the prep counter.', done: s => s.stats.cooked > 0 },
   { t: 'Flip the sign to OPEN (top bar, or press O).', done: s => s.seen.open },
   { t: 'Pick the plate up at the pass, then take it to your guest.', done: s => s.stats.dishes > 0 },
-  { t: 'Catch a fish off the dock, then scale and fillet it at the fish table.', done: s => s.stats.cleaned > 0 },
+  { t: 'Catch a fish off the dock, then clean it at the fish table.', done: s => s.stats.cleaned > 0 },
   { t: 'Butcher a chicken: take one from the coop to the butcher block.', done: s => s.stats.butchered > 0 },
   { t: 'Chop wood and mine stone, then buy an upgrade.', done: s => Object.values(s.up).some(v => v > 0) },
   { t: 'Serve 8 dishes and hire your first worker.', done: s => Object.keys(s.staff).length > 0 },

@@ -25,13 +25,14 @@ const Dish = (() => {
   }
 
   // a whole fish, nose to the left
-  function fish(c, back, belly, spots) {
+  function fish(c, back, belly, spots, bars) {
     const edge = tone(back, -0.5);
     poly(c, [[24, 0], [46, -20], [40, 0], [46, 20]], tone(back, -0.1), edge, 2.4);
     poly(c, [[-10, -15], [6, -29], [16, -13]], tone(back, -0.15), edge, 2.2);
     c.beginPath(); c.moveTo(-45, 1); c.bezierCurveTo(-30, -24, 8, -22, 30, -2); c.quadraticCurveTo(8, 22, -22, 17); c.quadraticCurveTo(-38, 12, -45, 1); c.closePath();
     const g = c.createLinearGradient(0, -20, 0, 20); g.addColorStop(0, tone(back, -0.25)); g.addColorStop(0.45, back); g.addColorStop(1, belly);
     c.fillStyle = g; c.fill(); c.strokeStyle = edge; c.lineWidth = 2.6; c.stroke();
+    if (bars) { c.save(); c.clip(); for (let i = 0; i < 6; i++) stroke(c, bars, 3.4, () => { c.moveTo(-17 + i * 8, -24); c.quadraticCurveTo(-13 + i * 8, -10, -18 + i * 8, 3); }); c.restore(); }
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) stroke(c, 'rgba(255,255,255,.45)', 1.4, () => c.arc(-10 + i * 11 + j * 5, -4 + j * 9, 5, -1.1, 1.1));
     if (spots) specks(c, 18, 7, 2, -7, 24, 8, spots, 1.6);
     stroke(c, edge, 2, () => { c.moveTo(-24, -13); c.quadraticCurveTo(-16, 0, -24, 14); });
@@ -140,13 +141,60 @@ const Dish = (() => {
       leaf(c, 2, -16, 13, 8, '#4f9e36', 0.2, 9);
     },
     sushi(c) { plate(c, '#3a3f52'); food(c, 'sushi', 0, 4, 1.05); },
-    pizza(c) { plate(c); food(c, 'pizza', 0, 4, 1.05); }
+    pizza(c) { plate(c); food(c, 'pizza', 0, 4, 1.05); },
+    juice(c) {
+      oval(c, 0, 41, 25, 8, 'rgba(40,16,0,.22)');
+      stroke(c, '#4f9e36', 4, () => { c.moveTo(12, -20); c.quadraticCurveTo(20, -34, 18, -46); }); for (const [x, y, a] of [[14, -40, -0.7], [23, -38, 0.6], [17, -47, 0]]) leaf(c, x, y, 8, 4, '#66b443', a, 3);
+      poly(c, [[-23, -24], [23, -24], [18, 40], [-18, 40]], 'rgba(214,240,250,.85)', '#5a7a8c', 2.6); poly(c, [[-20, -13], [20, -13], [16, 37], [-16, 37]], '#f58a22'); poly(c, [[2, -13], [20, -13], [16, 37], [2, 37]], '#e87812');
+      oval(c, 0, -13, 20, 5, '#ffb45a', '#c96a0c', 1.4); stroke(c, 'rgba(255,255,255,.75)', 5, () => { c.moveTo(-14, -14); c.lineTo(-11, 32); });
+      ball(c, -21, -23, 9, 8, '#f5912a', '#a5540d', 1.8); oval(c, -21, -23, 4.5, 4, null, '#ffd08c', 1.4);
+    },
+    smoothie(c) {
+      oval(c, 0, 41, 24, 8, 'rgba(40,16,0,.22)');
+      stroke(c, '#3f9ab8', 6, () => { c.moveTo(3, -8); c.lineTo(13, -46); });
+      c.beginPath(); c.moveTo(-25, -20); c.bezierCurveTo(-28, 10, -13, 22, -15, 40); c.lineTo(15, 40); c.bezierCurveTo(13, 22, 28, 10, 25, -20); c.closePath(); c.fillStyle = shade(c, 0, 8, 27, 32, '#ff86a4'); c.fill(); c.strokeStyle = '#8a3450'; c.lineWidth = 2.6; c.stroke();
+      oval(c, 0, -20, 25, 7, '#ffc4d2', '#8a3450', 2); for (const [x, y] of [[-12, -21], [-3, -18], [9, -21]]) oval(c, x, y, 3.4, 1.8, '#fff');
+      stroke(c, 'rgba(255,255,255,.65)', 5, () => { c.moveTo(-18, -8); c.quadraticCurveTo(-17, 8, -10, 18); }); Food.berry(c, -23, -25, 10, -0.4);
+    },
+    pancakes(c) {
+      plate(c); for (let i = 0; i < 4; i++) food(c, 'pancake', (i % 2) * 3 - 1, 13 - i * 8, 0.94);
+      shape(c, [[-20, -14], [-4, -20], [14, -18], [25, -11], [20, -3], [23, 9], [15, 11], [12, -1], [-6, 0], [-9, 13], [-17, 12], [-19, -2]], 'rgba(176,84,16,.9)', '#6e3208', 1.6); gloss(c, 6, -13, 8, 2, 0.5);
+      poly(c, [[-9, -17], [3, -22], [12, -17], [0, -11]], '#fff0a0', '#c99a10', 1.6); poly(c, [[-9, -17], [0, -11], [0, -6], [-9, -12]], '#ffe063', '#c99a10', 1.6); poly(c, [[0, -11], [12, -17], [12, -12], [0, -6]], '#f0c83c', '#c99a10', 1.6);
+      Food.berry(c, 33, 19, 7, 0.4);
+    },
+    omelette(c) { plate(c); leaf(c, -26, 17, 13, 8, '#7fc445', -0.3, 4); leaf(c, 27, 18, 12, 8, '#97d457', 0.4, 6); food(c, 'omelette', 0, 6, 1.02); shape(c, [[-12, 14], [-4, 10], [8, 12], [16, 18], [4, 23], [-8, 21]], '#ffb92e', '#b9790c', 1.6); },
+    cheesy_fries(c) {
+      poly(c, [[-34, 0], [34, 0], [26, 38], [-26, 38]], '#d8483a', '#7a1a12', 2.6); for (const x of [-20, 0, 20]) poly(c, [[x - 5, 1], [x + 5, 1], [x + 4, 37], [x - 4, 37]], '#fbf3e2');
+      fries(c, 2, -9, 13); fries(c, -2, -1, 11);
+      shape(c, [[-29, -8], [-14, -20], [6, -17], [24, -14], [30, -4], [24, 3], [21, 15], [16, 4], [4, 3], [0, 19], [-6, 4], [-19, 3], [-22, 11], [-27, 1]], '#ffc93c', '#b07c0c', 2); gloss(c, -8, -12, 11, 3, 0.6, -0.1); specks(c, 9, 31, 0, -8, 23, 7, '#4f9e36', 1.8);
+    },
+    crab_cakes(c) { plate(c); leaf(c, -27, 5, 15, 10, '#97d457', -0.5, 4); food(c, 'crab_cake', -11, 13, 0.76); food(c, 'crab_cake', 13, 5, 0.76); oval(c, 27, 21, 11, 7, '#fff4d8', '#b99a60', 1.8); oval(c, 27, 20, 7.5, 4.4, '#ffb87c'); poly(c, [[-4, -12], [9, -21], [16, -9]], '#ffe25a', '#c99a10', 1.8); },
+    sundae(c) {
+      oval(c, 0, 43, 23, 6, 'rgba(40,16,0,.22)'); for (const [x, y, col] of [[-16, -4, '#fff3dc'], [16, -4, '#ffb0c6'], [0, -20, '#fff3dc']]) Tools.ice(c, x, y, 17, col);
+      shape(c, [[-13, -28], [0, -37], [13, -28], [15, -17], [9, -9], [6, -19], [-2, -18], [-5, -8], [-11, -17]], '#d8203c', '#8a1428', 1.6);
+      c.beginPath(); c.moveTo(-36, -2); c.bezierCurveTo(-31, 20, -13, 28, 0, 28); c.bezierCurveTo(13, 28, 31, 20, 36, -2); c.closePath(); c.fillStyle = 'rgba(206,234,248,.72)'; c.fill(); c.strokeStyle = '#5a7a8c'; c.lineWidth = 2.6; c.stroke(); stroke(c, 'rgba(255,255,255,.9)', 4, () => { c.moveTo(-28, 5); c.quadraticCurveTo(-23, 16, -13, 21); });
+      poly(c, [[-4, 28], [4, 28], [4, 38], [-4, 38]], '#cfe6f2', '#5a7a8c', 2); oval(c, 0, 40, 19, 5, '#dff0f8', '#5a7a8c', 2.2); Food.berry(c, 1, -39, 8, 0.2);
+    },
+    tacos(c) {
+      plate(c); for (const [x, y] of [[-15, 1], [13, 9]]) { c.save(); c.translate(x, y); c.beginPath(); c.ellipse(4, -2, 25, 22, 0, Math.PI, 0); c.closePath(); c.fillStyle = '#d9a95c'; c.fill(); c.strokeStyle = '#8c6428'; c.lineWidth = 2; c.stroke();
+        for (const [lx, ly, col] of [[-14, -11, '#7fc445'], [0, -19, '#97d457'], [15, -12, '#7fc445']]) leaf(c, lx, ly, 11, 7, col, lx / 20, lx + 30); for (const [tx, ty] of [[-7, -17], [10, -18], [20, -8]]) ball(c, tx, ty, 5, 4.4, '#e2432d', '#8e1f14', 1.2); shape(c, [[-10, -16], [2, -21], [14, -13], [4, -8]], '#e8a63c', '#86520c', 1.6);
+        c.beginPath(); c.ellipse(0, 3, 26, 22, 0, Math.PI, 0); c.quadraticCurveTo(0, 9, -26, 3); c.closePath(); c.fillStyle = shade(c, 0, -6, 27, 20, '#f4d08a'); c.fill(); c.strokeStyle = '#8c6428'; c.lineWidth = 2.4; c.stroke(); specks(c, 9, 32, 0, -5, 18, 9, 'rgba(160,100,35,.45)', 2); c.restore(); }
+    },
+    pie(c) { plate(c); food(c, 'pie', 0, 3, 1.04); steam(c, 0, -20); },
+    bass(c) { plate(c); for (const [x, y] of [[-28, 12], [-14, 21], [28, 14]]) ball(c, x, y, 9, 7, '#e8b85a', '#8a5a18', 1.8); food(c, 'bass_fillet', 1, 2, 0.98); marks(c, 0, 1, 16); poly(c, [[-8, -7], [5, -15], [13, -4]], '#ffe25a', '#c99a10', 1.8); leaf(c, 22, -8, 10, 6, '#4f9e36', -0.5, 8); for (const [x, y] of [[9, 20], [-31, -1]]) oval(c, x, y, 6, 4, null, '#c07aa8', 2.4); },
+    cake(c) {
+      plate(c); c.beginPath(); c.moveTo(-30, -8); c.lineTo(-30, 13); c.bezierCurveTo(-30, 27, 30, 27, 30, 13); c.lineTo(30, -8); c.closePath(); c.fillStyle = shade(c, 0, 8, 32, 22, '#f2cc7c'); c.fill(); c.strokeStyle = '#a87430'; c.lineWidth = 2.2; c.stroke();
+      for (const [lw, col] of [[7, '#fff8f2'], [2.6, '#e0405a']]) stroke(c, col, lw, () => { c.moveTo(-28, 7); c.bezierCurveTo(-24, 18, 24, 18, 28, 7); });
+      ball(c, 0, -8, 31, 13, '#fff4ee', '#c9a294', 2); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; ball(c, Math.cos(a) * 24, -9 + Math.sin(a) * 9, 5.4, 4.6, '#ffb9cb', '#c4607c', 1.1); } Food.berry(c, -8, -16, 8, -0.3); Food.berry(c, 9, -16, 8, 0.3); Food.berry(c, 0, -10, 9, 0);
+    },
+    noodles(c) { bowl(c, '#3f7fb0', '#d99a3c'); c.save(); c.beginPath(); c.ellipse(0, -2, 37, 17, 0, 0, TAU); c.clip(); food(c, 'noodles', -2, 0, 1.06); c.restore(); shape(c, [[4, -14], [20, -16], [32, -7], [24, 2], [8, -1]], shade(c, 18, -7, 15, 9, '#f0c08c'), '#96603a', 1.8); for (const x of [13, 21]) stroke(c, 'rgba(150,90,45,.5)', 1.4, () => { c.moveTo(x, -14); c.lineTo(x - 2, -1); }); food(c, 'chopped_carrot', -21, -7, 0.44); for (const [x, y] of [[-6, -12], [-2, 6], [7, 8], [-13, 5]]) oval(c, x, y, 3, 2, null, '#4f9e36', 1.8); for (const d of [0, 6]) stroke(c, '#8a3a24', 3.4, () => { c.moveTo(4 + d, -4); c.lineTo(36 + d, -42); }); steam(c, -16, -20); },
+    cheesecake(c) { plate(c); food(c, 'cheesecake', 0, 3, 1); leaf(c, 2, -15, 7, 4, '#4f9e36', -0.4, 7); }
   };
 
   const veg = (c, kind, s = 0.3, dx = 0) => { c.save(); c.scale(s, s); c.translate(-360 - dx, -240); Food.veg(c, kind); c.restore(); };
   const ITEM = {
     tomato: c => veg(c, 'tomato', 0.3), lettuce: c => veg(c, 'lettuce', 0.27), onion: c => veg(c, 'onion', 0.28), carrot: c => veg(c, 'carrot', 0.19, 6),
-    potato: c => veg(c, 'potato', 0.26), wheat: c => veg(c, 'wheat', 0.25, 8),
+    potato: c => veg(c, 'potato', 0.26), wheat: c => veg(c, 'wheat', 0.25, 8), strawberry: c => { oval(c, 0, 34, 32, 7, 'rgba(40,16,0,.2)'); Food.berry(c, -17, 11, 18, -0.3); Food.berry(c, 16, 9, 19, 0.25); },
     egg: c => { Food.egg(c, -13, 4, 19, 25, -0.2); Food.egg(c, 16, 10, 18, 23, 0.25); },
     milk(c) {
       oval(c, 0, 38, 26, 8, 'rgba(40,16,0,.22)');
@@ -164,6 +212,8 @@ const Dish = (() => {
     },
     sardine: c => fish(c, '#6f9ab8', '#e8f2f8'), trout: c => fish(c, '#8a9c5a', '#f2e4c0', '#4a3a20'),
     salmon: c => fish(c, '#d8705c', '#ffe0d4', '#7a2a30'), tuna: c => fish(c, '#3f5a98', '#c8d4e8'),
+    carp: c => fish(c, '#d09a44', '#fbe8bc', '#7a4a18'), perch: c => fish(c, '#8ea84e', '#f4ecc4', null, 'rgba(50,70,24,.75)'), mackerel: c => fish(c, '#3f93a8', '#eef8fa', null, 'rgba(14,50,70,.8)'), bass: c => fish(c, '#8898a4', '#f4f8fa', '#4a5864'),
+    crab: c => { oval(c, 0, 33, 38, 8, 'rgba(40,16,0,.2)'); c.save(); c.translate(0, 4); c.scale(0.92, 0.92); Food.crab(c); c.restore(); },
     chicken_whole(c) {
       oval(c, 0, 30, 40, 10, 'rgba(40,16,0,.22)');
       for (const [x, d] of [[-26, -1], [26, 1]]) { stroke(c, '#c8895a', 13, () => { c.moveTo(x * 0.6, 14); c.lineTo(x, 27); }); stroke(c, '#f6cba2', 9, () => { c.moveTo(x * 0.6, 14); c.lineTo(x, 27); }); ball(c, x + d * 6, 30, 5, 5, '#f8ecd4', '#a48a64', 1.6); }
@@ -196,7 +246,7 @@ const Dish = (() => {
     }
   };
   // prepared ingredients and cuts already have a drawing in food.js
-  for (const id of ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'flour', 'fish_fillet', 'salmon_fillet', 'tuna_steak', 'steak', 'ground_beef', 'ribs', 'chicken_breast', 'chicken_wings', 'drumsticks', 'bun', 'cheese', 'rice']) {
+  for (const id of ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'flour', 'fish_fillet', 'salmon_fillet', 'bass_fillet', 'tuna_steak', 'crab_meat', 'chopped_strawberry', 'sponge', 'steak', 'ground_beef', 'ribs', 'chicken_breast', 'chicken_wings', 'drumsticks', 'bun', 'cheese', 'rice']) {
     ITEM[id] = c => food(c, id, 0, 3, id === 'rice' || id === 'flour' ? 1.3 : 1.22);
   }
 

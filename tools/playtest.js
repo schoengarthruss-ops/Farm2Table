@@ -68,10 +68,16 @@ window.playtest = (async () => {
   for (const l of [[[244, 150], [262, 230], [244, 312]], [[268, 226], [340, 214], [420, 220], [505, 232]], [[505, 182], [492, 230], [505, 280]]]) await trace(l);
   await sleep(1400); ok('fillets', count('fish_fillet') >= 2, count('fish_fillet'));
 
-  // fishing: cast, strike on the bite, then hold whenever the fish is above the middle of the green zone
+  // a crab: crack every marked part, then lift the meat into the bowl
+  give('crab', 1, 0.8); open('fish'); ok('crab button', click('Crack open'));
+  await cookByHand(); await closed(); ok('crab meat', count('crab_meat') >= 2 && count('crab') === 0, count('crab_meat')); UI.close();
+
+  // fishing in each water: cast, strike on the bite, then hold whenever the fish is above the middle of the green zone
   S.up.rod = 1;
-  for (let go = 0; go < 4 && !S.stats.caught; go++) {
-    open('dock'); tap(300, 200); let held = false;
+  for (const [water, w] of Object.entries(WATERS)) {
+  const caught = S.stats.caught, had = Object.fromEntries(Object.keys(FISH).map(k => [k, count(k)]));
+  for (let go = 0; go < 4 && S.stats.caught === caught; go++) {
+    open(w.station); tap(300, 200); let held = false;
     for (let i = 0; i < 900 && Mini.live; i++) {
       await sleep(25); if (!Mini.live) break;
       const p = Mini.live.game.peek();
@@ -80,7 +86,10 @@ window.playtest = (async () => {
     }
     await sleep(200);
   }
-  ok('catch a fish', S.stats.caught > 0, `caught ${S.stats.caught}`); UI.close(); S.up.rod = 0;
+  const got = Object.keys(FISH).find(k => count(k) > had[k]);
+  ok(`catch something in the ${water}`, S.stats.caught > caught && !!got && FISH[got].at.includes(water), got); UI.close();
+  }
+  S.up.rod = 0;
   // gathering
   const spots = async () => { for (let i = 0; i < 40 && Mini.live; i++) { const s = Mini.live.game.peek().spot; if (s) tap(s.x, s.y); await sleep(30); } await closed(); };
   open('dock'); UI.close(); Farm.useNode('tree', 0); await spots(); ok('wood from hitting every spot', count('wood') >= 6, count('wood'));
@@ -130,6 +139,14 @@ window.playtest = (async () => {
   ok('staff serve guests on their own', S.stats.dishes - d0 >= 10, `${S.stats.dishes - d0} served, ${S.stats.lost} lost in ${Math.round(S.t - t0)}s, rating ${S.rating}, coins ${Math.floor(S.coins)}`);
   ok('days roll over', S.today.day >= 1 + Math.floor((S.t - t0) / DAY_SECONDS), S.today.day);
   ok('inventory never negative', Object.values(S.inv).every(v => v.n >= 0 && v.q >= 0 && v.q <= 1.0001));
+  // in the city, the stock keeper and the butcher keep meat coming with nobody else's help
+  UI.close(); S.prestige = 1; S.open = false; S.staff = { stock: { level: 1, unpaid: false }, butcher: { level: 1, unpaid: false } }; S.animals = []; S.coins = 5000; buildMap(); Workers.reset();
+  for (const k of ['feed', 'wheat', 'beef_side', 'chicken_whole', 'steak', 'ribs', 'ground_beef', 'chicken_breast', 'chicken_wings', 'drumsticks', ...Object.keys(FISH)]) delete S.inv[k];
+  Game.fast(300); ok('stock keeper buys chicks, calves and feed', Farm.herd('chicken').length > 0 && Farm.herd('cow').length > 0, `${Farm.herd('chicken').length} chickens, ${Farm.herd('cow').length} cows, feed ${count('feed')}`);
+  for (let i = 0; i < 4; i++) { S.coins = Math.max(S.coins, 2000); Game.fast(900); }
+  ok('meat runs itself', count('steak') > 0 && count('chicken_breast') > 0, `steak ${count('steak')}, breast ${count('chicken_breast')}`);
+  ok('some animals are always kept', Farm.herd('chicken').length >= 2 && Farm.herd('cow').length >= 1, `${Farm.herd('chicken').length} chickens, ${Farm.herd('cow').length} cows`);
+  S.prestige = 0; S.staff = {}; buildMap(); Workers.reset(); Art.paintGround();
   save(); const reload = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('save reloads', reload.stats.dishes === S.stats.dishes && reload.up.tables === 3);
   return log;
 })();

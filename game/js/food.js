@@ -52,6 +52,25 @@ const Food = (() => {
     for (const k of [-0.4, 0, 0.35]) for (const s of [-1, 1]) stroke(c, 'rgba(238,252,208,.32)', Math.max(0.7, rx * 0.025), () => { c.moveTo(rx * k, -ry * 0.03); c.quadraticCurveTo(rx * (k + 0.14), s * ry * 0.3, rx * (k + 0.28), s * ry * 0.62); });
     c.restore();
   }
+  // a strawberry cut lengthways
+  function berrySlice(c, x, y, r, turn = 0) {
+    const heart = k => { c.beginPath(); c.moveTo(0, r * 1.12 * k); c.bezierCurveTo(-r * 0.9 * k, r * 0.5 * k, -r * 1.15 * k, -r * 0.55 * k, -r * 0.5 * k, -r * 0.8 * k); c.quadraticCurveTo(0, -r * 0.95 * k, r * 0.5 * k, -r * 0.8 * k); c.bezierCurveTo(r * 1.15 * k, -r * 0.55 * k, r * 0.9 * k, r * 0.5 * k, 0, r * 1.12 * k); c.closePath(); };
+    c.save(); c.translate(x, y); c.rotate(turn);
+    heart(1); paint(c, shade(c, 0, 0, r, r, '#e6324a'), '#8a1428', 1.4); heart(0.74); paint(c, '#ff8a96'); heart(0.42); paint(c, '#ffe0e0');
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2; oval(c, Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.78, r * 0.055, r * 0.09, '#ffe08a', null, 0, a); }
+    c.restore();
+  }
+  // a whole one, leaves and all
+  function berry(c, x, y, r, turn = 0) {
+    c.save(); c.translate(x, y); c.rotate(turn);
+    c.beginPath(); c.moveTo(0, r * 1.2); c.bezierCurveTo(-r * 1.05, r * 0.62, -r * 1.3, -r * 0.6, -r * 0.55, -r * 0.82); c.quadraticCurveTo(0, -r, r * 0.55, -r * 0.82); c.bezierCurveTo(r * 1.3, -r * 0.6, r * 1.05, r * 0.62, 0, r * 1.2); c.closePath();
+    paint(c, shade(c, 0, 0, r * 1.05, r * 1.1, '#e6283c'), '#7e1020', Math.max(1.4, r * 0.05));
+    for (let j = 0; j < 5; j++) for (let i = -2; i <= 2; i++) { const px = (i + (j % 2) * 0.5) * r * (0.42 - j * 0.045), py = (-0.5 + j * 0.34) * r; if (Math.abs(px) > r * (0.86 - j * 0.15)) continue; oval(c, px, py, r * 0.045, r * 0.075, '#ffe08a', 'rgba(110,10,25,.55)', Math.max(0.6, r * 0.018)); }
+    gloss(c, -r * 0.42, -r * 0.3, r * 0.14, r * 0.3, 0.4, 0.3);
+    for (let i = 0; i < 6; i++) { const a = Math.PI + (i + 0.5) / 6 * Math.PI, d = i % 2 ? 0.62 : 0.78; c.beginPath(); c.moveTo(-r * 0.14, -r * 0.86); c.quadraticCurveTo(Math.cos(a) * r * d * 0.9, -r * 0.98 + Math.sin(a) * r * 0.05, Math.cos(a) * r * d, -r * 0.62 - Math.sin(a) * -r * 0.12); c.quadraticCurveTo(Math.cos(a) * r * 0.3, -r * 0.66, r * 0.14, -r * 0.86); c.closePath(); paint(c, i % 2 ? '#5cac3c' : '#3f8a2f', '#235018', Math.max(1, r * 0.028)); }
+    stroke(c, '#3f8a2f', Math.max(2, r * 0.11), () => { c.moveTo(0, -r * 0.86); c.quadraticCurveTo(r * 0.02, -r * 1.1, r * 0.2, -r * 1.2); });
+    c.restore();
+  }
   function cube(c, x, y, s, top, edge) {
     const face = (pts, fill) => { c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(x + a * s, y + b * s) : c.moveTo(x + a * s, y + b * s)); c.closePath(); paint(c, fill, edge, 1.2); };
     face([[-6, -2], [0, -6], [7, -2], [1, 2]], tone(top, 0.35));
@@ -87,6 +106,26 @@ const Food = (() => {
   }
   function yolk(c, x, y, rx, ry) { ball(c, x, y, rx, ry, '#ffbb1c', '#d98a06', 1.6); gloss(c, x - rx * 0.35, y - ry * 0.4, rx * 0.26, ry * 0.18, 0.75); }
 
+  // a crab seen from above, about 100 units across. `open` lists the parts whose shell is cracked, `bare` the ones with the meat gone.
+  const CRAB = { clawL: [-36, -25], clawR: [36, -25], legsL: [-35, 17], legsR: [35, 17], shell: [0, 5] };
+  function crab(c, open = {}, bare = {}) {
+    const red = '#e8502c', edge = '#8e2414', flesh = (x, y, rx, ry, id) => { ball(c, x, y, rx, ry, bare[id] ? '#c98a72' : '#fff1e6', '#c9785c', 1); if (!bare[id]) { for (let i = -1; i < 2; i++) stroke(c, 'rgba(240,120,90,.6)', 1, () => { c.moveTo(x + i * rx * 0.45, y - ry * 0.6); c.quadraticCurveTo(x + i * rx * 0.45 + 2, y, x + i * rx * 0.45, y + ry * 0.6); }); } };
+    for (const d of [-1, 1]) {
+      const side = d < 0 ? 'L' : 'R';
+      [[0, 8], [7, 17], [13, 27]].forEach(([dy, drop], i) => { for (const [lw, col] of [[7, edge], [4.6, tone(red, 0.05 - i * 0.06)]]) stroke(c, col, lw, () => { c.moveTo(d * 22, 6 + dy * 0.7); c.lineTo(d * (39 - i * 2), 2 + dy); c.lineTo(d * (46 - i * 5), 4 + drop); }); });
+      if (open['legs' + side]) flesh(d * 34, 16, 9, 7, 'legs' + side);
+      for (const [lw, col] of [[9, edge], [6.4, red]]) stroke(c, col, lw, () => { c.moveTo(d * 20, -6); c.quadraticCurveTo(d * 36, -4, d * 36, -16); });
+      c.save(); c.translate(d * 36, -26); c.scale(d, 1);
+      c.beginPath(); c.moveTo(-9, 10); c.bezierCurveTo(-18, -4, -10, -22, 4, -23); c.quadraticCurveTo(-3, -14, 2, -7); c.quadraticCurveTo(8, -12, 12, -20); c.bezierCurveTo(18, -6, 12, 12, 0, 13); c.closePath(); paint(c, shade(c, 0, -4, 15, 18, red), edge, 2.4);
+      c.restore();
+      if (open['claw' + side]) flesh(d * 36, -21, 8.5, 9, 'claw' + side); else gloss(c, d * 36 - 5, -27, 3, 6, 0.45, 0.3);
+      stroke(c, edge, 2.6, () => { c.moveTo(d * 7, -13); c.lineTo(d * 8, -21); }); oval(c, d * 8, -22, 3.6, 3.8, '#241418'); oval(c, d * 8 - 1, -23.4, 1.2, 1.2, '#fff');
+    }
+    c.beginPath(); c.moveTo(-29, -2); c.bezierCurveTo(-26, -20, 26, -20, 29, -2); c.bezierCurveTo(28, 16, 14, 25, 0, 25); c.bezierCurveTo(-14, 25, -28, 16, -29, -2); c.closePath(); paint(c, shade(c, 0, 4, 30, 22, red), edge, 2.6);
+    if (open.shell) flesh(0, 5, 20, 13, 'shell');
+    else { gloss(c, -11, -6, 9, 3.6, 0.45, -0.3); specks(c, 16, 23, 0, 6, 20, 13, 'rgba(255,190,150,.7)', 1.3); stroke(c, edge, 1.8, () => { c.moveTo(-9, 15); c.quadraticCurveTo(0, 20, 9, 15); }); }
+  }
+
   // ---- one helping of an ingredient, about 70 units across at s = 1 ---------
   const DRAW = {
     chopped_tomato(c) { for (const [x, y] of [[-14, -9], [13, -11], [-9, 10], [15, 8]]) tomatoSlice(c, x, y, 14); },
@@ -109,6 +148,15 @@ const Food = (() => {
       gloss(c, -13, -9, 11, 3.2, 0.45, -0.1);
     },
     salmon_fillet(c) { DRAW.fish_fillet(c, '#f58a66', '#a5462e', 'rgba(255,226,214,.95)'); stroke(c, '#8c97a2', 3.5, () => { c.moveTo(-29, 13); c.quadraticCurveTo(0, 21, 30, 8); }); },
+    bass_fillet(c) { DRAW.fish_fillet(c, '#fbf0e6', '#8c8f98', '#ffffff'); stroke(c, '#6a7886', 3.5, () => { c.moveTo(-29, 13); c.quadraticCurveTo(0, 21, 30, 8); }); for (let i = 0; i < 4; i++) stroke(c, 'rgba(120,132,146,.5)', 1.4, () => { c.moveTo(-20 + i * 12, 15 - i); c.lineTo(-18 + i * 12, 11 - i); }); },
+    crab_meat(c) {
+      for (const [x, y, a] of [[-13, 7, 0.4], [12, 8, -0.4], [-2, -8, 0.1], [-19, -5, -0.7], [17, -6, 0.6], [1, 7, -0.1]]) {
+        c.save(); c.translate(x, y); c.rotate(a);
+        smooth(c, [[-14, 0], [-8, -8], [8, -8], [15, -1], [8, 7], [-8, 8]]); paint(c, shade(c, 0, 0, 15, 8, '#fff2e8'), '#d08a70', 1.3);
+        c.beginPath(); c.ellipse(0, -5, 10, 3.4, 0, 0, TAU); paint(c, '#f0785a'); for (let i = -2; i < 3; i++) stroke(c, 'rgba(230,150,125,.7)', 0.9, () => { c.moveTo(i * 4, -4); c.lineTo(i * 4 + 1.5, 6); });
+        c.restore();
+      }
+    },
     tuna_steak(c) {
       smooth(c, [[-29, -4], [-16, -20], [10, -21], [29, -7], [26, 13], [6, 22], [-20, 18]]);
       paint(c, shade(c, 0, 0, 31, 22, '#b23645'), '#601520', 2);
@@ -174,6 +222,39 @@ const Food = (() => {
       face([[-29, -5], [30, -8], [30, 13], [-29, 17]], '#f7c63e');
       for (const [x, y, r] of [[-16, 4, 5.5], [1, 10, 3.5], [14, 0, 4.5], [23, 8, 2.6], [-6, -1, 2.2]]) { oval(c, x, y, r, r * 0.88, '#c8920f'); oval(c, x + r * 0.16, y + r * 0.2, r * 0.74, r * 0.66, '#e6ad22'); }
       oval(c, 8, -12, 4, 1.8, '#dfae2c'); stroke(c, 'rgba(255,255,255,.6)', 1.4, () => { c.moveTo(-26, -3); c.lineTo(28, -6); });
+    },
+    chopped_strawberry(c) { for (const [x, y, r, a] of [[-15, -8, 13, -0.3], [13, -11, 13, 0.4], [-7, 11, 13, 0.15], [17, 9, 12, -0.5]]) berrySlice(c, x, y, r, a); },
+    carrot_half(c) {
+      c.beginPath(); c.moveTo(-17, -9); c.quadraticCurveTo(4, -15, 24, -3); c.quadraticCurveTo(29, 1, 24, 4); c.quadraticCurveTo(4, 14, -17, 10); c.closePath(); paint(c, shade(c, 0, 0, 24, 13, '#f58a22'), '#94480a', 2);
+      oval(c, -17, 0, 5, 10, '#ffbd5c', '#94480a', 1.6); for (const x of [-4, 6, 14]) stroke(c, 'rgba(150,65,0,.5)', 1.6, () => { c.moveTo(x, -8 + x * 0.2); c.lineTo(x + 2, -3); }); gloss(c, 0, -7, 9, 2, 0.5, 0.1);
+    },
+    sponge(c) {
+      c.beginPath(); c.moveTo(-32, -6); c.lineTo(-32, 11); c.bezierCurveTo(-32, 27, 32, 27, 32, 11); c.lineTo(32, -6); c.closePath(); paint(c, shade(c, 0, 8, 34, 20, '#f2cc7c'), '#a87430', 1.8);
+      specks(c, 34, 15, 0, 13, 28, 8, 'rgba(170,112,40,.45)', 1.3); ball(c, 0, -6, 32, 14, '#dfa04c', '#9a5e22', 1.8); specks(c, 26, 16, 0, -6, 26, 10, 'rgba(120,64,14,.28)', 1.3); gloss(c, -12, -11, 11, 3, 0.45, -0.1);
+    },
+    pancake(c) { ball(c, 0, 4, 35, 22, '#c98a3c', '#80501a', 1.6); ball(c, 0, 0, 34, 21, '#eec173', '#a9702a', 1.4); oval(c, 0, 0, 27, 15.5, '#dd9c48'); specks(c, 24, 18, 0, 0, 24, 13, 'rgba(255,226,160,.6)', 1.8); specks(c, 14, 19, 0, 0, 24, 13, 'rgba(130,70,16,.35)', 1.6); gloss(c, -11, -7, 9, 3, 0.4); },
+    omelette(c) {
+      c.beginPath(); c.moveTo(-36, 6); c.bezierCurveTo(-34, -24, 34, -24, 36, 6); c.quadraticCurveTo(0, 22, -36, 6); c.closePath(); paint(c, shade(c, 0, -2, 36, 18, '#ffcf3f'), '#b98310', 2);
+      stroke(c, '#fff0b0', 4, () => { c.moveTo(-32, 7); c.quadraticCurveTo(0, 21, 32, 7); }); specks(c, 16, 24, 0, -4, 26, 9, 'rgba(200,120,20,.4)', 1.9); specks(c, 9, 25, 0, 2, 25, 9, '#4f9e36', 1.5); gloss(c, -12, -10, 11, 3.4, 0.55, -0.15);
+    },
+    crab_cake(c) { ball(c, 0, 5, 29, 18, '#a8652a', '#6a3c14', 1.6); ball(c, 0, 0, 29, 18, '#dc9a4c', '#8a5220', 1.6); specks(c, 60, 26, 0, 0, 25, 15, '#f4c884', 1.7); specks(c, 14, 27, 0, 0, 23, 13, '#e8603c', 1.6); specks(c, 9, 28, 0, 0, 22, 12, '#4f9e36', 1.3); gloss(c, -9, -8, 7, 2.6, 0.35); },
+    tortilla(c) { ball(c, 0, 2, 35, 23, '#caa05c', '#8c6428', 1.4); ball(c, 0, 0, 35, 22, '#f6e2b4', '#b98d4c', 1.4); specks(c, 15, 29, 0, 0, 28, 16, 'rgba(170,110,45,.45)', 2.6); gloss(c, -11, -9, 9, 3, 0.5); },
+    noodles(c) {
+      ball(c, 0, 3, 34, 20, '#d9ac54', '#94681c', 1.6);
+      for (const [lw, col] of [[4.6, '#a9782a'], [3, '#f8dd94']]) for (let i = 0; i < 11; i++) stroke(c, col, lw, () => { const y = -13 + i * 2.8, w = 30 - Math.abs(i - 5) * 2.6; c.moveTo(-w, y + 2); c.bezierCurveTo(-w * 0.4, y - 9, w * 0.4, y + 10, w, y); });
+    },
+    pie(c) {
+      ball(c, 0, 6, 38, 25, '#5a90c8', '#1c3c66', 1.8); ball(c, 0, 0, 38, 24, '#e2a24a', '#8c5a1c', 1.8);
+      for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; ball(c, Math.cos(a) * 34, Math.sin(a) * 20.5, 4.4, 3.2, '#eebb6c', '#a26a26', 0.9); }
+      oval(c, 0, 0, 29, 17, '#d8304a', '#8a1428', 1.2); specks(c, 24, 13, 0, 0, 25, 14, 'rgba(255,150,165,.8)', 1.8);
+      c.save(); c.beginPath(); c.ellipse(0, 0, 30, 18, 0, 0, TAU); c.clip();
+      for (const d of [-1, 1]) for (let i = -2; i <= 2; i++) for (const [lw, col] of [[7, '#a26a26'], [5, '#f2c67c']]) stroke(c, col, lw, () => { c.moveTo(i * 14 - 24, -22 * d); c.lineTo(i * 14 + 24, 22 * d); });
+      c.restore(); gloss(c, -14, -12, 8, 2.6, 0.4);
+    },
+    cheesecake(c) {
+      c.beginPath(); c.moveTo(-34, -4); c.lineTo(-34, 11); c.bezierCurveTo(-34, 28, 34, 28, 34, 11); c.lineTo(34, -4); c.closePath(); paint(c, shade(c, 0, 8, 35, 20, '#fbeab8'), '#a87c34', 1.8);
+      c.save(); c.clip(); c.beginPath(); c.ellipse(0, 19, 38, 15, 0, 0, TAU); c.rect(-40, 19, 80, 20); paint(c, '#b9793a'); c.beginPath(); c.moveTo(-34, 9); c.bezierCurveTo(-34, 25, 34, 25, 34, 9); c.lineTo(34, -4); c.lineTo(-34, -4); paint(c, '#fbeab8'); c.restore();
+      ball(c, 0, -5, 34, 16, '#fff1c4', '#c99a44', 1.8); oval(c, 0, -5, 30, 13, null, 'rgba(210,140,50,.45)', 3); berrySlice(c, -9, -7, 8, -0.4); berrySlice(c, 10, -6, 8, 0.5); berrySlice(c, 0, 1, 7, 0);
     },
     yolk(c) { yolk(c, 0, 0, 17, 14); },
     rice(c) {
@@ -273,6 +354,7 @@ const Food = (() => {
       for (let i = 0; i < 11; i++) { const x = 230 + rand(i, 3) * 260, y = 185 + rand(i, 4) * 110; oval(c, x, y, 9, 5, '#8d6a34', null, 0, rand(i, 5) * 3); stroke(c, 'rgba(255,230,180,.7)', 2.5, () => { c.arc(x, y + 1, 9, 0.3, 2.8); }); }
       gloss(c, 280, 185, 44, 22, 0.28);
     },
+    strawberry(c) { berry(c, 262, 262, 74, -0.25); berry(c, 458, 262, 74, 0.25); berry(c, 360, 230, 92, 0.04); },
     wheat(c) {
       for (let i = 0; i < 11; i++) {
         const x = 190 + i * 34;
@@ -290,5 +372,5 @@ const Food = (() => {
   };
   const veg = (c, shape) => VEG[shape in VEG ? shape : 'wheat'](c);
 
-  return { item, sharp, veg, egg, yolk, leaf, ball, gloss, smooth, shade, tone, specks, stroke };
+  return { berry, berrySlice, CRAB, crab, item, sharp, veg, egg, yolk, leaf, ball, gloss, smooth, shade, tone, specks, stroke };
 })();

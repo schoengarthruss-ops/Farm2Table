@@ -30,7 +30,9 @@
         else if (p.type === 'brush') drag(...p.cells);
         else if (p.type === 'toss' || p.type === 'roll') drag(p.from, p.to);
         else if (p.type === 'slice' || p.type === 'seal') drag(p.at);
-        else if (p.type === 'fold') drag(p.from, p.to);
+        else if (p.path) drag(...p.path);
+        else if (p.at) drag(p.at);
+        else if (p.to) drag(p.from, p.to);
       }
       await sleep(60);
     }

@@ -8,11 +8,11 @@ It runs in its own window (no browser needed) and installs for the current user,
 
 ## What you do
 
-- **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes and wheat.
+- **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes, wheat and strawberries.
 - **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
-- **Fish**: cast off the dock, fight the catch, then scale and fillet it by hand.
+- **Fish**: three waters, each with its own catch: the pond (sardine, trout, carp), the river (trout, perch, salmon) and the sea pier (mackerel, crab, sea bass, tuna). Better rods find the rarer ones. Scale and fillet fish by hand, or crack crabs open for the meat.
 - **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades need fewer swings; the finest ones take a single swing and always strike gold.
-- **Cook**: chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze and toss. On the stove, swipe up to flip a pan and down to serve it.
+- **Cook**: 30 dishes. Chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze, toss, grate cheese, squeeze juice, roll out and crimp pastry, scoop ice cream and pipe cream. On the stove, swipe up to flip a pan and down to serve it.
 - **Serve**: keep guests happy to raise your star rating.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
 - **Compete**: global boards for dishes served, coins earned and restaurant rating.
@@ -44,11 +44,12 @@ A thank-you for supporters, unlocked with a code under Settings: +25% coins from
 
 ## Prestige: the city
 
-Max every upgrade and hire all seven workers, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all. The leaderboard shows a star with your number of moves.
+Max every upgrade and hire every worker, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all. The leaderboard shows a star with your number of moves.
 
 City restaurants also get:
 
-- **Pizza and sushi**: spin the dough, sauce and top it, or lay out the fillings, roll and slice. Sushi rice is sold at the market.
+- **Pizza, sushi, noodles and cheesecake**: spin the dough, roll and slice, or pull noodles by hand. Sushi rice is sold at the market.
+- **A stock keeper**: a worker only city restaurants can hire. They buy chicks, calves and feed, raise the animals and send grown ones to the butcher when meat runs low, always keeping some for eggs and milk. Hire a butcher too and meat looks after itself.
 - **Delivery orders**: cook the dish, fold it into a box at the takeaway counter and run it to the door across the street before the timer ends. Deliveries pay extra, with a tip for speed.
 
 ## Menu and settings

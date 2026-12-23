@@ -33,13 +33,14 @@ const Kitchen = (() => {
       if (!have.length) body.append(el('p', { class: 'err' }, empty));
       body.append(el('div', { class: 'grid' }, have.map(id => el('div', { class: 'card' },
         el('h3', {}, `${ITEMS[id].i} ${ITEMS[id].n} ×${count(id)}`),
-        el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'pick:' + id, onclick: () => start(id) }, label))))));
+        el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'pick:' + id, onclick: () => start(id) }, typeof label === 'function' ? label(id) : label))))));
     }, { pause: true });
   }
   const chopBoard = () => chooser('Chopping board', 'Pick something to chop. Every ingredient you chop gives two portions.',
     Object.keys(CHOPS), 'Nothing to chop. Harvest something from the farm first.', id => Mini.chop(id, q => { chopOut(id, q); if (count(id) > 0) chopBoard(); }), 'Chop');
-  const fishTable = () => chooser('Fish cleaning table', 'Scale the fish, then fillet it.',
-    Object.keys(FISH), 'No fish yet. Head to the dock at the pond.', id => Mini.clean(id, q => cleanOut(id, q)), 'Scale & fillet');
+  const cleanLabel = id => (FISH[id].shell ? 'Crack open' : 'Scale & fillet');
+  const fishTable = () => chooser('Fish cleaning table', 'Scale fish, then fillet them. Crack crabs open for the meat inside.',
+    Object.keys(FISH), 'No fish yet. Try the dock on the pond, the river jetty or the sea pier.', id => Mini.clean(id, q => cleanOut(id, q)), cleanLabel);
   const butcherBlock = () => chooser('Butcher block', 'Break a whole bird or a side of beef down into cuts.',
     ['chicken_whole', 'beef_side'], 'Nothing to butcher. Send a grown chicken from the coop or a grown cow from the pasture.', id => Mini.butcher(id, q => butcherOut(id, q)), 'Butcher');
 
@@ -154,9 +155,9 @@ const Kitchen = (() => {
 
   function pantry() {
     UI.open('Pantry', body => {
-      const groups = [['Farm', ['tomato', 'lettuce', 'onion', 'carrot', 'potato', 'wheat', 'egg', 'milk', 'feed']], ['Catch and whole animals', ['sardine', 'trout', 'salmon', 'tuna', 'chicken_whole', 'beef_side']],
-        ['Prepared', ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'flour', 'bun', 'cheese', 'rice']],
-        ['Meat and fish cuts', ['fish_fillet', 'salmon_fillet', 'tuna_steak', 'chicken_breast', 'chicken_wings', 'drumsticks', 'steak', 'ribs', 'ground_beef']], ['Materials', ['wood', 'stone']]];
+      const groups = [['Farm', ['tomato', 'lettuce', 'onion', 'carrot', 'potato', 'wheat', 'strawberry', 'egg', 'milk', 'feed']], ['Catch and whole animals', [...Object.keys(FISH), 'chicken_whole', 'beef_side']],
+        ['Prepared', ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'chopped_strawberry', 'flour', 'bun', 'cheese', 'sponge', 'rice']],
+        ['Meat and fish cuts', ['fish_fillet', 'salmon_fillet', 'bass_fillet', 'tuna_steak', 'crab_meat', 'chicken_breast', 'chicken_wings', 'drumsticks', 'steak', 'ribs', 'ground_beef']], ['Materials', ['wood', 'stone']]];
       body.append(el('p', {}, `The fridge holds up to ${fridgeCap()} of each ingredient.`));
       for (const [name, ids] of groups) {
         const have = ids.filter(id => count(id) > 0);
@@ -168,5 +169,5 @@ const Kitchen = (() => {
     }, { pause: true });
   }
 
-  return { chopBoard, fishTable, butcherBlock, stove, counter, pantry, startCooking, handsOn, freeBurners, takeOff, assemble, tickBurners, liveStove, flip, unlocked, burnAt };
+  return { chopBoard, fishTable, cleanLabel, butcherBlock, stove, counter, pantry, startCooking, handsOn, freeBurners, takeOff, assemble, tickBurners, liveStove, flip, unlocked, burnAt };
 })();

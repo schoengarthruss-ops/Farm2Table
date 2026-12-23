@@ -48,7 +48,9 @@ const Guide = (() => {
     const fishKinds = Object.keys(FISH).filter(k => FISH[k].out === id);
     if (fishKinds.length) {
       const have = fishKinds.find(k => count(k));
-      return have ? at('fish', `Clean the ${name(have)}: press “Scale & fillet”.`, 'pick:' + have) : at('dock', 'Catch a fish at the dock.');
+      if (have) return at('fish', `Clean the ${name(have)}: press “${Kitchen.cleanLabel(have)}”.`, 'pick:' + have);
+      const water = WATERS[(fishKinds.map(k => FISH[k]).find(f => f.rod <= S.up.rod) || FISH[fishKinds[0]]).at[0]];
+      return at(water.station, `Catch a fish at ${water.at}.`);
     }
     for (const [carcass, kind, cuts] of [['chicken_whole', 'chicken', ['chicken_breast', 'chicken_wings', 'drumsticks']], ['beef_side', 'cow', ['steak', 'ribs', 'ground_beef']]])
       if (cuts.includes(id)) return count(carcass) ? at('butcher', `At the butcher block, press “Butcher” under ${name(carcass)}.`, 'pick:' + carcass) : animal(kind, 'meat');
@@ -113,7 +115,7 @@ const Guide = (() => {
     if (n === 4) return serve();
     if (n === 5) {
       const fish = Object.keys(FISH).find(k => count(k));
-      return fish ? at('fish', 'At the fish table, press “Scale & fillet”.', 'pick:' + fish) : at('dock', 'Click the dock and catch a fish.');
+      return fish ? at('fish', `At the fish table, press “${Kitchen.cleanLabel(fish)}”.`, 'pick:' + fish) : at('dock', 'Click the dock and catch a fish.');
     }
     if (n === 6) {
       const carcass = ['chicken_whole', 'beef_side'].find(k => count(k));

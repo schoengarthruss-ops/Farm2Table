@@ -190,6 +190,11 @@ const Art = (() => {
       if (s === 2) for (const [x, y] of [[8, 13], [15, 11], [16, 18]]) { k.p(x - 1, y, 3, 1, '#ffffff'); k.p(x, y - 1, 1, 3, '#ffffff'); k.dot(x, y, '#ffd23f'); }
       if (s === 3) for (const [x, y, r] of [[7, 24, 4], [15, 25, 4.4], [19, 22, 2.8]]) { k.ball(x, y, r, r * 0.78, '#c89654', 0.2); k.dot(x - 1, y, '#8d6a34'); k.dot(x + 1, y + 1, '#8d6a34'); }
     },
+    strawberry(k, s) {
+      foliage(k, s === 1 ? [[9, 23, 3.4], [15, 23, 3.4], [12, 20, 3.4]] : [[6, 20, 5], [18, 20, 5], [12, 16, 5.5], [12, 22, 5.5]], '#4a9a34', 17);
+      if (s === 2) for (const [x, y] of [[7, 17], [15, 14], [17, 21], [10, 23]]) { k.p(x - 1, y, 3, 1, '#ffffff'); k.p(x, y - 1, 1, 3, '#ffffff'); k.dot(x, y, '#ffd23f'); }
+      if (s === 3) for (const [x, y] of [[5, 21], [12, 18], [18, 20], [9, 25], [16, 26]]) { k.p(x - 2, y - 1, 5, 3, '#e6283c'); k.p(x - 1, y + 2, 3, 1, '#c41c30'); k.p(x, y + 3, 1, 1, '#a01426'); k.p(x - 2, y - 1, 2, 1, '#ff8a92'); k.dot(x + 1, y + 1, '#ffe08a'); k.dot(x - 1, y + 1, '#ffe08a'); k.p(x - 1, y - 2, 3, 1, '#2f6a22'); }
+    },
     wheat(k, s) {
       const gold = s === 3, h = s === 1 ? 9 : s === 2 ? 17 : 20;
       for (const [x, dy] of [[4, 2], [7, 0], [10, 3], [13, -1], [16, 2], [19, 1], [8, 5], [15, 5]]) {
@@ -482,61 +487,29 @@ const Art = (() => {
   }
 
   // ---- the city (after prestige): paving, streets and buildings instead of grass and woods ----
-  const STREET_DECOR = [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10]];   // bushes on the farm; lamps and planters in town
-  const INK = '#2b2e38';
-  function roadMarks(k) {
-    const p = k.p;
-    for (let x = 2 * N; x < 32 * N; x += 20) { p(x, 12 * N - 1, 11, 3, '#f0c02c'); p(x, 12 * N + 2, 11, 1, '#8a6a10'); }
-    for (let y = 14 * N; y < 26 * N; y += 20) { p(31 * N - 1, y, 3, 11, '#f0c02c'); p(11.75 * N - 1, y, 3, 11, '#f0c02c'); }
-    for (let y = 11 * N + 6; y < 13 * N - 6; y += 9) p(20 * N + 3, y, 2 * N - 6, 5, '#eef0f2');   // crossing by the kitchen door
-    for (const [x, y] of [[6, 11.6], [27, 12.3], [31, 20]]) { k.oval(x * N, y * N, 8, 5, '#3f424c'); k.oval(x * N, y * N, 6, 3.6, '#6a6e7a'); p(x * N - 4, y * N, 8, 1, '#3f424c'); }
-  }
-  function fountain(k, x, y) {
-    k.oval(x, y + 3, 30, 22, '#4c4f58'); k.oval(x, y, 29, 21, '#d4d9e2'); k.oval(x, y + 1, 24, 17, '#8d929d'); k.oval(x, y + 2, 23, 15, '#54a2d6'); k.oval(x - 3, y + 6, 15, 7, '#3f8ac0');
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; k.p(x + Math.cos(a) * 26.5, y + Math.sin(a) * 19, 1, 2, '#8d929d'); }
-    k.p(x - 3, y - 22, 7, 24, '#c9ced8'); k.p(x - 3, y - 22, 2, 24, '#eef2f8'); k.p(x + 2, y - 22, 2, 24, '#8d929d');
-    k.oval(x + 0.5, y - 22, 11, 4.5, '#d4d9e2'); k.oval(x + 0.5, y - 23, 8, 3, '#54a2d6'); k.ball(x + 0.5, y - 27, 3, 3, '#d4d9e2', 0);
-  }
-  function cityEdge(g, k) {
-    const p = k.p, r = (x, n) => seeded(x, n * 13.7);
-    const paints = [['#b85a36', '#8a4226'], ['#e8d8ae', '#ac9868'], ['#6a8cb4', '#47628a'], ['#d49c42', '#a0742c'], ['#569888', '#386458'], ['#98749c', '#6c4c78']];
-    const pick = i => paints[(i + S.prestige) % paints.length];
-    // shop fronts along the top
-    for (let x = 0, i = 0; x < MW * N; i++) {
-      const w = 60 + (r(i, 31) * 4 | 0) * 12, h = 35 + (r(i, 32) * 3 | 0) * 3, [wall, edge] = pick(i);
-      p(x, 0, w, h + 2, INK); p(x + 1, 0, w - 2, h, wall); p(x + 1, 0, w - 2, 5, edge); p(x + 1, 5, w - 2, 1, lit(wall, 0.3)); p(x + 1, 0, 2, h, lit(wall, 0.2));
-      for (let j = 9; j < h - 12; j += 4) for (let wx = x + 3 + (j % 8 ? 0 : 4); wx < x + w - 6; wx += 8) p(wx, j, 5, 1, mix(wall, edge, 0.5));
-      for (let wx = x + 7; wx < x + w - 14; wx += 15) {
-        const lamp = r(wx, 33) < 0.35;
-        p(wx - 2, 7, 12, 14, INK); p(wx - 1, 8, 10, 12, '#e8e2d0'); p(wx, 9, 8, 10, lamp ? '#ffe9a0' : '#9ed4ea'); p(wx + 3, 9, 2, 10, '#e8e2d0'); p(wx, 13, 8, 1, '#e8e2d0'); p(wx + 1, 10, 2, 2, '#ffffff'); p(wx - 3, 21, 14, 2, '#d8d2c0');
-        if (r(wx, 40) < 0.4) { p(wx - 1, 18, 10, 3, '#8a5428'); for (let n = 0; n < 4; n++) p(wx + n * 2.4, 16 + (n % 2), 2, 2, n % 2 ? '#e85a8a' : '#6aa63f'); }
-      }
-      p(x + 4, h - 12, w - 8, 1, INK);
-      for (let n = 0; n * 6 < w - 8; n++) { const col = n % 2 ? '#fbf3e2' : edge, cw = Math.min(6, w - 8 - n * 6); p(x + 4 + n * 6, h - 11, cw, 6, col); k.oval(x + 4 + n * 6 + cw / 2, h - 5, cw / 2, 2.4, col); p(x + 4 + n * 6, h - 11, cw, 1, lit(col, 0.3)); }
-      x += w;
+  const BUSHES = [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10]];
+  const tree = (x, n) => n % 3 === 1 ? PINE : n % 3 === 2 ? x : oak;
+  const alt = make(56, 72, k => { k.g.drawImage(OAK_TRUNK, 0, 0); k.g.drawImage(OAKS[2], 0, 0); }, false);
+  // a wooden deck on posts, running east over the water
+  function planks(k, deck) {
+    const p = k.p, dx = deck.x * N, dy = deck.y * N, dw = deck.w * N, dh = deck.h * N;
+    p(dx + 24, dy + dh, dw - 24, 6, 'rgba(10,30,60,.32)');
+    for (let i = 0; i < dw; i += 9) {
+      const col = i % 18 ? '#b9743c' : '#aa6a34', w = Math.min(9, dw - i);
+      p(dx + i, dy + 1, w, dh - 2, '#3b2010'); p(dx + i, dy + 2, w - 1, dh - 4, col); p(dx + i, dy + 2, w - 1, 1, '#e0a564'); p(dx + i, dy + 2, 1, dh - 4, '#d08c4c');
+      p(dx + i + 4, dy + 8 + (i % 4) * 5, 1, 9, '#8a5428'); p(dx + i + 3, dy + 5, 2, 2, '#5b2c0f'); p(dx + i + 3, dy + dh - 8, 2, 2, '#5b2c0f');
     }
-    for (const a of ADDRESSES) {
-      const x = a.x * N;
-      p(x + 1, 13, 22, 32, INK); p(x + 3, 15, 18, 4, '#f0c02c'); p(x + 4, 20, 16, 24, '#8a5428'); p(x + 5, 21, 1, 22, '#b47c42'); p(x + 6, 22, 12, 10, '#9ed4ea'); p(x + 7, 23, 3, 4, '#e8f8ff'); p(x + 16, 34, 2, 3, '#ffe36b'); p(x, 45, 24, 3, '#8a90a0'); p(x + 1, 48, 22, 2, '#6f747f');
+    for (const i of [28, dw - 10]) for (const j of [-5, dh - 5]) { k.oval(dx + i + 4, dy + j + 11, 6, 2.4, 'rgba(10,30,60,.35)'); p(dx + i, dy + j, 8, 11, '#3b2010'); p(dx + i + 1, dy + j + 1, 6, 9, '#8a5428'); p(dx + i + 1, dy + j + 1, 2, 9, '#b47c42'); k.oval(dx + i + 4, dy + j + 1.5, 3.5, 2, '#e0a564'); p(dx + i, dy + j + 4, 8, 2, '#e8d6a8'); }
+  }
+  // stony ground where the rocks are
+  function quarry(k) {
+    const x0 = 31.6 * N | 0, y0 = 20.9 * N | 0, w = 8 * N | 0, h = 6 * N | 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const X = x0 + x, Y = y0 + y, e = Math.min(x, y, w - 1 - x) + (cloud(X, Y, 15) - 0.5) * 30, v = seeded(X, Y);
+      if (e < 7) continue;
+      k.p(X, Y, 1, 1, e < 8.5 ? '#7c7a58' : v < 0.05 ? '#857f78' : v > 0.96 ? '#d8d2c6' : cloud(X, Y, 18) > 0.56 ? '#bcb4a6' : cloud(X, Y, 18) < 0.4 ? '#a39b8e' : '#b0a89a');
     }
-    // flat roofs seen from above down both sides and along the bottom, leaving the guests' way in clear
-    const roof = (x, y, w, h, i) => {
-      const [wall, edge] = pick(i);
-      p(x, y, w, h, INK); p(x + 1, y + 1, w - 2, h - 2, wall); p(x + 1, y + 1, w - 2, 2, lit(wall, 0.3)); p(x + 4, y + 4, w - 8, h - 8, edge); p(x + 4, y + 4, w - 8, 2, dark(edge, 0.25));
-      for (let n = 0; n < w * h / 60; n++) p(x + 5 + r(n, i) * (w - 11), y + 7 + r(i, n) * Math.max(1, h - 13), 2, 1, mix(edge, wall, 0.4));
-      if (w > 30 || h > 45) {
-        const ax = x + 6 + (r(i, 34) * Math.max(1, w - 22) | 0), ay = y + 7 + (r(i, 35) * Math.max(1, h - 20) | 0);
-        if (i % 3) { p(ax, ay, 13, 10, INK); p(ax + 1, ay + 1, 11, 8, '#c9ced8'); k.oval(ax + 6.5, ay + 5, 3.5, 3.5, '#6f747f'); p(ax + 3, ay + 4, 7, 1, '#eef2f8'); }
-        else { k.ball(ax + 6, ay + 5, 6, 5, '#a86a34', 0.1); k.oval(ax + 6, ay + 3, 5, 2.4, '#c8955a'); }
-      }
-    };
-    for (const [x0, seed] of [[0, 2], [MW * N - 21, 5]]) for (let y = 36, i = seed; y < MH * N - 24; i++) { const h = Math.min(60 + (r(i, x0 + 36) * 4 | 0) * 12, MH * N - 24 - y); roof(x0, y, 21, h, i); y += h; }
-    for (const [from, to, seed] of [[0, 25.5 * N, 1], [28.5 * N, MW * N, 4]]) for (let x = from, i = seed; x < to; i++) { const w = Math.min(72 + (r(i, 37) * 4 | 0) * 12, to - x); roof(x, MH * N - 24, w, 24, i); x += w; }
-    STREET_DECOR.forEach(([tx, ty], i) => {
-      const x = tx * N, y = ty * N;
-      if (i % 2) { p(x, y + 14, 24, 11, INK); p(x + 1, y + 15, 22, 9, '#a86a34'); p(x + 1, y + 15, 22, 2, '#c8844a'); g.drawImage(bush, x, y); }
-      else { k.oval(x + 12, y + 24, 8, 3, 'rgba(0,0,0,.25)'); p(x + 8, y + 21, 8, 4, INK); p(x + 11, y - 9, 3, 30, INK); p(x + 12, y - 9, 1, 30, '#6f747f'); p(x + 6, y - 17, 13, 10, INK); p(x + 8, y - 15, 9, 7, '#ffe36b'); p(x + 9, y - 14, 3, 3, '#fffbe0'); p(x + 9, y - 20, 7, 3, INK); }
-    });
+    for (let i = 0; i < 40; i++) { const x = x0 + 16 + seeded(i, 71) * (w - 34), y = y0 + 16 + seeded(i, 72) * (h - 26); k.ball(x, y, 1.5 + seeded(i, 73) * 2.4, 1.2 + seeded(i, 74) * 1.6, '#8f8da0', 0.3, i); }
   }
 
   // ---- the parts that never move --------------------------------------------
@@ -555,22 +528,17 @@ const Art = (() => {
     const img = g.createImageData(W, H), d = new Uint32Array(img.data.buffer);
     const set = (x, y, col) => { d[y * W + x] = rgb32(col); };
 
-    // the ground itself: grass in soft patches, or paving slabs
+    // the ground itself: grass in soft patches, or whatever the city has laid there
     const GRASS = ['#5da23c', '#66ac41', '#6fb546', '#79bd4a', '#84c550'];
     if (!city) {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const v = cloud(x, y, 40) * 0.62 + cloud(x + 900, y, 13) * 0.3 + seeded(x, y) * 0.14;
         set(x, y, GRASS[v > 0.68 ? 4 : v > 0.58 ? 3 : v > 0.42 ? 2 : v > 0.32 ? 1 : 0]);
       }
-    } else {
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const row = y / 12 | 0, off = x + (row % 2) * 9, col = off / 18 | 0, v = seeded(col, row);
-        set(x, y, y % 12 === 0 || off % 18 === 0 ? '#9a958c' : y % 12 === 1 || off % 18 === 1 ? '#d2cdc3' : seeded(x, y) < 0.03 ? '#a8a39a' : v < 0.14 ? '#b0aba1' : v > 0.86 ? '#c6c1b7' : '#bbb6ac');
-      }
-    }
+    } else City.ground(set);
 
     // dirt paths (or tarmac) with soft ragged edges
-    const rects = [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 15], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1]].map(q => q.map(v => v * N));
+    const rects = (city ? City.ROADS : [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 15], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1], [31, 19.4, 11.6, 1.2], [39.2, 4.2, 1.2, 15.6], [41.4, 15.2, 1.2, 5.4], [41.4, 15.2, 4, 1.6]]).map(q => q.map(v => v * N));
     const mask = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const wx = x + (city ? 0 : (cloud(x, y, 10) - 0.5) * 8), wy = y + (city ? 0 : (cloud(x + 500, y + 300, 10) - 0.5) * 8);
@@ -584,7 +552,7 @@ const Art = (() => {
         continue;
       }
       const v = seeded(x, y);
-      if (city) { set(x, y, near(x, y, 1) ? '#8d929d' : near(x, y, 3) ? '#e4e1da' : near(x, y, 4) ? '#4c4f58' : v < 0.05 ? '#6e727c' : v < 0.1 ? '#50535c' : '#5b5e68'); continue; }
+      if (city) { set(x, y, near(x, y, 1) ? '#7d828c' : near(x, y, 3) ? '#dfe2e7' : near(x, y, 4) ? '#454852' : v < 0.05 ? '#6e727c' : v < 0.1 ? '#50535c' : '#5b5e68'); continue; }
       const soft = cloud(x, y, 18) + (v - 0.5) * 0.25;
       set(x, y, !on(x, y - 2) ? '#9a6c38' : !on(x, y - 4) ? '#bb8a4c' : near(x, y, 1) ? '#c4914f' : near(x, y, 3) ? '#d0a05e' : v < 0.02 ? '#b58447' : v > 0.975 ? '#f2d399' : soft > 0.62 ? '#e2b673' : soft < 0.36 ? '#d2a260' : '#dbad6a');
     }
@@ -603,13 +571,13 @@ const Art = (() => {
         else { p(x + 2, y + 2, 2, 4, '#f4e8ce'); k.oval(x + 3, y + 2, 4, 2.6, '#d8483a'); p(x + 1, y + 1, 1, 1, '#ffffff'); p(x + 4, y + 2, 1, 1, '#ffffff'); }
       }
       for (let i = 0; i < 420; i++) { const x = r(i, 11) * W | 0, y = r(i, 12) * H | 0; if (on(x, y) && on(x + 5, y + 4) && on(x - 3, y - 3)) { p(x, y + 1, 4, 2, '#a5743c'); p(x, y, 3, 2, i % 3 ? '#ecca90' : '#c9b49a'); } }
-    } else roadMarks(k);
+    } else City.marks(k);
 
-    // the pond: sandy bank (stone rim in town), then water that deepens away from the edge
+    // the pond (a boating lake in town): sandy bank, then water that deepens away from the edge
     const px = POND.x * N, py = POND.y * N, pw = POND.w * N, ph = POND.h * N, cx = px + pw / 2, cy = py + ph / 2, rad = 34;
     const depth = (x, y) => {
       const qx = Math.abs(x - cx) - pw / 2 + rad, qy = Math.abs(y - cy) - ph / 2 + rad;
-      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad + (city ? 0 : (cloud(x, y, 14) - 0.5) * 7);
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad + (cloud(x, y, 14) - 0.5) * 7;
     };
     const bank = g.getImageData(px - 14, py - 14, pw + 28, ph + 28), bd = new Uint32Array(bank.data.buffer);
     shore = [];
@@ -617,9 +585,9 @@ const Art = (() => {
       const x = px - 14 + i, y = py - 14 + j, s = depth(x, y), v = seeded(x, y);
       if (s > 10) continue;
       let col;
-      if (s > 7) col = city ? '#4c4f58' : v < 0.5 ? '#a8763e' : null;
-      else if (s > 3) col = city ? '#c9ced8' : v < 0.06 ? '#c9a26a' : '#e6c88e';
-      else if (s > 0) col = city ? '#8d929d' : v < 0.06 ? '#a88450' : '#c49c62';
+      if (s > 7) col = v < 0.5 ? '#a8763e' : null;
+      else if (s > 3) col = v < 0.06 ? '#c9a26a' : '#e6c88e';
+      else if (s > 0) col = v < 0.06 ? '#a88450' : '#c49c62';
       else if (s > -2) col = '#2a6390';
       else if (s > -4) col = '#8fd0e4';
       else {
@@ -631,8 +599,7 @@ const Art = (() => {
     }
     g.putImageData(bank, px - 14, py - 14);
     for (let i = 0; i < 200; i++) { const x = px + 8 + r(i, 13) * (pw - 20) | 0, y = py + 8 + r(i, 14) * (ph - 16) | 0; if (depth(x, y) < -8) p(x, y, 3 + i % 3, 1, i % 2 ? '#69bce0' : '#2f79ae'); }
-    if (city) fountain(k, cx | 0, py + ph * 0.72 | 0);
-    else {
+    {
       for (const [dx, dy, flowered] of [[0.2, 0.09, 1], [0.77, 0.2, 0], [0.68, 0.83, 1], [0.24, 0.91, 0], [0.84, 0.55, 0], [0.73, 0.88, 0], [0.28, 0.14, 0]]) {
         const x = px + dx * pw | 0, y = py + dy * ph | 0;
         k.oval(x + 1, y + 3, 7, 4.5, 'rgba(20,60,90,.45)'); k.oval(x, y, 7, 4.5, '#3f8a2f'); k.oval(x - 1, y - 0.5, 5, 3, '#5cac3c'); p(x, y - 1, 7, 2, '#3b90c6'); p(x - 4, y - 1, 3, 1, '#9bd460');
@@ -647,15 +614,9 @@ const Art = (() => {
         if (i % 3 === 0) { p(x - 1, y - 15, 3, 6, '#8a5428'); p(x - 1, y - 15, 1, 5, '#b47c42'); p(x, y - 17, 1, 2, '#3f7e28'); }
       }
     }
-    // dock
-    const dx = DOCK.x * N, dy = DOCK.y * N, dw = DOCK.w * N, dh = DOCK.h * N;
-    p(dx + 24, dy + dh, dw - 24, 6, 'rgba(10,30,60,.32)');
-    for (let i = 0; i < dw; i += 9) {
-      const col = i % 18 ? '#b9743c' : '#aa6a34';
-      p(dx + i, dy + 1, 9, dh - 2, '#3b2010'); p(dx + i, dy + 2, 8, dh - 4, col); p(dx + i, dy + 2, 8, 1, '#e0a564'); p(dx + i, dy + 2, 1, dh - 4, '#d08c4c');
-      p(dx + i + 4, dy + 8 + (i % 4) * 5, 1, 9, '#8a5428'); p(dx + i + 3, dy + 5, 2, 2, '#5b2c0f'); p(dx + i + 3, dy + dh - 8, 2, 2, '#5b2c0f');
-    }
-    for (const i of [28, dw - 10]) for (const j of [-5, dh - 5]) { k.oval(dx + i + 4, dy + j + 11, 6, 2.4, 'rgba(10,30,60,.35)'); p(dx + i, dy + j, 8, 11, '#3b2010'); p(dx + i + 1, dy + j + 1, 6, 9, '#8a5428'); p(dx + i + 1, dy + j + 1, 2, 9, '#b47c42'); k.oval(dx + i + 4, dy + j + 1.5, 3.5, 2, '#e0a564'); p(dx + i, dy + j + 4, 8, 2, '#e8d6a8'); }
+    shore.push(...Shore.paint(g, k, rgb32, (x, y, n) => { g.drawImage(tree(alt, n), x - 28 | 0, y - 60 | 0); }));
+    if (!city) quarry(k);
+    for (const q of [DOCK, JETTY, PIER]) planks(k, q);
 
     // yards: straw for the coop, meadow for the cows, post-and-rail fences
     for (const yard of [COOP, PASTURE]) {
@@ -664,7 +625,7 @@ const Art = (() => {
         for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const e = Math.min(i - 8, j - 8, w - 9 - i, h - 9 - j) + (cloud(x + i, y + j, 7) - 0.5) * 12; if (e > 0) p(x + i, y + j, 1, 1, e < 2 ? '#c4914f' : seeded(x + i, y + j) < 0.04 ? '#c08c50' : '#dcae6c'); }
         for (let i = 0; i < 240; i++) { const sx = x + 14 + r(i, 16) * (w - 34), sy = y + 14 + r(i, 17) * (h - 28); k.line(sx | 0, sy | 0, (sx + r(i, 18) * 6 - 3) | 0, (sy + 2) | 0, i % 2 ? '#f0d48a' : '#c99a4a'); }
       }
-      const [dk, mid, hi] = city ? ['#1f2128', '#5a5e68', '#aab0ba'] : ['#3b2010', '#b9743c', '#e8b878'];
+      const [dk, mid, hi] = ['#3b2010', '#b9743c', '#e8b878'];
       const l = x + 12, rr = x + w - 13, t = y + 15, b = y + h - 12;
       const post = (px_, py_) => { k.oval(px_ + 1, py_ + 6, 6, 2.2, 'rgba(30,40,10,.3)'); p(px_ - 3, py_ - 11, 7, 17, dk); p(px_ - 2, py_ - 10, 5, 15, mid); p(px_ - 2, py_ - 10, 2, 15, hi); p(px_ - 2, py_ - 10, 5, 2, hi); p(px_ + 1, py_ - 6, 1, 5, dk); };
       const rails = (ax, ay, bw) => { for (const o of [-7, 0]) { p(ax, ay + o, bw, 5, dk); p(ax, ay + o + 1, bw, 3, mid); p(ax, ay + o + 1, bw, 1, hi); } };
@@ -706,17 +667,16 @@ const Art = (() => {
     }
     for (const [x, y] of [[20, 14.02], [26, 25.1]]) { const X = x * N + 5, Y = y * N | 0; p(X, Y, 2 * N - 10, 12, '#6a2a18'); p(X + 2, Y + 2, 2 * N - 14, 8, '#c4603a'); for (let i = 5; i < 2 * N - 16; i += 6) p(X + i, Y + 4, 3, 4, '#e8a05a'); }
 
-    if (city) return cityEdge(g, k);
-    // woods around the edge of the farm, two deep, and a few bushes
-    const tree = (x, n) => n % 3 === 1 ? PINE : n % 3 === 2 ? x : oak;
+    if (city) return City.edge(g, k);
+    // woods around the edge of the farm, two deep, and a few bushes; the river and the sea are left open
     const wood = (img_, x, y, dim) => { g.drawImage(img_, x, y); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(14,40,30,.3)'; g.fillRect(x, y, img_.width, img_.height); g.globalCompositeOperation = 'source-over'; } };
-    const alt = make(56, 72, kk => { kk.g.drawImage(OAK_TRUNK, 0, 0); kk.g.drawImage(OAKS[2], 0, 0); }, false);
-    for (let x = 0; x <= MW; x++) wood(tree(alt, x + 1), x * N - 28, -52, false);
-    for (let x = 0; x < MW; x++) wood(tree(alt, x), x * N - 16, -40, false);
-    for (let y = 1; y < MH - 1; y++) { wood(tree(alt, y), -30, y * N - 44, false); wood(tree(alt, y + 2), W - 26, y * N - 44, false); }
-    for (let x = 0; x <= MW; x++) wood(tree(alt, x + 2), x * N - 28, H - 40, false);
-    for (let x = 0; x <= MW; x++) wood(tree(alt, x), x * N - 14, H - 26, false);
-    for (const [x, y] of STREET_DECOR) g.drawImage(bush, x * N, y * N + 4);
+    const open = x => x > 40.6 && x < 44.4, EAST = 45;
+    for (let x = 0; x <= MW; x++) if (!open(x)) wood(tree(alt, x + 1), x * N - 28, -52, false);
+    for (let x = 0; x < MW; x++) if (!open(x + 0.5)) wood(tree(alt, x), x * N - 16, -40, false);
+    for (let y = 1; y < MH - 1; y++) { wood(tree(alt, y), -30, y * N - 44, false); }
+    for (let x = 0; x <= EAST; x++) wood(tree(alt, x + 2), x * N - 28, H - 40, false);
+    for (let x = 0; x < EAST; x++) wood(tree(alt, x), x * N - 14, H - 26, false);
+    for (const [x, y] of BUSHES) g.drawImage(bush, x * N, y * N + 4);
   }
 
   // ---- everything that is drawn fresh each frame ------------------------------
@@ -736,7 +696,6 @@ const Art = (() => {
       c.fillStyle = `rgba(214,244,255,${a * 0.8})`;
       c.fillRect(snap(x + phase * 14), snap(y), 10, 2); c.fillRect(snap(x + phase * 14 + 3), snap(y - 3), 4, 2);
     }
-    if (S.prestige) return;
     // fish shadows cruising, one of them leaping now and then
     for (let i = 0; i < 3; i++) {
       const a = t * (0.22 + i * 0.05) + i * 2.2;
@@ -797,7 +756,8 @@ const Art = (() => {
     put(c, furniture.barn, (PASTURE.x + 0.45) * T, (PASTURE.y + 0.15) * T);
     put(c, furniture.door, s.coop.x * T - 2, s.coop.y * T - 6);
     put(c, furniture.door, s.pasture.x * T - 2, (s.pasture.y - 1) * T + 6);
-    put(c, furniture.sign, s.dock.x * T - 2, (s.dock.y + 0.4) * T);
+    Shore.animate(c, t);
+    for (const k of ['dock', 'river', 'pier']) put(c, furniture.sign, s[k].x * T - 2, (s[k].y + 0.4) * T);
     for (let i = 0; i < S.up.decor; i++) {
       const x = (23 + i * 1.7) * T, y = (HOUSE.y + 0.4) * T;
       put(c, decor[i], x, y);
@@ -814,7 +774,7 @@ const Art = (() => {
 
   // things with height: returned as [baseline, draw] so people can walk behind them
   function scenery(c, t, game) {
-    const list = [], s = STATIONS;
+    const list = [...Shore.scenery(c, t), ...(S.prestige ? City.scenery(c, t) : [])], s = STATIONS;
     TREE_POS.forEach(([x, y], i) => list.push([(y + 0.9) * T, () => {
       if (game.nodes.tree[i] > S.t) { put(c, stump, x * T - 2, y * T); return; }
       const X = x * T - 32, Y = y * T - 94, sway = snap(Math.sin(t * 1.1 + i * 1.7) * 2.2);
@@ -965,8 +925,8 @@ const Art = (() => {
     const col = tod < 0.15 ? mix_(morning, noon, tod / 0.15) : tod < 0.55 ? noon : tod < 0.75 ? mix_(noon, dusk, (tod - 0.55) / 0.2) : tod < 0.9 ? mix_(dusk, night, (tod - 0.75) / 0.15) : night;
     if (col[3] <= 0.005) return;
     const lamp = clamp((tod - 0.68) / 0.15, 0, 1);
-    const street = S.prestige ? STREET_DECOR.filter((_, i) => !(i % 2)).map(([x, y]) => [x + 0.5, y - 0.5, 3]) : [];
-    const lamps = !lamp ? [] : [...street, [17, 17, 4.2], [17, 23, 4.2], [25.5, 17, 4.2], [25.5, 23, 4.2], [15.6, 13.6, 2], [19.2, 13.6, 2], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [9.8, 12, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
+    const street = [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(S.prestige ? City.lamps : [])];
+    const lamps = !lamp ? [] : [...street, [17, 17, 4.2], [17, 23, 4.2], [25.5, 17, 4.2], [25.5, 23, 4.2], [15.6, 13.6, 2], [19.2, 13.6, 2], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
     // darkness on a small sheet of its own, with holes cut for every lamp
     const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
     if (dim.width !== w || dim.height !== h) { dim.width = w; dim.height = h; }

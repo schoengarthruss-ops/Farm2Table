@@ -39,7 +39,7 @@ const FX = (() => {
     const day = tod < 0.68, night = tod > 0.74;
     if (S.prestige) {   // pigeons on the pavement
       for (let i = 0; i < 5; i++) {
-        const spot = [[4, 12.4], [16, 11.6], [28, 12.2], [11.6, 22], [31, 19]][i], hop = (t * 0.6 + i * 1.7) % 6;
+        const spot = [[4, 10.7], [15.4, 10.9], [43, 11.6], [5.4, 22.6], [31, 13.5]][i], hop = (t * 0.6 + i * 1.7) % 6;
         const x = (spot[0] + Math.sin(t * 0.21 + i * 3) * 0.7) * TILE, y = spot[1] * TILE - (hop < 0.3 ? Math.sin(hop / 0.3 * Math.PI) * 8 : 0);
         const face = Math.cos(t * 0.21 + i * 3) > 0 ? 1 : -1, peck = Math.sin(t * 5 + i * 2) > 0.6 ? 3 : 0;
         Art.shadow(c, x, spot[1] * TILE + 6, 18);
