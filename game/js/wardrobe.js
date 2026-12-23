@@ -61,5 +61,5 @@ const Wardrobe = (() => {
     }, { pause: true });
   }
 
-  return { panel, choose, owns };
+  return { panel, choose, owns, picture };
 })();

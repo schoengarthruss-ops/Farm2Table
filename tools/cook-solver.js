@@ -1,6 +1,7 @@
 // Cooks by hand through the real pointer handlers. Evaluate this in the game page before playtest.js or
 // tutorial-test.js: it adds window.cookByHand() and window.swipeStove(burner, 'up' | 'down').
 (() => {
+  if (typeof Title !== 'undefined' && Title.open) Title.play();
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   HTMLCanvasElement.prototype.setPointerCapture = function () { };
   const send = (selector, w, h) => (type, x, y) => {

@@ -72,7 +72,8 @@ const Game = (() => {
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
-    if (e.code === 'Escape') { UI.close(); return; }
+    if (e.code === 'Escape') { if (UI.current) UI.close(); else if (Title.open) Title.play(); else { keys.clear(); Title.show(); } return; }
+    if (Title.open) return;
     if (Mini.key(e, true)) return;
     if (UI.current) return;
     if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); }
@@ -84,8 +85,7 @@ const Game = (() => {
   addEventListener('blur', () => keys.clear());
   document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => { b.blur(); PANELS[b.dataset.panel](); }));
   $('h-sign').addEventListener('click', e => { e.currentTarget.blur(); Restaurant.toggle(); });
-  $('h-sound').addEventListener('click', e => { e.currentTarget.blur(); e.currentTarget.classList.toggle('off', !Sound.toggle()); });
-  $('h-sound').classList.toggle('off', !Sound.on);
+  $('h-settings').addEventListener('click', e => { e.currentTarget.blur(); Title.settings(); });
   $('box-close').addEventListener('click', () => UI.close());
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !Mini.live) UI.close(); });
 
@@ -142,14 +142,14 @@ const Game = (() => {
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
-        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C wardrobe · Esc close')
+        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu')
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
 
   // ---- update ------------------------------------------------------------
   function step(dt) {
-    const ui = UI.current, paused = ui?.pause;
+    const ui = UI.current, paused = ui?.pause || Title.open;
     clock += dt;
     if (!paused) {
       const before = Math.floor(S.t / DAY_SECONDS);
@@ -287,8 +287,8 @@ const Game = (() => {
   $('h-served').addEventListener('click', () => Restaurant.milestones());
   requestAnimationFrame(frame);
   addEventListener('beforeunload', () => { UI.close(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
-  if (!S.seen.intro) { S.seen.intro = true; help(); }
 
   // fast(seconds) runs the clock forward; used by tests
-  return { float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };
+  return { help, float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };
 })();
+Title.show();

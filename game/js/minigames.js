@@ -452,19 +452,19 @@ const Mini = (() => {
     function next() {
       if (shown >= SPOTS) {
         spot = null; Sound.play('good');
-        return g.finish(() => done(Math.round(hits * 4 / SPOTS), gold), 1100);
+        return g.finish(() => done(Math.round(hits * 4 / SPOTS), gold), 650);
       }
       let x, y;
       do { x = tree ? rnd(322, 398) : rnd(255, 465); y = tree ? rnd(170, 345) : rnd(195, 335); }
       while (spot && Math.hypot(x - spot.x, y - spot.y) < 70);
-      const rare = Math.random() < 0.15, life = !shown ? 2.4 : rare ? 1.1 : 1.6;
+      const rare = Math.random() < 0.15, life = !shown ? 1.4 : rare ? 0.7 : 0.95;
       spot = { x, y, gold: rare, life, left: life };
       shown++;
     }
     function strike(x, y) {
       if (g.over() || !spot) return;
       swing = 1; struck = [x, y];
-      if (Math.hypot(x - spot.x, y - spot.y) > R + 8) { spot.left -= 0.25; Sound.play('thunk'); return; }   // a miss costs a little time
+      if (Math.hypot(x - spot.x, y - spot.y) > R + 8) { spot.left -= 0.15; Sound.play('thunk'); return; }   // a miss costs a little time
       hits++; if (spot.gold) gold++;
       shake = 0.25; Sound.play(spot.gold ? 'coin' : 'chop');
       marks.push({ x: spot.x, y: spot.y, tilt: rnd(-0.5, 0.5) });
@@ -521,11 +521,11 @@ const Mini = (() => {
         Art.oval(c, 360, 392, 190, 24, 'rgba(0,0,0,.22)');
         const wobble = Math.sin(shake * 90) * 8;
         if (tree) {
-          c.save(); c.translate(360 + wobble, 396); c.rotate(Math.min(1.45, fall * fall * 2.2)); c.translate(-360, -396);
+          c.save(); c.translate(360 + wobble, 396); c.rotate(Math.min(1.45, fall * fall * 6)); c.translate(-360, -396);
           drawTree(c); c.restore();
         } else if (!fall) { c.save(); c.translate(wobble, 0); drawRock(c); c.restore(); }
         else for (const s of [-1, 1]) {   // split down the middle
-          c.save(); c.translate(360 + s * Math.min(70, fall * 190), 388); c.rotate(s * Math.min(0.3, fall * 0.8)); c.translate(-360, -388);
+          c.save(); c.translate(360 + s * Math.min(70, fall * 320), 388); c.rotate(s * Math.min(0.3, fall * 1.4)); c.translate(-360, -388);
           c.beginPath(); c.rect(s < 0 ? 0 : 360, 0, 360, H); c.clip(); drawRock(c); c.restore();
         }
         for (const p of chips) Art.rect(c, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, p.color, 2);

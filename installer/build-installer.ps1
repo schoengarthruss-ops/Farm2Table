@@ -28,7 +28,7 @@ Move-Item (Join-Path $stage 'electron.exe') (Join-Path $stage 'Farm2Table.exe')
 Remove-Item (Join-Path $stage 'resources\default_app.asar') -Force -ErrorAction SilentlyContinue
 Get-ChildItem (Join-Path $stage 'locales') -Filter *.pak | Where-Object { $_.Name -ne 'en-US.pak' } | Remove-Item -Force
 $app = Join-Path $stage 'resources\app'; New-Item -ItemType Directory -Force $app | Out-Null
-Copy-Item (Join-Path $root 'electron\main.js') $app
+Copy-Item (Join-Path $root 'electron\main.js'), (Join-Path $root 'electron\preload.js') $app
 Copy-Item (Join-Path $root 'game') (Join-Path $app 'game') -Recurse
 Remove-Item (Join-Path $app 'game\_*') -Force -ErrorAction SilentlyContinue
 @{ name = 'farm2table'; productName = 'Farm2Table'; version = $Version; main = 'main.js'; private = $true } | ConvertTo-Json | Set-Content (Join-Path $app 'package.json') -Encoding ASCII

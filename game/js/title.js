@@ -1,0 +1,72 @@
+'use strict';
+// The main menu, shown when the game starts (and again with Esc), and the settings window.
+const Title = (() => {
+  let open = false, played = false;
+  const desktop = window.farmApp || null;   // the app's window controls; absent in a plain browser
+  const SIZES = [['1024x640', 'Small'], ['1280x820', 'Medium'], ['1600x900', 'Large'], ['1920x1080', 'Huge']];
+
+  function show() {
+    if (open) return;
+    UI.close(); save();
+    open = true;
+    const quit = desktop && el('button', { class: 'warn', onclick: () => desktop.quit() }, 'Quit game');
+    const version = el('small', {});
+    desktop?.screen().then(i => { if (i?.version) version.textContent = 'Version ' + i.version; });
+    const card = el('div', { class: 'title-card' },
+      el('h1', {}, 'Farm', el('span', {}, '2'), 'Table'),
+      el('p', {}, 'Grow it, catch it, cook it.'),
+      Wardrobe.picture(S.look, [['down', 24]], 48, 90, 80),
+      el('button', { class: 'go big', id: 'title-play', onclick: play }, played ? '▶ Resume' : '▶ Play'),
+      el('button', { id: 'title-settings', onclick: settings }, '⚙️ Settings'),
+      el('button', { onclick: () => Game.help() }, '❔ How to play'),
+      quit, version);
+    $('title').replaceChildren(card);
+    $('title').hidden = false;
+    document.body.classList.add('titled');
+  }
+
+  function play() {
+    open = false; played = true;
+    $('title').hidden = true; $('title').replaceChildren();
+    document.body.classList.remove('titled');
+    if (!S.seen.intro) { S.seen.intro = true; Game.help(); }
+  }
+
+  function screenButtons(row) {
+    const button = (on, text, pick, off) => el('button', { class: on ? 'on' : '', disabled: off, onclick: pick }, text);
+    if (!desktop) {
+      const full = !!document.fullscreenElement;
+      row.replaceChildren(button(full, 'Full screen', () => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(UI.refresh)));
+      return;
+    }
+    desktop.screen().then(info => {
+      if (!info) return;
+      const set = mode => desktop.setScreen(mode).then(() => setTimeout(UI.refresh, 250));
+      row.replaceChildren(
+        ...SIZES.map(([id, name]) => {
+          const [w, h] = id.split('x').map(Number);
+          const on = !info.full && Math.abs(info.width - w) < 5 && Math.abs(info.height - h) < 5;
+          return button(on, `${name} · ${w}×${h}`, () => set(id), w > info.maxWidth || h > info.maxHeight);
+        }),
+        button(info.full, 'Full screen', () => set('full')));
+    });
+  }
+
+  function settings() {
+    UI.open('Settings', body => {
+      const pct = Math.round(Sound.volume * 100), shown = el('b', {}, pct + '%');
+      const slider = el('input', { type: 'range', id: 'volume', min: 0, max: 100, step: 5, value: pct, 'aria-label': 'Sound volume',
+        oninput: e => { Sound.volume = e.target.value / 100; shown.textContent = e.target.value + '%'; },
+        onchange: () => Sound.play('coin') });
+      const sizes = el('div', { class: 'tabs', id: 'screen-sizes' });
+      body.append(
+        el('h3', { class: 'sec' }, 'Sound volume'), el('div', { class: 'volume' }, '🔈', slider, '🔊', shown),
+        el('h3', { class: 'sec' }, 'Screen size'), sizes,
+        el('p', { class: 'mini-help' }, 'F11 also switches full screen on and off.'));
+      if (!open) body.append(el('div', { class: 'tabs' }, el('button', { onclick: () => { UI.close(); show(); } }, '🏠 Main menu')));
+      screenButtons(sizes);
+    }, { pause: true });
+  }
+
+  return { show, play, settings, get open() { return open; } };
+})();

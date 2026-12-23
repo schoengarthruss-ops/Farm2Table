@@ -1,6 +1,6 @@
 'use strict';
 // Farm2Table as its own desktop app: a thin window around the game folder, with its own copy of the browser engine.
-const { app, BrowserWindow, protocol, session, shell, Menu, net, dialog } = require('electron');
+const { app, BrowserWindow, protocol, session, shell, Menu, net, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -24,16 +24,36 @@ else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.res
 
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 const loadWindow = () => { try { return JSON.parse(fs.readFileSync(stateFile(), 'utf8')) || {}; } catch { return {}; } };
-const saveWindow = () => { try { const b = win.getNormalBounds(); fs.writeFileSync(stateFile(), JSON.stringify({ x: b.x, y: b.y, w: b.width, h: b.height, max: win.isMaximized() })); } catch { } };
+const saveWindow = () => { try { const b = win.getNormalBounds(); fs.writeFileSync(stateFile(), JSON.stringify({ x: b.x, y: b.y, w: b.width, h: b.height, max: win.isMaximized(), full: win.isFullScreen() })); } catch { } };
+
+// ---- screen size, asked for from the settings window --------------------------
+const SIZES = ['1024x640', '1280x820', '1600x900', '1920x1080'];
+const fromGame = e => !!win && e.sender === win.webContents && !!e.senderFrame?.url.startsWith(HOME);
+function screenInfo() {
+  const area = require('electron').screen.getDisplayMatching(win.getBounds()).workAreaSize, [width, height] = win.getContentSize();
+  return { full: win.isFullScreen(), width, height, maxWidth: area.width, maxHeight: area.height, version: installed ? app.getVersion() : '' };
+}
+ipcMain.handle('screen', e => (fromGame(e) ? screenInfo() : null));
+ipcMain.handle('set-screen', (e, mode) => {
+  if (!fromGame(e)) return;
+  if (mode === 'full') { win.setFullScreen(true); return; }
+  if (!SIZES.includes(mode)) return;
+  const [w, h] = mode.split('x').map(Number);
+  const apply = () => { if (!win) return; if (win.isMaximized()) win.unmaximize(); win.setContentSize(w, h); win.center(); };
+  if (win.isFullScreen()) { win.once('leave-full-screen', () => setImmediate(apply)); win.setFullScreen(false); }
+  else apply();
+});
+ipcMain.on('quit', e => { if (fromGame(e)) app.quit(); });
 
 function createWindow() {
   const s = loadWindow();
   win = new BrowserWindow({
     x: s.x, y: s.y, width: s.w || 1280, height: s.h || 820, minWidth: 900, minHeight: 620, title: 'Farm2Table', show: false,
     backgroundColor: '#5a8f45', icon: path.join(gameDir, 'farm.ico'), autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, preload: path.join(__dirname, 'preload.js') }
   });
   if (s.max) win.maximize();
+  if (s.full) win.setFullScreen(true);
   win.once('ready-to-show', () => win.show());
   win.on('close', saveWindow);
   win.on('closed', () => { win = null; });

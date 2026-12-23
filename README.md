@@ -28,13 +28,17 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 - Dishes-served milestones (10, 25, 50, 100 and on) pay bonus coins, wood and stone. Click the dish counter to see them.
 - Running shoes, in Upgrades, make you walk faster.
 
+## Menu and settings
+
+The game opens on a main menu. Press Esc to return to it, or use the gear button for settings: sound volume and screen size (1024×640 up to 1920×1080, or full screen).
+
 ## Updates
 
 Only the newest version can be played. When the game starts (and every 30 minutes) it checks the latest release; an older copy shows an update screen whose button downloads the installer, checks its SHA-256, installs it and reopens the game. Offline, the game starts as normal.
 
 ## Controls
 
-Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, F11 full screen, Esc close.
+Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, F11 full screen, Esc close or main menu.
 
 ## Leaderboard and saves
 

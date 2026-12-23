@@ -1,20 +1,28 @@
 'use strict';
 // Little synthesized sounds: no audio files to ship or license.
 const Sound = (() => {
-  let ac = null, on = localStorage.getItem('f2t.sound') !== '0';
-  const ctx = () => { if (!ac) ac = new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; };
+  // 0..1; anyone who had muted the game before stays muted
+  const stored = localStorage.getItem('f2t.volume');
+  let volume = stored != null ? Math.max(0, Math.min(1, Number(stored) || 0)) : localStorage.getItem('f2t.sound') === '0' ? 0 : 1;
+  let ac = null, master = null;
+  const gain = () => volume * volume;   // so the slider sounds even from end to end
+  const ctx = () => {
+    if (!ac) { ac = new AudioContext(); master = ac.createGain(); master.gain.value = gain(); master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  };
   function tone(freq, dur, type = 'sine', vol = 0.12, to = null, delay = 0) {
     const a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + delay;
     o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur);
   }
   function noise(dur, vol, freq, delay = 0) {
     const a = ctx(), n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
-    s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + delay);
+    s.connect(f).connect(g).connect(master); s.start(a.currentTime + delay);
   }
   const fx = {
     chop: () => { noise(0.07, 0.5, 900); tone(160, 0.08, 'square', 0.08, 70); },
@@ -31,8 +39,8 @@ const Sound = (() => {
     thunk: () => { noise(0.08, 0.4, 300); tone(110, 0.1, 'sine', 0.2, 60); }
   };
   return {
-    play(name) { if (!on || !fx[name]) return; try { fx[name](); } catch { } },
-    get on() { return on; },
-    toggle() { on = !on; localStorage.setItem('f2t.sound', on ? '1' : '0'); return on; }
+    play(name) { if (!volume || !fx[name]) return; try { fx[name](); } catch { } },
+    get volume() { return volume; },
+    set volume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); localStorage.setItem('f2t.volume', volume); if (master) master.gain.value = gain(); }
   };
 })();
