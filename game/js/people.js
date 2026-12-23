@@ -654,5 +654,29 @@ const People = (() => {
     c.save(); c.translate(snap(x), snap(y + 28)); if (flip < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, -h, w, h); c.restore();
   }
 
-  return { person, chef, chicken, cow };
+  // frame: walking 0..3; snout down when rooting
+  const pigArt = (frame, root, small) => animal(`pig${frame}${root}${small}`, small ? 30 : 42, small ? 24 : 32, k => {
+    const s = small ? 0.7 : 1, X = v => v * s + 0.5, Y = v => v * s + 0.5, p = k.p;
+    const oval = (x, y, rx, ry, col) => k.oval(X(x), Y(y), rx * s, ry * s, col), ball = (x, y, rx, ry, col, rough = 0.08) => k.ball(X(x), Y(y), rx * s, ry * s, col, rough);
+    const rect = (x, y, w, h, col) => p(X(x), Y(y), Math.max(1, w * s), Math.max(1, h * s), col), poly = (pts, col) => k.poly(pts.map(([x, y]) => [X(x), Y(y)]), col);
+    const step = [0, 2, 0, -2][frame], leg = (x, d, col) => { rect(x + d, 22, 4, 7, col); rect(x + d, 28, 4, 2, '#7a3a44'); };
+    leg(9, -step, '#d8808c'); leg(24, step, '#d8808c');
+    k.line(X(5), Y(15), X(2), Y(12), '#e0848e', 2); k.line(X(2), Y(12), X(4), Y(10), '#e0848e', 2);
+    ball(18, 17, 14, 10, '#f4a8b0'); oval(12, 14, 4, 3, '#f8bcc2'); oval(20, 23, 6, 3, '#e8929c');
+    leg(6, step, '#f09ea8'); leg(27, -step, '#f09ea8');
+    const hx = root ? 34 : 33, hy = root ? 22 : 13;
+    ball(hx, hy, 7, 7, '#f6acb4');
+    for (const d of [-4, 3]) { poly([[hx + d - 2, hy - 5], [hx + d + 1, hy - 11], [hx + d + 3, hy - 4]], '#e8929c'); rect(hx + d, hy - 8, 1, 3, '#c8606e'); }
+    ball(hx + 4, hy + 2, 4, 3.4, '#f8bcc2', 0.04); rect(hx + 3, hy + 1, 1, 2, '#8a3a46'); rect(hx + 6, hy + 1, 1, 2, '#8a3a46');
+    rect(hx - 2, hy - 2, 2, 2, '#241418'); rect(hx - 2, hy - 2, 1, 1, '#ffffff'); rect(hx - 4, hy + 2, 3, 2, '#f08a94');
+  });
+  function pig(c, x, y, grown, flip, t = 0) {
+    const root = Math.sin(t * 0.6 + y * 0.05 + x * 0.02) > 0.5 ? 1 : 0;
+    const img = pigArt(root ? 0 : Math.floor(t * 3 + x * 0.05) % 4, root, grown ? '' : 'small');
+    const w = img.width * A, h = img.height * A;
+    Art.shadow(c, x, y + 18, w * 0.72);
+    c.save(); c.translate(snap(x), snap(y + 22)); if (flip < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, -h, w, h); c.restore();
+  }
+
+  return { person, chef, chicken, cow, pig };
 })();

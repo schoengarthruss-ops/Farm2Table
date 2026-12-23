@@ -1,9 +1,12 @@
 'use strict';
 // The map, walking and path finding. Coordinates are in tiles; the screen scale is applied only when drawing.
-const TILE = 48, MW = 52, MH = 28;
+const TILE = 48, MW = 52, MH = 38;
 const HOUSE = { x: 13, y: 13, w: 17, h: 14 };          // outer walls included
-const DOORS = [[20, 13], [21, 13], [13, 20], [26, 26], [27, 26], [29, 18]];
+const DOORS = [[20, 13], [21, 13], [13, 20], [26, 26], [27, 26], [29, 18], [17, 29], [18, 29]];
 const COOP = { x: 13, y: 3, w: 5, h: 6 }, PASTURE = { x: 20, y: 2, w: 9, h: 8 };
+// south of the restaurant: your cottage, the pig pen, the beehives and a second field
+const COTTAGE = { x: 13, y: 29, w: 10, h: 7 }, STY = { x: 2, y: 30, w: 8, h: 6 };
+const HIVE_POS = [[25, 31], [28, 31], [25, 34], [28, 34]];
 const POND = { x: 32, y: 4, w: 7, h: 15 }, DOCK = { x: 30, y: 10, w: 5, h: 2 };
 const JETTY = { x: 40, y: 4, w: 2, h: 2 }, PIER = { x: 45, y: 15, w: 5, h: 2 };   // by the river and out over the sea
 
@@ -12,7 +15,7 @@ const setSolid = (x, y, v = 1) => { if (x >= 0 && y >= 0 && x < MW && y < MH) so
 const walkable = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && !solid[y * MW + x];
 const inRect = (x, y, r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
-const plotPos = i => ({ x: 2 + (i % 6), y: 3 + Math.floor(i / 6) * 2 });
+const plotPos = i => (i < 24 ? { x: 2 + (i % 6), y: 3 + Math.floor(i / 6) * 2 } : { x: 32 + (i % 6), y: 30 + Math.floor((i - 24) / 6) * 2 });
 const TABLE_POS = [[23, 16], [26, 16], [23, 19], [26, 19], [23, 22], [26, 22], [23, 24], [28, 22]];
 const TREE_POS = [[2, 16], [5, 15], [8, 17], [3, 19], [6, 21], [2, 23], [9, 23], [5, 25]];
 const ROCK_POS = [[33, 22], [36, 21], [34, 25], [37, 24], [31, 26], [38, 26]];
@@ -33,6 +36,8 @@ const STATIONS = {
   pier:    { x: 49, y: 15, w: 1, h: 2, n: 'Sea pier' },
   market:  { x: 9, y: 12, w: 2, h: 1, n: 'Market stall' },
   bank:    { x: 17, y: 9, w: 3, h: 2, n: 'Bank' },
+  sty:     { x: 5, y: 29, w: 1, h: 1, n: 'Pig pen' },
+  apiary:  { x: 23, y: 30, w: 1, h: 1, n: 'Beehives' },
   takeaway: { x: 18, y: 14, w: 1, h: 1, n: 'Takeaway counter', city: true },
   harvester: { x: 9, y: 3, w: 2, h: 2, n: 'Crop harvester' },
   sawmill: { x: 9, y: 15, w: 2, h: 2, n: 'Sawmill' },
@@ -45,7 +50,7 @@ function buildMap() {
   for (let x = 0; x < MW; x++) { setSolid(x, 0); setSolid(x, MH - 1); }
   for (let y = 0; y < MH; y++) { setSolid(0, y); setSolid(MW - 1, y); }
   const box = r => { for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) if (x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1) setSolid(x, y); };
-  box(HOUSE); box(COOP); box(PASTURE);
+  box(HOUSE); box(COOP); box(PASTURE); box(COTTAGE); box(STY);
   for (const [x, y] of DOORS) setSolid(x, y, 0);
   for (let x = POND.x; x < POND.x + POND.w; x++) for (let y = POND.y; y < POND.y + POND.h; y++) setSolid(x, y);
   for (let x = 41; x < MW; x++) for (let y = 0; y < MH; y++) if (Shore.wet(x, y)) setSolid(x, y);
@@ -55,6 +60,8 @@ function buildMap() {
   for (const [x, y] of TREE_POS) setSolid(x, y);
   for (const [x, y] of ROCK_POS) setSolid(x, y);
   for (const [x, y] of TABLE_POS) setSolid(x, y);
+  for (let i = 0; i < S.up.hives; i++) setSolid(...HIVE_POS[i]);
+  for (const [x, y] of Home.solids()) setSolid(x, y);
 }
 
 // A* over the tile grid. `goals` is a set of acceptable tiles.

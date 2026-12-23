@@ -7,6 +7,8 @@ function freshState() {
     v: 1, t: 0, coins: 150, open: false, prestige: 0,
     inv: {}, up: {}, staff: {},
     plots: [], animals: [], burners: [], pass: [],
+    hives: [], mastery: {}, pet: null, rain: false, petDay: 0, rested: 0,
+    home: { placed: [{ id: 'bed', x: 14, y: 30 }, { id: 'rug_red', x: 16, y: 32 }, { id: 'table', x: 20, y: 31 }], stored: { chair: 1 }, floor: 'birch', wall: 'white' },
     menu: { salad: true, eggs: true, soup: true },
     rating: 3, reviews: [], reviewCount: 0,
     stats: { dishes: 0, earned: 0, chopped: 0, cooked: 0, cleaned: 0, butchered: 0, caught: 0, lost: 0 },
@@ -16,7 +18,7 @@ function freshState() {
     look: { hat: 'chef', shirt: 'white', apron: 'none', hairstyle: 'short', hair: 'brown', skin: 'light', extra: 'none' }, owned: {}
   };
   for (const k in UPGRADES) s.up[k] = 0;
-  for (let i = 0; i < 24; i++) s.plots.push({ crop: null, g: 0, water: false, last: null });
+  for (let i = 0; i < MAX_PLOTS; i++) s.plots.push({ crop: null, g: 0, water: false, last: null });
   // A head start: some ripe crops, two grown hens and a young cow.
   ['lettuce', 'lettuce', 'tomato', 'tomato', 'onion', 'potato'].forEach((c, i) => { s.plots[i] = { crop: c, g: 1, water: true, last: c }; });
   s.animals.push({ kind: 'chicken', age: 1, fed: 120, timer: 20, ready: true }, { kind: 'chicken', age: 1, fed: 120, timer: 0, ready: false },
@@ -33,7 +35,8 @@ function loadState(raw) {
   s.look = Object.assign(freshState().look, raw.look);
   s.room = Object.assign(freshState().room, raw.room);
   s.stats = Object.assign(freshState().stats, raw.stats);
-  while (s.plots.length < 24) s.plots.push({ crop: null, g: 0, water: false, last: null });
+  s.home = Object.assign(freshState().home, raw.home);
+  while (s.plots.length < MAX_PLOTS) s.plots.push({ crop: null, g: 0, water: false, last: null });
   return s;
 }
 
@@ -46,8 +49,8 @@ const burnerCount = () => 1 + S.up.burners;
 const tableCount = () => 2 + S.up.tables * 2;
 const fridgeCap = () => [20, 40, 80, 150][S.up.fridge];
 const traySize = () => 1 + S.up.tray;
-const walkSpeed = () => 4.6 * (1 + 0.2 * S.up.shoes) * Premium.speed;   // tiles a second
-const cap = kind => kind === 'chicken' ? [3, 5, 8][S.up.coop] : [1, 2, 4][S.up.barn];
+const walkSpeed = () => 4.6 * (1 + 0.2 * S.up.shoes) * Premium.speed * (S.rested === S.today.day ? 1.15 : 1);   // tiles a second
+const cap = kind => kind === 'chicken' ? [3, 5, 8][S.up.coop] : kind === 'pig' ? [2, 4, 6][S.up.sty] : [1, 2, 4][S.up.barn];
 
 // ---- inventory: each stack keeps a count and an average quality 0..1 ------
 const count = id => (S.inv[id] ? S.inv[id].n : 0);

@@ -125,7 +125,7 @@ window.playtest = (async () => {
 
   // upgrades and every panel
   S.coins = 100000; S.inv.wood = { n: 999, q: 1 }; S.inv.stone = { n: 999, q: 1 };
-  for (const k in UPGRADES) { let n = 0; while (S.up[k] < UPGRADES[k].costs.length && n++ < 8) { S.inv.wood.n = 999; S.inv.stone.n = 999; Game.upgrades(); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES[k].n)); card.querySelector('button').click(); } }
+  for (const k in UPGRADES) { let n = 0; while (S.up[k] < UPGRADES[k].costs.length && n++ < 20) { S.inv.wood.n = 999; S.inv.stone.n = 999; Game.upgrades(); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES[k].n)); card.querySelector('button').click(); } }
   ok('all upgrades buyable', Object.entries(UPGRADES).every(([k, u]) => S.up[k] === u.costs.length), JSON.stringify(S.up)); UI.close();
   for (const p of ['pantry', 'menu', 'staff', 'help']) { document.querySelector(`[data-panel=${p}]`).click(); ok(`${p} panel`, !!UI.current && $('box-body').children.length > 0); UI.close(); }
 
@@ -147,6 +147,42 @@ window.playtest = (async () => {
   ok('meat runs itself', count('steak') > 0 && count('chicken_breast') > 0, `steak ${count('steak')}, breast ${count('chicken_breast')}`);
   ok('some animals are always kept', Farm.herd('chicken').length >= 2 && Farm.herd('cow').length >= 1, `${Farm.herd('chicken').length} chickens, ${Farm.herd('cow').length} cows`);
   S.prestige = 0; S.staff = {}; buildMap(); Workers.reset(); Art.paintGround();
+  // the newer things: apples, pigs, beehives, specials, mastery, the house and a pet
+  UI.close(); S.open = false; S.staff = {}; S.animals = []; Workers.reset(); Restaurant.guests.length = 0; S.coins = 100000; S.up.sty = 0; S.up.hives = 0; buildMap();
+  for (const k in S.inv) if (!ITEMS[k].mat) delete S.inv[k];
+  S.up.fridge = 3;
+  ok('every ingredient and dish has a drawing', Object.keys(ITEMS).every(k => Dish.has(k)) && Object.keys(RECIPES).every(k => Dish.has('d:' + k)), [...Object.keys(ITEMS).filter(k => !Dish.has(k)), ...Object.keys(RECIPES).filter(k => !Dish.has('d:' + k))].join());
+  Farm.nodes.tree.length = 0; Farm.useNode('tree', 0); await spots(); ok('trees shake apples loose', count('apple') >= 1, count('apple'));
+  for (const id of Object.keys(CROPS)) { S.plots[0] = { crop: id, g: 1, water: true, last: id }; delete S.inv[id]; Farm.harvest(0, 1); if (count(id) < CROPS[id].yield) ok('harvest ' + id, false); }
+  ok('every crop harvests', Object.keys(CROPS).every(id => count(id) > 0));
+  give('feed', 40, 1); Farm.buyAnimal('pig'); Farm.buyAnimal('pig'); ok('pig pen holds two', Farm.herd('pig').length === 2 && !Farm.buyAnimal('pig'));
+  for (let i = 0; i < 3; i++) { Farm.herd('pig').forEach(a => Farm.feed(a)); Game.fast(100); }
+  ok('piglets grow up', Farm.herd('pig').every(a => a.age >= 1 && !a.ready), Farm.herd('pig').map(a => a.age.toFixed(2)).join());
+  open('sty'); ok('send a pig', click('Send to butcher') && count('pork_side') === 1); UI.close();
+  open('butcher'); click('Butcher');
+  for (const l of [[[232, 112], [222, 190], [240, 260], [232, 338]], [[490, 112], [504, 200], [484, 270], [495, 338]], [[236, 224], [310, 214], [392, 224], [488, 216]]]) await trace(l);
+  await sleep(1400); ok('butcher a side of pork by hand', count('bacon') >= 4 && count('sausage') >= 4 && count('pork_chop') >= 3, `bacon ${count('bacon')}, sausage ${count('sausage')}, chops ${count('pork_chop')}`);
+  S.up.hives = 4; S.hives = []; buildMap(); Game.fast(Farm.HONEY + 1); Farm.useHive(0); ok('hives make honey', count('honey') >= 2 && !Farm.hiveReady(0) && Farm.hiveReady(1), count('honey'));
+  S.mastery = {}; S.today.special = 'salad'; ok('special pays half as much again', Extras.bonus('salad') === 1.5 && Extras.bonus('eggs') === 1);
+  for (let i = 0; i < 5; i++) Extras.record('eggs'); ok('five dishes earn a star', Extras.stars('eggs') === 1 && Math.abs(Extras.bonus('eggs') - 1.08) < 1e-9);
+  const was = S.today.special; Extras.newDay(); ok('a new special each day', S.today.special !== was && !!RECIPES[S.today.special], S.today.special); S.rain = false;
+  UI.close(); Home.panel(); ok('decorate window', !!document.querySelector('#box-body canvas.floorplan')); UI.close();
+  const wood0 = count('wood'); ok('buy furniture', Home.buy('sofa') && S.home.stored.sofa === 1 && count('wood') === wood0 - Home.FURN.sofa.cost[1]);
+  ok('cannot block the door', !Home.fits('sofa', 17, 30)); ok('cannot stack furniture', !Home.fits('sofa', 14, 30)); ok('wall things stay on the wall', !Home.fits('clock', 15, 32) && Home.fits('clock', 15, 29));
+  const comfy = Home.comfort(); ok('place furniture', Home.place('sofa', 15, 34) && Home.comfort() === comfy + 5 && !walkable(15, 34));
+  ok('pick it back up', Home.pickUp(16, 34) === 'sofa' && S.home.stored.sofa === 1 && walkable(15, 34));
+  Home.place('sofa', 15, 34); S.home.stored.chair = 1; ok('a corner cannot be walled off', !Home.fits('chair', 14, 33) && Home.fits('chair', 20, 33)); Home.pickUp(15, 34);
+  const reach = () => Game.targets().filter(t => !t.now).filter(t => !findPath(19, 16, t.stand ? [[t.x, t.y]] : around(t)) && !(t.stand && t.x === 19 && t.y === 16)).map(t => t.name);
+  ok('everything can be walked to', reach().length === 0, reach().join());
+  S.prestige = 1; buildMap(); ok('everything can be walked to in the city', reach().length === 0, reach().join()); Art.paintGround(); S.prestige = 0; buildMap(); Art.paintGround();
+  ok('adopt a pet', Home.adopt('dog', 'Biscuit') && S.pet.name === 'Biscuit' && !Home.adopt('cat'));
+  Object.assign(Game.chef, walker(19, 16, 4.6)); Game.fast(1); sendTo(Game.chef, [[24, 28]]); Game.fast(12); const gap = Math.hypot(Home.pet.x - Game.chef.x, Home.pet.y - Game.chef.y); ok('pet follows you', gap < 2, gap.toFixed(2));
+  S.petDay = 0; Home.cuddle(); Home.cuddle(); ok('one surprise a day', S.pet.hearts === 1);
+  Game.draw(); ok('new things draw', true);
+  S.pet && (S.pet.kind = 'cat'); Game.fast(1); S.pet.kind = 'bunny'; Game.fast(1);
+  save(); const again = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('house, pet and mastery reload', again.pet.name === 'Biscuit' && again.home.placed.length === S.home.placed.length && again.mastery.eggs === 5 && again.plots.length === MAX_PLOTS);
+  Object.assign(Game.chef, walker(19, 16, 4.6));
+
   save(); const reload = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('save reloads', reload.stats.dishes === S.stats.dishes && reload.up.tables === 3);
   return log;
 })();

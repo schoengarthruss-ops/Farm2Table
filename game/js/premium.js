@@ -53,7 +53,7 @@ const Premium = (() => {
       catch (e) { err.textContent = e.message; go.disabled = false; }
     };
     input.onkeydown = e => { if (e.key === 'Enter') go.click(); };
-    box.append(el('div', { class: 'sub' }, 'Supporters get a code from the maker of the game. It unlocks:'), el('ul', {}, PERKS.map(p => el('li', {}, p))), el('div', { class: 'row' }, input, go), err);
+    box.append(el('div', { class: 'sub' }, 'Supporters can get a code on our Discord server (see Community above). It unlocks:'), el('ul', {}, PERKS.map(p => el('li', {}, p))), el('div', { class: 'row' }, input, go), err);
     return box;
   }
 

@@ -3,13 +3,15 @@
 const Prestige = (() => {
   const BONUS = 0.5, PURSE = 500;
   // what a new restaurant inherits; everything else starts over
-  const KEPT = ['t', 'stats', 'today', 'seen', 'vips', 'sinceVip', 'milestones', 'room', 'look', 'owned', 'guideOff'];
+  const KEPT = ['t', 'stats', 'today', 'seen', 'vips', 'sinceVip', 'milestones', 'room', 'look', 'owned', 'guideOff', 'mastery', 'home', 'pet', 'petDay', 'rested'];
 
   const pay = () => 1 + BONUS * S.prestige;
+  // `need` is how far an upgrade must go before you can move; the later additions are optional
+  const needed = u => u.need ?? u.costs.length;
   function progress() {
     const ups = Object.entries(UPGRADES), roles = Object.keys(STAFF).filter(r => !STAFF[r].city || S.prestige);
     return {
-      up: ups.reduce((n, [id, u]) => n + Math.min(S.up[id], u.costs.length), 0), upMax: ups.reduce((n, [, u]) => n + u.costs.length, 0),
+      up: ups.reduce((n, [id, u]) => n + Math.min(S.up[id], needed(u)), 0), upMax: ups.reduce((n, [, u]) => n + needed(u), 0),
       staff: roles.filter(r => S.staff[r]).length, staffMax: roles.length
     };
   }
@@ -20,7 +22,7 @@ const Prestige = (() => {
     const p = progress(), can = ready(), done = (p.up + p.staff) / (p.upMax + p.staffMax);
     return el('div', { class: 'card city' },
       el('h3', {}, S.prestige ? `🏙️ Move to another city restaurant (you have moved ${S.prestige}×)` : '🏙️ Prestige: move to the city'),
-      el('div', { class: 'sub' }, `Max every upgrade and hire every worker, then start a new restaurant in the city. Guests there pay ${Math.round((pay() + BONUS - 1) * 100)}% more than on the farm.`),
+      el('div', { class: 'sub' }, `Max every upgrade (pig pen, beehives and plots past 24 can wait) and hire every worker, then start a new restaurant in the city. Guests there pay ${Math.round((pay() + BONUS - 1) * 100)}% more than on the farm.`),
       el('div', { class: 'progress' }, el('i', { style: `width:${done * 100}%` })),
       el('div', { class: 'sub' }, `Upgrades ${p.up} of ${p.upMax} · Workers hired ${p.staff} of ${p.staffMax}`),
       el('div', { class: 'row' }, el('button', { class: 'go', disabled: !can, onclick: confirm }, can ? 'Move to the city…' : '🔒 Not ready yet')));
@@ -34,7 +36,7 @@ const Prestige = (() => {
         el('h3', { class: 'sec' }, 'Starts over'),
         el('p', {}, `Coins (you begin with ${PURSE}), your bank savings and shares, wood, stone and ingredients, upgrades, workers, crops and animals, your menu and your star rating.`),
         el('h3', { class: 'sec' }, 'Comes with you'),
-        el('p', {}, 'Unlocked recipes, your chef and everything you bought to style them, your restaurant’s look, milestones, and your leaderboard totals.'),
+        el('p', {}, 'Unlocked recipes and their mastery, your chef and everything you bought to style them, your house, furniture and pet, your restaurant’s look, milestones, and your leaderboard totals.'),
         el('p', {}, el('b', {}, 'There is no moving back.')),
         el('div', { class: 'row' }, el('button', { class: 'go', id: 'city-go', onclick: move }, '🏙️ Move now'), el('button', { onclick: () => UI.close() }, 'Stay for now')));
     }, { pause: true });

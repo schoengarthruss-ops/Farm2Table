@@ -7,6 +7,7 @@ const Workers = (() => {
   const pace = role => 1 + (S.staff[role].level - 1) * 0.35;
   const goStation = k => around(STATIONS[k]);
   const goPlot = i => { const p = plotPos(i); return [[p.x, p.y]]; };
+  const PEN = { chicken: 'coop', cow: 'pasture', pig: 'sty' };
 
   // Each job: where to stand, how long it takes, and what happens at the end.
   const JOBS = {
@@ -16,15 +17,18 @@ const Workers = (() => {
         if (p.crop && p.g >= 1 && count(p.crop) < fridgeCap()) return { to: goPlot(i), time: 2.5, say: '🧺', act: () => { const crop = p.crop; if (S.plots[i] === p && Farm.harvest(i, skill('farmer')) && S.coins >= CROPS[crop].seed) Farm.plant(i, crop); } };
         if (p.crop && !p.water) return { to: goPlot(i), time: 1.2, say: '💧', act: () => { p.water = true; } };
         // replant what was there; a plot that never had anything gets whatever the kitchen is shortest of
-        const seed = p.last || Object.keys(CROPS).sort((a, b) => count(a) + count(CHOPS[a].out) - count(b) - count(CHOPS[b].out))[0];
+        const stocked = id => count(id) + (CHOPS[id] ? count(CHOPS[id].out) : 0);
+        const seed = CROPS[S.staff.farmer.seed] ? S.staff.farmer.seed : p.last || Object.keys(CROPS).sort((a, b) => stocked(a) - stocked(b))[0];
         if (!p.crop && S.coins >= CROPS[seed].seed) return { to: goPlot(i), time: 1.5, say: '🌱', act: () => { if (!S.plots[i].crop) Farm.plant(i, seed); } };
       }
     },
     rancher() {
-      const hungry = S.animals.find(a => a.fed <= 30 && (count('feed') || count('wheat')));
-      if (hungry) return { to: goStation(hungry.kind === 'cow' ? 'pasture' : 'coop'), time: 3, say: '🌽', act: () => Farm.feed(hungry) };
+      const hungry = S.animals.find(a => a.fed <= 30 && Farm.feedStock());
+      if (hungry) return { to: goStation(PEN[hungry.kind]), time: 3, say: 'feed', act: () => Farm.feed(hungry) };
       const ready = S.animals.find(a => a.ready && count(ANIMALS[a.kind].product) < fridgeCap());
-      if (ready) return { to: goStation(ready.kind === 'cow' ? 'pasture' : 'coop'), time: ready.kind === 'cow' ? 5 : 2.5, say: ANIMALS[ready.kind].product, act: () => Farm.collect(ready, skill('rancher')) };
+      if (ready) return { to: goStation(PEN[ready.kind]), time: ready.kind === 'cow' ? 5 : 2.5, say: ANIMALS[ready.kind].product, act: () => Farm.collect(ready, skill('rancher')) };
+      const hive = HIVE_POS.findIndex((h, i) => Farm.hiveReady(i) && count('honey') < fridgeCap());
+      if (hive >= 0) return { to: around({ x: HIVE_POS[hive][0], y: HIVE_POS[hive][1], w: 1, h: 1 }), time: 3, say: 'honey', act: () => { Farm.takeHoney(hive, skill('rancher')); } };
     },
     fisher() {
       if (Object.keys(FISH).reduce((n, k) => n + count(k), 0) >= 12) return null;
@@ -36,15 +40,16 @@ const Workers = (() => {
     },
     prep() {
       // keep a working stock of everything, scarcest first
-      const want = Object.keys(CHOPS).filter(id => count(id) > 0 && count(CHOPS[id].out) < Math.min(10, fridgeCap() - 1)).sort((a, b) => count(CHOPS[a].out) - count(CHOPS[b].out))[0];
+      // whatever the menu needs whole (corn for buttered corn, carrots for juice) is not all chopped up
+      const menu = Restaurant.menuList(), spare = id => count(id) > (menu.some(m => RECIPES[m].need[id]) ? 4 : 0);
+      const want = Object.keys(CHOPS).filter(id => spare(id) && count(CHOPS[id].out) < Math.min(10, fridgeCap() - 1)).sort((a, b) => count(CHOPS[a].out) - count(CHOPS[b].out))[0];
       if (want) return { to: goStation('chop'), time: 5, say: '🔪', act: () => { if (take(want)) give(CHOPS[want].out, 2, skill('prep')); } };
     },
     butcher() {
-      const meat = ['beef_side', 'chicken_whole'].find(id => count(id) > 0);
-      if (meat) return { to: goStation('butcher'), time: meat === 'beef_side' ? 16 : 10, say: '🔪', act: () => {
+      const meat = ['beef_side', 'pork_side', 'chicken_whole'].find(id => count(id) > 0);
+      if (meat) return { to: goStation('butcher'), time: MEAT[meat].time, say: '🔪', act: () => {
         if (!take(meat)) return;
-        const parts = meat === 'beef_side' ? { steak: 4, ribs: 3, ground_beef: 4 } : { chicken_breast: 2, chicken_wings: 2, drumsticks: 2 };
-        for (const [id, n] of Object.entries(parts)) give(id, n, skill('butcher'));
+        for (const [id, n] of Object.entries(MEAT[meat].parts)) give(id, n, skill('butcher'));
       } };
       const fish = Object.keys(FISH).find(id => count(id) > 0 && count(FISH[id].out) < fridgeCap() - 2);
       if (fish) return { to: goStation('fish'), time: 7, say: '🐟', act: () => { if (take(fish)) give(FISH[fish].out, FISH[fish].n, skill('butcher')); } };
@@ -87,19 +92,22 @@ const Workers = (() => {
     },
     // the whole meat trade, from chick and calf to the butcher's block, without spending your last coins
     stock() {
-      const PURSE = 120, yard = a => goStation(a.kind === 'cow' ? 'pasture' : 'coop'), food = count('feed') + count('wheat');
+      const PURSE = 120, yard = a => goStation(PEN[a.kind]), food = Farm.feedStock();
+      // pigs are only kept once you have shown you want them: one already in the pen, or pork on the menu
+      const porky = Farm.herd('pig').length > 0 || Restaurant.menuList().some(m => ['bacon', 'sausage', 'pork_chop'].some(k => RECIPES[m].need[k]));
+      const KINDS = ['chicken', 'cow', ...(porky ? ['pig'] : [])];
       if (S.animals.length && food < 6 && S.coins >= Farm.FEED.cost + (food ? PURSE : 0) && count('feed') + Farm.FEED.n <= fridgeCap()) return { to: goStation('market'), time: 2, say: 'feed', act: () => { Farm.buyFeed(); } };
       const hungry = S.animals.find(a => a.fed <= 30);
       if (hungry && food) return { to: yard(hungry), time: 2, say: 'feed', act: () => { Farm.feed(hungry); } };
-      for (const [kind, cuts, low, keep] of [['cow', ['steak', 'ribs', 'ground_beef'], 6, Math.min(cap('cow') - 1, 1)], ['chicken', ['chicken_breast', 'chicken_wings', 'drumsticks'], 6, 2]]) {
+      for (const [kind, cuts, low, keep] of [['cow', ['steak', 'ribs', 'ground_beef'], 6, Math.min(cap('cow') - 1, 1)], ['chicken', ['chicken_breast', 'chicken_wings', 'drumsticks'], 6, 2], ['pig', ['bacon', 'sausage', 'pork_chop'], 4, 0]]) {
         const { meat, product } = ANIMALS[kind], grown = Farm.herd(kind).filter(a => a.age >= 1).sort((a, b) => a.ready - b.ready);
         const wanted = !count(meat) && Math.min(...cuts.map(count)) < low;
         // with room for a single cow, wait until there is milk put by before letting it go
-        if (wanted && grown.length > keep && (keep || count(product) >= 4)) return { to: yard(grown[0]), time: 3, say: meat, act: () => { Farm.toButcher(grown[0]); } };
+        if (wanted && grown.length > keep && (keep || !product || count(product) >= 4)) return { to: yard(grown[0]), time: 3, say: meat, act: () => { Farm.toButcher(grown[0]); } };
       }
       // fill the empty places, smallest herd first
-      const kind = ['chicken', 'cow'].filter(k => Farm.herd(k).length < cap(k) && S.coins >= ANIMALS[k].cost + PURSE).sort((a, b) => Farm.herd(a).length / cap(a) - Farm.herd(b).length / cap(b))[0];
-      if (kind) return { to: goStation('market'), time: 2.5, say: kind === 'cow' ? '🐄' : '🐣', act: () => { Farm.buyAnimal(kind); } };
+      const kind = KINDS.filter(k => Farm.herd(k).length < cap(k) && S.coins >= ANIMALS[k].cost + PURSE).sort((a, b) => Farm.herd(a).length / cap(a) - Farm.herd(b).length / cap(b))[0];
+      if (kind) return { to: goStation('market'), time: 2.5, say: { cow: '🐄', chicken: '🐣', pig: '🐷' }[kind], act: () => { Farm.buyAnimal(kind); } };
     }
   };
 
@@ -145,6 +153,8 @@ const Workers = (() => {
           el('h3', {}, `${s.i} ${s.n}${h ? ' · level ' + h.level : ''}`),
           el('div', { class: 'sub' }, s.d),
           el('div', { class: 'sub' }, h ? (h.unpaid ? '⚠️ Unpaid: not working' : `Wage ${s.wage * h.level}🪙 a day`) : `Wage ${s.wage}🪙 a day`),
+          h && role === 'farmer' && el('div', { class: 'sub' }, 'Plants: ', el('select', { onchange: e => { h.seed = e.target.value; save(); } },
+            [['', 'what was there before'], ...Object.keys(CROPS).map(id => [id, ITEMS[id].n.toLowerCase()])].map(([v, n]) => el('option', { value: v, selected: (h.seed || '') === v }, n)))),
           el('div', { class: 'row' }, h ? [
             h.unpaid && el('button', { class: 'go', disabled: S.coins < s.wage * h.level, onclick: () => { if (spend(s.wage * h.level)) { h.unpaid = false; UI.refresh(); } } }, `Pay ${s.wage * h.level}🪙`),
             h.level < 3 && el('button', { disabled: S.coins < train, onclick: () => { if (spend(train)) { h.level++; Sound.play('good'); UI.refresh(); } } }, `Train ${train}🪙`),

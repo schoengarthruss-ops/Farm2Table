@@ -3,6 +3,7 @@
 const Title = (() => {
   let open = false, played = false;
   const desktop = window.farmApp || null;   // the app's window controls; absent in a plain browser
+  const DISCORD = 'https://discord.gg/DMceEVCW59';
   const SIZES = [['1024x640', 'Small'], ['1280x820', 'Medium'], ['1600x900', 'Large'], ['1920x1080', 'Huge']];
 
   function show() {
@@ -53,6 +54,22 @@ const Title = (() => {
     });
   }
 
+  function community() {
+    const join = () => {
+      if (desktop?.discord) desktop.discord(); else window.open(DISCORD, '_blank', 'noopener');
+      UI.toast('💬 The invite is opening in your web browser.', 'good');
+    };
+    const copy = async () => {
+      if (desktop?.discord) desktop.discord(true); else await navigator.clipboard.writeText(DISCORD);
+      UI.toast('💬 Invite link copied.', 'good');
+    };
+    return el('div', { class: 'card discord' },
+      el('h3', {}, '💬 Join our Discord'),
+      el('div', { class: 'sub' }, 'Meet other chefs on the community server, and get a Premium code there.'),
+      el('div', { class: 'sub link' }, DISCORD),
+      el('div', { class: 'row' }, el('button', { class: 'go', id: 'discord-join', onclick: join }, 'Join the server'), el('button', { id: 'discord-copy', onclick: copy }, 'Copy invite link')));
+  }
+
   function settings() {
     UI.open('Settings', body => {
       const slider = (id, name, level, apply, done) => {
@@ -68,6 +85,7 @@ const Title = (() => {
         ...slider('ambience', 'Nature and city sounds', Music.levels.ambience, v => Music.set('ambience', v)),
         el('h3', { class: 'sec' }, 'Screen size'), sizes,
         el('p', { class: 'mini-help' }, 'F11 also switches full screen on and off.'),
+        el('h3', { class: 'sec' }, 'Community'), community(),
         el('h3', { class: 'sec' }, 'Premium'), Premium.section());
       if (!open) body.append(el('div', { class: 'tabs' }, el('button', { onclick: () => { UI.close(); show(); } }, '🏠 Main menu')));
       screenButtons(sizes);

@@ -201,8 +201,13 @@ const Mini = (() => {
 
   function butcher(kind, done) {
     let cuts, under;
-    if (kind === 'beef_side') {
-      cuts = [
+    if (kind === 'beef_side' || kind === 'pork_side') {
+      const pork = kind === 'pork_side';
+      cuts = pork ? [
+        { name: 'Take off the shoulder', line: [[232, 112], [222, 190], [240, 260], [232, 338]] },
+        { name: 'Take off the ham', line: [[490, 112], [504, 200], [484, 270], [495, 338]] },
+        { name: 'Split the loin from the belly', line: [[236, 224], [310, 214], [392, 224], [488, 216]] }
+      ] : [
         { name: 'Take off the chuck (shoulder)', line: [[232, 112], [222, 190], [240, 260], [232, 338]] },
         { name: 'Take off the round (rump)', line: [[490, 112], [504, 200], [484, 270], [495, 338]] },
         { name: 'Split loin from ribs', line: [[362, 108], [354, 170], [366, 224]] },
@@ -211,7 +216,12 @@ const Mini = (() => {
       under = (c, list, i) => {
         board(c);
         Food.sharp(c, h => {
-        const pieces = [
+        const pieces = pork ? [
+          [[[120, 150], [150, 118], [232, 112], [222, 190], [240, 260], [232, 338], [150, 318], [105, 250]], '#e58c90', 'SHOULDER', 172, 225, list[0].cut ? -16 : 0, 0],
+          [[[232, 112], [362, 108], [490, 112], [504, 200], [488, 216], [392, 224], [310, 214], [236, 224], [222, 190]], '#eda2a2', 'LOIN', 362, 168, 0, list[2].cut ? -12 : 0],
+          [[[236, 224], [310, 214], [392, 224], [488, 216], [484, 270], [495, 338], [360, 350], [232, 338], [240, 260]], '#e89a98', 'BELLY', 362, 286, 0, list[2].cut ? 16 : 0],
+          [[[490, 112], [570, 130], [620, 190], [612, 280], [565, 332], [495, 338], [484, 270], [504, 200]], '#df8288', 'HAM', 552, 228, list[1].cut ? 16 : 0, 0]
+        ] : [
           [[[120, 150], [150, 118], [232, 112], [222, 190], [240, 260], [232, 338], [150, 318], [105, 250]], '#c65349', 'CHUCK', 172, 225, list[0].cut ? -16 : 0, 0],
           [[[232, 112], [362, 108], [354, 170], [366, 224], [310, 218], [236, 228], [222, 190]], '#b9433d', 'RIB', 290, 165, 0, list[2].cut ? -10 : 0],
           [[[362, 108], [490, 112], [504, 200], [488, 220], [392, 228], [366, 224], [354, 170]], '#c24b42', 'LOIN', 430, 165, list[2].cut ? 10 : 0, list[2].cut ? -10 : 0],
@@ -285,7 +295,7 @@ const Mini = (() => {
       };
     }
     const g = cutter(cuts, under, done);
-    run(kind === 'beef_side' ? 'Butchering a side of beef' : 'Butchering a chicken', 'Press on the yellow dot, hold, and drag along the dashed line. Stay close to the line for better cuts.', g);
+    run(kind === 'beef_side' ? 'Butchering a side of beef' : kind === 'pork_side' ? 'Butchering a side of pork' : 'Butchering a chicken', 'Press on the yellow dot, hold, and drag along the dashed line. Stay close to the line for better cuts.', g);
   }
 
   // ---- cleaning a fish: scale it, then fillet it -------------------------

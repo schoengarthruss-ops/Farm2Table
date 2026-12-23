@@ -31,7 +31,7 @@ const Restaurant = (() => {
     const table = free[Math.floor(Math.random() * free.length)];
     const g = walker(DOOR[0], DOOR[1], 3);
     // guests usually go for something the kitchen can actually make right now
-    const weights = menu.map(id => hasAll(RECIPES[id].need) || S.pass.some(p => p.id === id) ? 6 : 1);
+    const weights = menu.map(id => (hasAll(RECIPES[id].need) || S.pass.some(p => p.id === id) ? 6 : 1) * (Extras.isSpecial(id) ? 2 : 1));   // people ask for the special
     let roll = Math.random() * weights.reduce((a, b) => a + b, 0), order = menu[0];
     for (let i = 0; i < menu.length; i++) { roll -= weights[i]; if (roll <= 0) { order = menu[i]; break; } }
     if (!S.stats.dishes) order = S.pass.map(p => p.id).find(id => menu.includes(id)) || order;
@@ -94,8 +94,9 @@ const Restaurant = (() => {
     const r = RECIPES[g.order], waited = 1 - g.patience / g.max, age = S.t - plate.at;
     let score = 1.4 + plate.q * 3.4 + (waited < 0.4 ? 0.6 : waited < 0.7 ? 0.2 : -0.5) + S.up.decor * 0.18 - (age > 100 ? 0.7 : 0);
     const stars = clamp(Math.round(score), 1, 5), v = VIPS[g.vip];
-    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay() * Premium.pay);
-    const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4)) : 0;
+    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay() * Premium.pay * Extras.bonus(g.order));
+    const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4) * Home.tipBonus()) : 0;
+    Extras.record(g.order);
     earn(pay + tip);
     const words = stars === 5 ? ['Incredible!', 'Best meal in town.', 'Tastes like the farm.'] : stars === 4 ? ['Really good.', 'Would come back.'] : stars === 3 ? ['It was fine.', 'Decent enough.']
       : age > 100 ? ['It arrived cold.'] : waited > 0.7 ? ['So slow.'] : ['Not well made.'];
@@ -188,12 +189,14 @@ const Restaurant = (() => {
 
   function menu() {
     UI.open('Menu & reviews', body => {
-      body.append(el('p', {}, 'Guests only order what is ticked. Keep the menu to things you can actually make.'));
+      body.append(el('p', {}, 'Guests only order what is ticked. Keep the menu to things you can actually make. Serve a dish often to earn mastery stars: each one raises its price by 8%.'));
       body.append(el('div', { class: 'grid' }, Object.entries(RECIPES).map(([id, r]) => {
-        const open = Kitchen.unlocked(id);
+        const open = Kitchen.unlocked(id), m = Extras.stars(id), goal = Extras.next(id);
         return el('div', { class: 'card' + (open ? '' : ' locked') },
           el('h3', {}, `${r.i} ${r.n}`),
-          el('div', { class: 'sub' }, `${r.price}🪙 · ${r.cook ? 'stove' : 'cold'} · ${Object.entries(r.need).map(([i, n]) => `${n} ${ITEMS[i].n.toLowerCase()}`).join(', ')}`),
+          Extras.isSpecial(id) && el('div', { class: 'sub' }, el('b', {}, '⭐ Today’s special')),
+          el('div', { class: 'sub' }, `${Math.round(r.price * Extras.bonus(id))}🪙 · ${r.cook ? 'stove' : 'cold'} · ${Object.entries(r.need).map(([i, n]) => `${n} ${ITEMS[i].n.toLowerCase()}`).join(', ')}`),
+          open && el('div', { class: 'sub mastery' }, el('span', { class: 'stars' }, '★'.repeat(m) + '☆'.repeat(5 - m)), goal ? ` ${Extras.made(id)}/${goal} to the next star` : ' Mastered'),
           el('div', { class: 'row' }, open
             ? el('button', { class: S.menu[id] ? 'go' : '', onclick: () => { S.menu[id] = !S.menu[id]; UI.refresh(); } }, S.menu[id] ? '✓ On the menu' : 'Add to menu')
             : el('span', {}, r.city && !S.prestige ? '🔒 City restaurant only' : `🔒 Serve ${r.unlock} dishes`)));

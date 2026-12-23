@@ -15,12 +15,13 @@ const Game = (() => {
     fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
     stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
     coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish('pond'), river: () => Farm.fish('river'), pier: () => Farm.fish('sea'), market: () => Farm.market(),
-    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter(), bank: () => Bank.panel()
+    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter(), bank: () => Bank.panel(),
+    sty: () => Farm.yard('pig'), apiary: () => upgrades()
   };
   function targets() {
     const list = [];
     for (const k in STATIONS) if (!STATIONS[k].city || S.prestige) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
-    list.push(...Delivery.targets());
+    list.push(...Delivery.targets(), ...Home.targets());
     for (let i = 0; i < plotCount(); i++) {
       const p = S.plots[i], pos = plotPos(i);
       list.push({ x: pos.x, y: pos.y, w: 1, h: 1, stand: true, use: () => Farm.usePlot(i),
@@ -41,6 +42,7 @@ const Game = (() => {
   function nearest() {
     let best = null, bd = 1.35;
     for (const t of targets()) {
+      if (t.now) continue;
       const dx = Math.max(t.x - chef.x, 0, chef.x - (t.x + t.w)), dy = Math.max(t.y - chef.y, 0, chef.y - (t.y + t.h));
       // standing on a plot beats being next to one
       const d = Math.hypot(dx, dy) + Math.hypot(t.x + t.w / 2 - chef.x, t.y + t.h / 2 - chef.y) * 0.05;
@@ -49,6 +51,7 @@ const Game = (() => {
     return best;
   }
   function goUse(t) {
+    if (t.now) { t.use(); return; }
     const goals = t.stand ? [[t.x, t.y]] : around(t);
     // prefer the side you are already on
     goals.sort((a, b) => Math.hypot(a[0] + 0.5 - chef.x, a[1] + 0.5 - chef.y) - Math.hypot(b[0] + 0.5 - chef.x, b[1] + 0.5 - chef.y));
@@ -71,8 +74,8 @@ const Game = (() => {
   });
   canvas.addEventListener('pointermove', e => { const [x, y] = world(e); hover = targetAt(x, y) || null; });
   canvas.addEventListener('pointerleave', () => { hover = null; });
-  const PANELS = { wardrobe: () => Wardrobe.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
-  const SHORT = { KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe' };
+  const PANELS = { wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
+  const SHORT = { KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
@@ -140,7 +143,10 @@ const Game = (() => {
       const part = (t, x) => [el('h3', { class: 'sec' }, t), el('p', {}, x)];
       body.append(...[
         part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it.'),
-        part('Gather', 'Harvest and water plots, collect eggs and milk from your animals, chop trees and break rocks.'),
+        part('Gather', 'Harvest and water plots, collect eggs and milk from your animals, chop trees (for wood and apples) and break rocks.'),
+        part('New land', 'South of the restaurant: the pig pen (piglets are sold at the market; pigs give bacon, sausages and chops), beehives for honey, and a second field once you have more than 24 plots.'),
+        part('Specials and mastery', 'One dish each day is the special and pays half as much again. Serve a dish often to earn up to five mastery stars, each adding 8% to its price.'),
+        part('Home and pet', 'Walk into your house or use the mailbox outside it (or press V) to buy furniture and arrange it. A comfy home raises tips, and resting on the bed makes you walk faster until tomorrow. Adopt a pet at the market, and click it once a day for a surprise.'),
         part('Fishing', 'There are three places to fish, each with its own catch. Pond: sardine, trout and carp. River (north-east): trout, perch and salmon. Sea pier (far east): mackerel, crab, sea bass and tuna. Better rods find the rarer ones.'),
         part('Prepare', 'Chop produce on the board, scale and fillet fish or crack crabs at the fish table, and break down whole chickens and sides of beef at the butcher block.'),
         part('Cook and serve', 'Cold dishes are plated at the prep counter, hot ones on the stove: flip in the yellow band, take off in the green. Pick plates up at the pass and click the guest’s table.'),
@@ -148,7 +154,7 @@ const Game = (() => {
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
-        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu'),
+        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
@@ -172,6 +178,7 @@ const Game = (() => {
         chef.step += (chef.step - before) * (chef.speed / 4.6 - 1);
       }
       Farm.tick(dt);
+      Home.follow(dt);
       Kitchen.tickBurners(dt);
       Restaurant.tick(dt, ui?.slow ? dt * 0.35 : dt);
       Workers.tick(dt);
@@ -188,7 +195,8 @@ const Game = (() => {
     const day = S.today.day, { paid, missed, fromBank } = Workers.payWages();
     UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}${fromBank ? ` (${fromBank}🪙 from the bank)` : ''}.`, 'good');
     if (missed) UI.toast(`⚠️ Not enough coins to pay ${missed} worker${missed > 1 ? 's' : ''}. Open Staff to pay them.`, 'bad');
-    S.today = { day: day + 1, dishes: 0, earned: 0 };
+    S.today = { day: day + 1, dishes: 0, earned: 0, special: S.today.special };
+    Extras.newDay();
     const bank = Bank.newDay();
     if (bank.paid) UI.toast(`🏦 Your savings earned ${bank.paid}🪙 interest.`, 'good');
     if (bank.news) UI.toast('📰 ' + bank.news, 'vip');
@@ -239,6 +247,11 @@ const Game = (() => {
       const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 3.6 + Math.floor(i / 2) * 2.6 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
       things.push([y + 24, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1, clock + i * 2.3); if (a.ready) bubble(x, y - 56, 'milk'); else if (a.fed <= 0) bubble(x, y - 56, 'feed'); }]);
     });
+    Farm.herd('pig').forEach((a, i) => {
+      const x = (STY.x + 1.9 + (i % 3) * 2 + Math.sin(clock * 0.19 + i * 2.6) * 0.6) * TILE, y = (STY.y + 2.6 + Math.floor(i / 3) * 1.9 + Math.cos(clock * 0.14 + i) * 0.3) * TILE;
+      things.push([y + 20, () => { Art.pig(c, x, y, a.age >= 1, Math.cos(clock * 0.19 + i * 2.6) >= 0 ? 1 : -1, clock + i * 1.9); if (a.fed <= 0) bubble(x, y - 44, 'feed'); }]);
+    });
+    things.push(...Home.scenery(c, clock));
     for (const g of Restaurant.guests) things.push([g.y * TILE, () => {
       const v = VIPS[g.vip];
       Art.person(c, g, g.shirt, { ...guestLook(g), eat: g.state === 'eating' });
@@ -272,6 +285,7 @@ const Game = (() => {
     for (const f of floats) { c.globalAlpha = clamp(f.t, 0, 1); Art.label(c, f.text, f.x * TILE, f.y * TILE, 14); c.globalAlpha = 1; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     Art.light(c, innerWidth, innerHeight, tod, { camX, camY, zoom });
+    Extras.weather(c, clock, innerWidth, innerHeight);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     Delivery.drawWorld(c, clock);
     Guide.drawWorld(c, clock, step, { camX, camY, zoom });
@@ -283,6 +297,8 @@ const Game = (() => {
 
   let lastOrders = '', lastGoal = '', lastIndex = -1;
   function hud() {
+    Extras.hud(chef);
+    if (!S.seen.homeNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.homeNews = true; UI.toast('🏡 New south of the restaurant: your house (walk in and decorate), a pig pen, beehives and more fields.', 'vip'); UI.toast('🍎 Chopping trees now shakes apples loose, and there are new seeds and dishes to try (add them to your menu from Menu).', 'vip'); }
     if (!S.seen.bankNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.bankNews = true; UI.toast('🏦 The bank is open, by the road between the chickens and the cows. Save for interest or buy shares.', 'vip'); }
     else if (!S.seen.shoreNews && S.stats.cleaned > 0 && !Title.open && !UI.current) { S.seen.shoreNews = true; UI.toast('🎣 There is more to catch: walk east past the pond for the river jetty and the sea pier.', 'vip'); if (S.stats.dishes >= 20) UI.toast('📖 There are new dishes to cook. Add them on your Menu page, and find strawberry seeds when you plant.', 'vip'); }
     $('h-rating').textContent = S.rating.toFixed(1);

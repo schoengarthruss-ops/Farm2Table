@@ -6,19 +6,24 @@ const ITEMS = {
   tomato: { n: 'Tomato', i: '🍅', sell: 3 }, lettuce: { n: 'Lettuce', i: '🥬', sell: 3 }, onion: { n: 'Onion', i: '🧅', sell: 4 },
   carrot: { n: 'Carrot', i: '🥕', sell: 4 }, potato: { n: 'Potato', i: '🥔', sell: 4 }, wheat: { n: 'Wheat', i: '🌾', sell: 2 },
   strawberry: { n: 'Strawberry', i: '🍓', sell: 5 },
-  egg: { n: 'Egg', i: '🥚', sell: 4 }, milk: { n: 'Milk', i: '🥛', sell: 6 }, feed: { n: 'Animal feed', i: '🌽', sell: 1 },
+  egg: { n: 'Egg', i: '🥚', sell: 4 }, milk: { n: 'Milk', i: '🥛', sell: 6 }, feed: { n: 'Animal feed', i: '🥣', sell: 1 },
+  corn: { n: 'Corn', i: '🌽', sell: 4 }, pumpkin: { n: 'Pumpkin', i: '🎃', sell: 7 }, pepper: { n: 'Bell pepper', i: '🫑', sell: 5 }, garlic: { n: 'Garlic', i: '🧄', sell: 4 }, cucumber: { n: 'Cucumber', i: '🥒', sell: 4 },
+  apple: { n: 'Apple', i: '🍎', sell: 5 }, honey: { n: 'Honey', i: '🍯', sell: 11 },
   sardine: { n: 'Sardine', i: '🐟', sell: 6 }, trout: { n: 'Trout', i: '🐟', sell: 9 }, salmon: { n: 'Salmon', i: '🐠', sell: 18 }, tuna: { n: 'Tuna', i: '🐡', sell: 32 },
   carp: { n: 'Carp', i: '🐟', sell: 14 }, perch: { n: 'Perch', i: '🐟', sell: 8 }, mackerel: { n: 'Mackerel', i: '🐟', sell: 10 }, bass: { n: 'Sea bass', i: '🐟', sell: 24 }, crab: { n: 'Crab', i: '🦀', sell: 20 },
-  chicken_whole: { n: 'Whole chicken', i: '🐔', sell: 30 }, beef_side: { n: 'Side of beef', i: '🐄', sell: 130 },
+  chicken_whole: { n: 'Whole chicken', i: '🐔', sell: 30 }, beef_side: { n: 'Side of beef', i: '🐄', sell: 130 }, pork_side: { n: 'Side of pork', i: '🐖', sell: 85 },
   chopped_tomato: { n: 'Sliced tomato', i: '🍅', sell: 4, cut: true }, chopped_lettuce: { n: 'Chopped lettuce', i: '🥬', sell: 4, cut: true },
   chopped_onion: { n: 'Diced onion', i: '🧅', sell: 5, cut: true }, chopped_carrot: { n: 'Carrot coins', i: '🥕', sell: 5, cut: true },
   chopped_potato: { n: 'Potato fries', i: '🥔', sell: 5, cut: true }, flour: { n: 'Flour', i: '🌾', sell: 3, cut: true },
   chopped_strawberry: { n: 'Sliced strawberries', i: '🍓', sell: 6, cut: true },
+  chopped_corn: { n: 'Corn kernels', i: '🌽', sell: 5, cut: true }, chopped_pumpkin: { n: 'Pumpkin chunks', i: '🎃', sell: 8, cut: true }, chopped_pepper: { n: 'Sliced pepper', i: '🫑', sell: 6, cut: true },
+  chopped_garlic: { n: 'Minced garlic', i: '🧄', sell: 5, cut: true }, chopped_cucumber: { n: 'Cucumber slices', i: '🥒', sell: 5, cut: true }, chopped_apple: { n: 'Apple slices', i: '🍎', sell: 6, cut: true },
   fish_fillet: { n: 'Fish fillet', i: '🍥', sell: 9 }, salmon_fillet: { n: 'Salmon fillet', i: '🍣', sell: 16 }, tuna_steak: { n: 'Tuna steak', i: '🍱', sell: 28 },
   bass_fillet: { n: 'Sea bass fillet', i: '🍥', sell: 20 }, crab_meat: { n: 'Crab meat', i: '🦀', sell: 18 },
   chicken_breast: { n: 'Chicken breast', i: '🍗', sell: 12 }, chicken_wings: { n: 'Chicken wings', i: '🍗', sell: 10 }, drumsticks: { n: 'Drumsticks', i: '🍗', sell: 10 },
+  bacon: { n: 'Bacon', i: '🥓', sell: 15 }, sausage: { n: 'Sausages', i: '🌭', sell: 14 }, pork_chop: { n: 'Pork chop', i: '🥩', sell: 19 },
   steak: { n: 'Steak', i: '🥩', sell: 24 }, ribs: { n: 'Ribs', i: '🍖', sell: 26 }, ground_beef: { n: 'Ground beef', i: '🧆', sell: 16 },
-  rice: { n: 'Sushi rice', i: '🍚', sell: 2 },   // sold at the city market
+  rice: { n: 'Rice', i: '🍚', sell: 2 },   // grown on the farm, and sold at the city market
   bun: { n: 'Bread bun', i: '🍞', sell: 8 }, cheese: { n: 'Cheese', i: '🧀', sell: 16 }, sponge: { n: 'Sponge cake', i: '🍰', sell: 14 },
   wood: { n: 'Wood', i: '🪵', sell: 3, mat: true }, stone: { n: 'Stone', i: '🪨', sell: 4, mat: true }
 };
@@ -28,7 +33,9 @@ const CHOPS = {
   tomato: { out: 'chopped_tomato', cuts: 5, shape: 'tomato' }, lettuce: { out: 'chopped_lettuce', cuts: 6, shape: 'lettuce' },
   onion: { out: 'chopped_onion', cuts: 7, shape: 'onion' }, carrot: { out: 'chopped_carrot', cuts: 8, shape: 'carrot' },
   potato: { out: 'chopped_potato', cuts: 6, shape: 'potato' }, wheat: { out: 'flour', cuts: 6, shape: 'wheat' },
-  strawberry: { out: 'chopped_strawberry', cuts: 5, shape: 'strawberry' }
+  strawberry: { out: 'chopped_strawberry', cuts: 5, shape: 'strawberry' },
+  corn: { out: 'chopped_corn', cuts: 6, shape: 'corn' }, pumpkin: { out: 'chopped_pumpkin', cuts: 6, shape: 'pumpkin' }, pepper: { out: 'chopped_pepper', cuts: 6, shape: 'pepper' },
+  garlic: { out: 'chopped_garlic', cuts: 8, shape: 'garlic' }, cucumber: { out: 'chopped_cucumber', cuts: 8, shape: 'cucumber' }, apple: { out: 'chopped_apple', cuts: 5, shape: 'apple' }
 };
 // Where to fish. Each water has its own catch.
 const WATERS = {
@@ -83,6 +90,22 @@ const RECIPES = {
   cake:         { n: 'Strawberry Cake',  i: '🍰', price: 92, cook: 0,  unlock: 42, need: { sponge: 1, milk: 1, chopped_strawberry: 2 } },
   cheeseburger: { n: 'Cheeseburger',     i: '🍔', price: 96, cook: 22, unlock: 45, need: { ground_beef: 1, bun: 1, cheese: 1, chopped_tomato: 1 } },
   surf:         { n: 'Surf & Turf',      i: '🦞', price: 165, cook: 26, unlock: 60, need: { steak: 1, tuna_steak: 1, chopped_carrot: 1 } },
+  cider:        { n: 'Apple Cider',      i: '🍎', price: 32, cook: 0,  unlock: 4,  need: { chopped_apple: 2 } },
+  corn_cob:     { n: 'Buttered Corn',    i: '🌽', price: 34, cook: 16, unlock: 6,  need: { corn: 2, milk: 1 } },
+  popcorn:      { n: 'Popcorn',          i: '🍿', price: 24, cook: 12, unlock: 7,  need: { chopped_corn: 2 } },
+  kappa:        { n: 'Cucumber Rolls',   i: '🍣', price: 42, cook: 0,  unlock: 11, need: { rice: 2, chopped_cucumber: 1 } },
+  garlic_bread: { n: 'Garlic Bread',     i: '🥖', price: 46, cook: 14, unlock: 13, need: { bun: 1, chopped_garlic: 1, cheese: 1 } },
+  apple_pie:    { n: 'Apple Pie',        i: '🥧', price: 70, cook: 26, unlock: 15, need: { flour: 2, chopped_apple: 2, egg: 1 } },
+  bacon_eggs:   { n: 'Bacon & Eggs',     i: '🥓', price: 58, cook: 16, unlock: 17, need: { bacon: 2, egg: 2 } },
+  chowder:      { n: 'Corn Chowder',     i: '🥣', price: 62, cook: 20, unlock: 19, need: { chopped_corn: 1, chopped_potato: 1, chopped_onion: 1, milk: 1 } },
+  pumpkin_soup: { n: 'Pumpkin Soup',     i: '🎃', price: 60, cook: 20, unlock: 21, need: { chopped_pumpkin: 2, chopped_onion: 1, milk: 1 } },
+  stir_fry:     { n: 'Veggie Stir Fry',  i: '🥘', price: 66, cook: 18, unlock: 25, need: { chopped_pepper: 1, chopped_carrot: 1, chopped_garlic: 1, rice: 1 } },
+  hotdog:       { n: 'Farm Hot Dog',     i: '🌭', price: 68, cook: 18, unlock: 27, need: { sausage: 2, bun: 1, chopped_onion: 1 } },
+  pork_dinner:  { n: 'Pork Chop Dinner', i: '🍖', price: 82, cook: 24, unlock: 33, need: { pork_chop: 1, chopped_apple: 1, chopped_potato: 1 } },
+  pumpkin_pie:  { n: 'Pumpkin Pie',      i: '🥧', price: 82, cook: 26, unlock: 36, need: { flour: 2, chopped_pumpkin: 2, egg: 1 } },
+  honey_wings:  { n: 'Honey Garlic Wings', i: '🍗', price: 86, cook: 20, unlock: 40, need: { chicken_wings: 1, honey: 1, chopped_garlic: 1 } },
+  honey_cake:   { n: 'Honey Cake',       i: '🍯', price: 96, cook: 24, unlock: 48, need: { flour: 2, honey: 2, egg: 2 } },
+  bacon_burger: { n: 'Bacon Cheeseburger', i: '🍔', price: 122, cook: 22, unlock: 55, need: { ground_beef: 1, bacon: 2, cheese: 1, bun: 1 } },
   // only city restaurants serve these
   sushi:        { n: 'Sushi Rolls',      i: '🍙', price: 88,  cook: 0,  unlock: 0, city: true, need: { rice: 2, fish_fillet: 1, chopped_carrot: 1 } },
   pizza:        { n: 'City Pizza',       i: '🍕', price: 108, cook: 24, unlock: 0, city: true, need: { flour: 2, chopped_tomato: 2, cheese: 1 } },
@@ -99,12 +122,22 @@ const PREPS = {
 const CROPS = {
   tomato: { seed: 2, grow: 55, yield: 3 }, lettuce: { seed: 2, grow: 45, yield: 2 }, onion: { seed: 3, grow: 70, yield: 3 },
   carrot: { seed: 3, grow: 65, yield: 3 }, potato: { seed: 3, grow: 80, yield: 4 }, wheat: { seed: 2, grow: 50, yield: 4 },
-  strawberry: { seed: 4, grow: 75, yield: 4 }
+  strawberry: { seed: 4, grow: 75, yield: 4 }, corn: { seed: 3, grow: 85, yield: 3 }, pumpkin: { seed: 5, grow: 120, yield: 2 }, pepper: { seed: 3, grow: 70, yield: 3 },
+  garlic: { seed: 3, grow: 75, yield: 3 }, cucumber: { seed: 3, grow: 60, yield: 3 }, rice: { seed: 2, grow: 65, yield: 4 }
 };
 const ANIMALS = {
   chicken: { n: 'Chick', cost: 18, grow: 150, every: 55, product: 'egg', meat: 'chicken_whole' },
-  cow:     { n: 'Calf',  cost: 95, grow: 300, every: 100, product: 'milk', meat: 'beef_side' }
+  cow:     { n: 'Calf',  cost: 95, grow: 300, every: 100, product: 'milk', meat: 'beef_side' },
+  pig:     { n: 'Piglet', cost: 60, grow: 240, every: 0, product: null, meat: 'pork_side' }   // pigs are raised for meat only
 };
+// What a carcass breaks down into, and the extra for a clean job by hand.
+const MEAT = {
+  chicken_whole: { parts: { chicken_breast: 2, chicken_wings: 2, drumsticks: 2 }, bonus: { chicken_wings: 1, drumsticks: 1 }, time: 10 },
+  beef_side: { parts: { steak: 4, ribs: 3, ground_beef: 4 }, bonus: { steak: 2, ribs: 1, ground_beef: 2 }, time: 16 },
+  pork_side: { parts: { bacon: 4, sausage: 4, pork_chop: 3 }, bonus: { bacon: 2, sausage: 1, pork_chop: 1 }, time: 13 }
+};
+
+const MAX_PLOTS = 42;
 
 // Upgrades: costs[level] = [coins, wood, stone] to go from that level to the next.
 const UPGRADES = {
@@ -119,7 +152,9 @@ const UPGRADES = {
   decor:      { group: 'Dining room', n: 'Décor', i: '🌻', d: 'Each level adds to every review.', costs: [[120, 10, 6], [300, 20, 14], [700, 35, 28], [1500, 60, 50]] },
   fame:       { group: 'Dining room', n: 'Popularity', i: '📣', d: 'Flyers and word of mouth: guests show up 20% more often per level.', costs: [[140, 8, 4], [350, 18, 10], [800, 36, 22], [1600, 60, 45]] },
   tray:       { group: 'Dining room', n: 'Serving tray', i: '🫓', d: 'Carry more plates at once (1 / 2 / 3).', costs: [[80, 8, 0], [280, 18, 4]] },
-  plots:      { group: 'Farm', n: 'More farm plots', i: '🌱', d: '+3 plots (up to 24).', costs: [[60, 6, 0], [120, 10, 4], [220, 16, 8], [380, 22, 12], [600, 30, 18], [900, 40, 26]] },
+  plots:      { group: 'Farm', n: 'More farm plots', i: '🌱', d: '+3 plots (up to 42). Past 24 they are in the new field to the south-east.', need: 6, costs: [[60, 6, 0], [120, 10, 4], [220, 16, 8], [380, 22, 12], [600, 30, 18], [900, 40, 26], [1200, 45, 30], [1500, 50, 34], [1800, 55, 38], [2200, 60, 42], [2600, 65, 46], [3000, 70, 50]] },
+  sty:        { group: 'Farm', n: 'Bigger pig pen', i: '🐖', d: 'Room for 2 / 4 / 6 pigs.', need: 0, costs: [[200, 20, 8], [520, 40, 20]] },
+  hives:      { group: 'Farm', n: 'Beehives', i: '🐝', d: 'Each level puts up a hive in the meadow that fills with honey.', need: 0, costs: [[160, 16, 4], [300, 24, 8], [500, 34, 14], [780, 44, 22]] },
   sprinkler:  { group: 'Farm', n: 'Sprinklers', i: '💦', d: 'Crops water themselves.', costs: [[350, 20, 30]] },
   fertilizer: { group: 'Farm', n: 'Rich soil', i: '🪱', d: 'Crops grow 20% faster per level.', costs: [[130, 6, 6], [350, 14, 14], [800, 28, 28]] },
   coop:       { group: 'Farm', n: 'Bigger coop', i: '🐔', d: 'Room for 3 / 5 / 8 chickens.', costs: [[140, 18, 4], [400, 36, 12]] },

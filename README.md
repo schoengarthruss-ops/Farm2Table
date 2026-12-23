@@ -8,12 +8,12 @@ It runs in its own window (no browser needed) and installs for the current user,
 
 ## What you do
 
-- **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes, wheat and strawberries.
-- **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
+- **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes, wheat, strawberries, corn, pumpkins, peppers, garlic, cucumbers and rice, on up to 42 plots across two fields. Rainy days water them for you.
+- **Animals**: raise chickens, cows and pigs, gather eggs, milk the cows, then butcher them at the block, cut by cut. Beehives give honey.
 - **Fish**: three waters, each with its own catch: the pond (sardine, trout, carp), the river (trout, perch, salmon) and the sea pier (mackerel, crab, sea bass, tuna). Better rods find the rarer ones. Scale and fillet fish by hand, or crack crabs open for the meat.
-- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades need fewer swings; the finest ones take a single swing and always strike gold.
-- **Cook**: 30 dishes. Chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze, toss, grate cheese, squeeze juice, roll out and crimp pastry, scoop ice cream and pipe cream. On the stove, swipe up to flip a pan and down to serve it.
-- **Serve**: keep guests happy to raise your star rating.
+- **Gather**: chop wood (trees drop apples too) and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades need fewer swings; the finest ones take a single swing and always strike gold.
+- **Cook**: 46 dishes. Chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze, toss, grate cheese, squeeze juice, roll out and crimp pastry, scoop ice cream and pipe cream. On the stove, swipe up to flip a pan and down to serve it.
+- **Serve**: keep guests happy to raise your star rating. One dish each day is the special and pays half as much again, and serving a dish often earns it up to five mastery stars, each adding 8% to its price.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
 - **Compete**: global boards for dishes served, coins earned and restaurant rating.
 
@@ -29,6 +29,10 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 - Running shoes, in Upgrades, make you walk faster.
 - Popularity, in Upgrades, brings guests in more often: 20% more per level.
 
+## Your house and pet
+
+South of the restaurant is your own cottage. Buy furniture for coins, wood and stone and put it where you like (V, the mailbox, or the button that shows indoors). Comfort raises tips by up to 15%, and resting on the bed makes you walk faster until tomorrow. Adopt a puppy, kitten or bunny at the market: it follows you about, and a daily fuss gets you a small present.
+
 ## The bank
 
 The bank stands by the road between the coop and the cow pasture.
@@ -38,13 +42,17 @@ The bank stands by the road between the coop and the cow pasture.
 
 Interest and share profits do not count towards the coins on the leaderboard. Moving to the city starts your savings and shares over.
 
+## Community
+
+Join the Discord server at [discord.gg/DMceEVCW59](https://discord.gg/DMceEVCW59), also linked in Settings.
+
 ## Premium
 
-A thank-you for supporters, unlocked with a code under Settings: +25% coins from dishes and deliveries, +1 from every crop, tree and rock harvest, double output from the sawmill and stone crusher, guests who wait 25% longer, 25% quicker walking, exclusive style items, and a 💎 beside your name on the leaderboard. Each code works on up to three PCs.
+A thank-you for supporters, unlocked with a code from the Discord server, entered under Settings: +25% coins from dishes and deliveries, +1 from every crop, tree and rock harvest, double output from the sawmill and stone crusher, guests who wait 25% longer, 25% quicker walking, exclusive style items, and a 💎 beside your name on the leaderboard. Each code works on up to three PCs.
 
 ## Prestige: the city
 
-Max every upgrade and hire every worker, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all. The leaderboard shows a star with your number of moves.
+Max every upgrade and hire every worker, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all. Your house, furniture, pet and dish mastery move with you. The pig pen, beehives and plots past 24 are not needed to move. The leaderboard shows a star with your number of moves.
 
 City restaurants also get:
 
@@ -64,7 +72,7 @@ Only the newest version can be played. When the game starts (and every 30 minute
 
 ## Controls
 
-Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, F11 full screen, Esc close or main menu.
+Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, V decorate house, F11 full screen, Esc close or main menu.
 
 ## Leaderboard and saves
 

@@ -205,6 +205,50 @@ const Art = (() => {
         for (let i = 0; i < 4; i++) { k.p(x - 1, top + i * 2, 1, 2, ramp(col)[3]); k.p(x + 1, top + i * 2 + 1, 1, 2, ramp(col)[1]); k.dot(x, top + i * 2, col); }
         k.p(x, top - 2, 1, 2, ramp(col)[4]);
       }
+    },
+    corn(k, s) {
+      const h = s === 1 ? 10 : s === 2 ? 18 : 22;
+      for (const x of s === 1 ? [12] : [8, 16]) {
+        k.p(x - 1, 28 - h, 2, h, '#5a9a30'); k.p(x - 1, 28 - h, 1, h, '#8cc850');
+        for (const [dy, d] of [[0.75, -1], [0.55, 1], [0.32, -1]]) { const y = 28 - h * dy; blade(k, x, y + 3, x + d * 6, y - 1, '#4f9e36'); k.line(x + d * 6, y - 1, x + d * 7, y + 2, '#6fb83f'); }
+        if (s > 1) for (const [dx, dy] of [[0, 0], [-2, -3], [2, -2]]) k.line(x, 28 - h, x + dx, 27 - h + dy, '#d8c060');
+        if (s === 3) { const y = 28 - h * 0.45, cx = x + (x < 12 ? -3 : 3); k.ball(cx, y, 2.6, 5, '#ffd23f', 0.1); for (let j = -3; j <= 3; j += 2) k.dot(cx, y + j, '#c98a10'); k.line(cx - 2, y + 4, cx - 1, y - 1, '#7cc444'); k.line(cx + 2, y + 4, cx + 2, y, '#5a9a30'); k.p(cx, y - 7, 1, 2, '#a8602a'); }
+      }
+    },
+    pumpkin(k, s) {
+      foliage(k, s === 1 ? [[9, 23, 3.4], [15, 23, 3.4]] : [[5, 21, 4.6], [19, 20, 4.6], [12, 16, 4.8]], '#3f8a30', 23);
+      for (const [x, y] of [[4, 27], [7, 28], [19, 27]]) k.p(x, y, 2, 1, '#5a9a30');
+      if (s === 2) { k.ball(12, 23, 4, 3.4, '#9ac44a', 0.1); for (const [x, y] of [[7, 17], [17, 15]]) { k.p(x - 1, y, 3, 1, '#ffd23f'); k.p(x, y - 1, 1, 3, '#ffd23f'); } }
+      if (s === 3) { for (const [x, rx] of [[7, 4.4], [17, 4.4], [12, 6]]) k.ball(x, 23, rx, 6, '#f08418', 0.05, x); for (const x of [8, 12, 16]) k.p(x, 19, 1, 9, '#c4600c'); k.p(11, 15, 2, 3, '#5a7a24'); k.p(12, 14, 2, 2, '#7a9a34'); k.p(8, 20, 2, 3, '#ffb050'); }
+    },
+    pepper(k, s) {
+      foliage(k, s === 1 ? [[9, 22, 3.4], [15, 22, 3.4], [12, 19, 3.4]] : [[7, 17, 5], [17, 17, 5], [12, 12, 5.5], [12, 20, 5]], '#3f8f34', 29);
+      k.p(11, 22, 2, 6, '#3f7a24');
+      if (s === 2) for (const [x, y] of [[7, 19], [16, 17]]) k.ball(x, y, 2, 2.6, '#7cc444', 0);
+      if (s === 3) for (const [x, y, col] of [[6, 20, '#e8382c'], [17, 17, '#f0b020'], [11, 24, '#e8382c'], [18, 25, '#4f9e36']]) { k.ball(x - 1, y, 2.4, 3.2, col, 0); k.ball(x + 1.6, y, 2.4, 3.2, col, 0); k.p(x, y - 4, 1, 2, '#2f6a22'); k.p(x - 2, y - 2, 1, 2, '#ffd8c0'); }
+    },
+    garlic(k, s) {
+      const h = s === 1 ? 8 : 15;
+      for (const [dx, tx] of [[-2, -6], [-1, -2], [1, 3], [2, 7]]) blade(k, 12 + dx, 23, 12 + tx, 23 - h + Math.abs(tx) * 0.7, '#7cb070');
+      if (s === 2) k.ball(12, 24, 3.4, 2.8, '#e8e0d0', 0.1);
+      if (s === 3) { k.ball(12, 23, 6, 5, '#f4ecdc', 0.1); for (const x of [9, 12, 15]) k.line(12, 17, x, 27, '#c4a8c0'); k.p(8, 21, 2, 3, '#ffffff'); for (const x of [10, 12, 14]) k.p(x, 28, 1, 2, '#c8a878'); }
+    },
+    cucumber(k, s) {
+      if (s > 1) for (const x of [6, 18]) { k.p(x, 6, 1, 22, '#8a5a2a'); } if (s > 1) for (const y of [9, 17]) k.p(5, y, 15, 1, '#a87840');
+      foliage(k, s === 1 ? [[9, 23, 3.4], [15, 23, 3.4], [12, 20, 3]] : [[8, 14, 4.6], [16, 12, 4.6], [12, 20, 5], [7, 23, 4], [17, 23, 4]], '#4a9a34', 31);
+      if (s === 2) for (const [x, y] of [[8, 11], [16, 18], [11, 23]]) { k.p(x - 1, y, 3, 1, '#ffd23f'); k.p(x, y - 1, 1, 3, '#ffd23f'); k.dot(x, y, '#c98a10'); }
+      if (s === 3) for (const [x, y] of [[8, 17], [16, 14], [12, 23]]) { k.ball(x, y + 2, 2.2, 5, '#2f8a34', 0.15); k.p(x - 1, y, 1, 5, '#9ad870'); k.dot(x + 1, y + 1, '#c8f0a0'); k.dot(x, y + 4, '#c8f0a0'); }
+    },
+    rice(k, s) {
+      const gold = s === 3, h = s === 1 ? 8 : s === 2 ? 15 : 18;
+      k.oval(12, 27, 10, 3, '#4a7a9a'); k.p(5, 26, 5, 1, '#9fd0e8'); k.p(15, 28, 4, 1, '#9fd0e8');
+      for (const [x, lean] of [[5, -3], [8, -1], [11, 1], [14, -2], [17, 2], [19, 4]]) {
+        const top = 27 - h;
+        blade(k, x, 27, x + lean * 0.5, top, gold ? '#b8a840' : '#5aa83a');
+        if (s < 2) continue;
+        const col = gold ? '#f4e2a0' : '#a8d060';
+        for (let i = 0; i < 5; i++) { const gx = x + lean * 0.5 + (gold ? i * (lean > 0 ? 1 : -1) * 0.7 : 0), gy = top + (gold ? i * 1.6 : i * 1.2) - 1; k.p(gx, gy, 2, 2, col); k.dot(gx, gy, ramp(col)[4]); }
+      }
     }
   };
   const seedling = make(24, 30, k => { k.p(11, 22, 2, 4, '#3f8a2c'); leafAt(k, 8.5, 21, 3, 1.8, '#7cc444'); leafAt(k, 15.5, 20, 3, 1.8, '#8fd24e'); });
@@ -487,7 +531,7 @@ const Art = (() => {
   }
 
   // ---- the city (after prestige): paving, streets and buildings instead of grass and woods ----
-  const BUSHES = [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10]];
+  const BUSHES = [[10, 2], [19, 1], [30, 2], [31, 3], [1, 13], [9, 26], [29, 11], [38, 20], [32, 2], [2, 10], [11, 33], [40, 30], [39, 35], [23, 35], [1, 28]];
   const tree = (x, n) => n % 3 === 1 ? PINE : n % 3 === 2 ? x : oak;
   const alt = make(56, 72, k => { k.g.drawImage(OAK_TRUNK, 0, 0); k.g.drawImage(OAKS[2], 0, 0); }, false);
   // a wooden deck on posts, running east over the water
@@ -538,7 +582,7 @@ const Art = (() => {
     } else City.ground(set);
 
     // dirt paths (or tarmac) with soft ragged edges
-    const rects = (city ? City.ROADS : [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 15], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1], [31, 19.4, 11.6, 1.2], [39.2, 4.2, 1.2, 15.6], [41.4, 15.2, 1.2, 5.4], [41.4, 15.2, 4, 1.6]]).map(q => q.map(v => v * N));
+    const rects = (city ? City.ROADS : [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 17], [2, 28, 38, 1.15], [17, 28.6, 2, 0.6], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1], [31, 19.4, 11.6, 1.2], [39.2, 4.2, 1.2, 15.6], [41.4, 15.2, 1.2, 5.4], [41.4, 15.2, 4, 1.6]]).map(q => q.map(v => v * N));
     const mask = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const wx = x + (city ? 0 : (cloud(x, y, 10) - 0.5) * 8), wy = y + (city ? 0 : (cloud(x + 500, y + 300, 10) - 0.5) * 8);
@@ -618,9 +662,19 @@ const Art = (() => {
     if (!city) quarry(k);
     for (const q of [DOCK, JETTY, PIER]) planks(k, q);
 
-    // yards: straw for the coop, meadow for the cows, post-and-rail fences
-    for (const yard of [COOP, PASTURE]) {
+    // flowers in the bee meadow
+    for (let i = 0; i < 260; i++) {
+      const x = (23.4 + r(i, 81) * 7.4) * N | 0, y = (29.8 + r(i, 82) * 5.6) * N | 0, col = ['#fff3a3', '#f7b6da', '#ffffff', '#b9a4ff', '#ffc23f'][i % 5];
+      p(x + 2, y + 3, 1, 3, '#3f7e28'); p(x + 1, y, 3, 5, col); p(x, y + 1, 5, 3, col); p(x + 2, y + 2, 1, 1, '#d9741a');
+    }
+
+    // yards: straw for the coop, meadow for the cows, mud for the pigs, post-and-rail fences
+    for (const yard of [COOP, PASTURE, STY]) {
       const x = yard.x * N, y = yard.y * N, w = yard.w * N, h = yard.h * N;
+      if (yard === STY) {
+        for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const e = Math.min(i - 8, j - 8, w - 9 - i, h - 9 - j) + (cloud(x + i, y + j, 9) - 0.5) * 16, wet = cloud(x + i + 300, y + j, 17); if (e > 0) p(x + i, y + j, 1, 1, e < 2 ? '#8a5c38' : wet > 0.66 ? '#6e4830' : seeded(x + i, y + j) < 0.05 ? '#7c5234' : wet < 0.36 ? '#b07c50' : '#976642'); }
+        for (let i = 0; i < 9; i++) { const sx = x + 24 + r(i, 83) * (w - 60), sy = y + 30 + r(i, 84) * (h - 56); k.oval(sx, sy, 8 + r(i, 85) * 7, 4 + r(i, 86) * 3, '#5c3b28'); p(sx - 4, sy - 1, 5, 1, '#8fb0c0'); }
+      }
       if (yard === COOP) {
         for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const e = Math.min(i - 8, j - 8, w - 9 - i, h - 9 - j) + (cloud(x + i, y + j, 7) - 0.5) * 12; if (e > 0) p(x + i, y + j, 1, 1, e < 2 ? '#c4914f' : seeded(x + i, y + j) < 0.04 ? '#c08c50' : '#dcae6c'); }
         for (let i = 0; i < 240; i++) { const sx = x + 14 + r(i, 16) * (w - 34), sy = y + 14 + r(i, 17) * (h - 28); k.line(sx | 0, sy | 0, (sx + r(i, 18) * 6 - 3) | 0, (sy + 2) | 0, i % 2 ? '#f0d48a' : '#c99a4a'); }
@@ -640,7 +694,7 @@ const Art = (() => {
     const bale = (x, y) => { k.oval(x + 14, y + 17, 16, 4, 'rgba(30,20,0,.25)'); p(x, y, 28, 17, '#8a6420'); p(x + 1, y + 1, 26, 15, '#e3b84a'); p(x + 1, y + 1, 26, 4, '#f4d06a'); for (let i = 0; i < 30; i++) p(x + 2 + r(i, x) * 23, y + 2 + r(i, y) * 12, 3, 1, i % 2 ? '#c99a30' : '#ffe59a'); for (const bx of [7, 19]) p(x + bx, y + 1, 2, 15, '#a85a24'); };
     bale((COOP.x + 0.8) * N, (COOP.y + 3.9) * N);
     bale((PASTURE.x + 6.7) * N, (PASTURE.y + 1.2) * N);
-    for (const [tx, ty] of [[PASTURE.x + 0.8, PASTURE.y + 6.6], [COOP.x + 3, COOP.y + 1.4]]) {
+    for (const [tx, ty] of [[PASTURE.x + 0.8, PASTURE.y + 6.6], [COOP.x + 3, COOP.y + 1.4], [STY.x + 5.6, STY.y + 1.3]]) {
       const x = tx * N | 0, y = ty * N | 0;
       p(x, y, 40, 13, '#3b2010'); p(x + 1, y + 1, 38, 11, '#a86a34'); p(x + 1, y + 1, 38, 2, '#d08c4c'); p(x + 4, y + 3, 32, 6, ty > PASTURE.y + 3 ? '#54a2d6' : '#e3b84a');
       for (let i = 0; i < 10; i++) p(x + 6 + r(i, 51) * 27, y + 4 + r(i, 52) * 4, 2, 1, ty > PASTURE.y + 3 ? '#b8e4fa' : '#fff0b0');
@@ -661,6 +715,22 @@ const Art = (() => {
       if (x === HOUSE.x && y > HOUSE.y && y < HOUSE.y + HOUSE.h - 1) p(X + N, Y, 5, N, 'rgba(50,20,0,.16)');
     }
     for (const x of [15, 18.6]) window_(k, x * N | 0, HOUSE.y * N);
+    // your cottage, open-topped like the restaurant, in its own floor and walls
+    {
+      const floor = styleOf('floor', S.home.floor), side = styleOf('wall', S.home.wall), C = COTTAGE;
+      const edge = (x, y) => inRect(x, y, C) && (x === C.x || y === C.y || x === C.x + C.w - 1 || y === C.y + C.h - 1) && !DOORS.some(q => q[0] === x && q[1] === y);
+      for (let x = C.x; x < C.x + C.w; x++) for (let y = C.y; y < C.y + C.h; y++) floorTile(k, x * N, y * N, x, y, floor);
+      for (let x = C.x; x < C.x + C.w; x++) for (let y = C.y; y < C.y + C.h; y++) {
+        if (!edge(x, y)) continue;
+        const X = x * N, Y = y * N;
+        if (!edge(x, y + 1)) wallFace(k, X, Y, x, side); else wallSide(k, X, Y, edge(x - 1, y), edge(x + 1, y), side);
+        if (!edge(x, y + 1) && inRect(x, y + 1, C)) { p(X, Y + N, N, 3, 'rgba(50,20,0,.26)'); p(X, Y + N + 3, N, 3, 'rgba(50,20,0,.12)'); }
+        if (x === C.x && y > C.y && y < C.y + C.h - 1) p(X + N, Y, 5, N, 'rgba(50,20,0,.16)');
+      }
+      for (const x of [17, 18]) { const X = x * N, Y = C.y * N; p(X, Y + 3, N, 18, '#8a5428'); p(X, Y + 5, N, 14, '#c8844a'); p(X, Y + 5, N, 2, '#e0a564'); for (let i = 5; i < N; i += 7) p(X + i, Y + 7, 1, 12, '#a86a34'); }
+      // a woven mat on the step
+      const mx = 17 * N + 8, my = C.y * N - 11, mw = 2 * N - 16; p(mx + 1, my + 9, mw, 2, 'rgba(50,20,0,.22)'); p(mx, my, mw, 9, '#8a6a34'); p(mx + 1, my + 1, mw - 2, 7, '#c9a864'); for (let i = 3; i < mw - 3; i += 2) p(mx + i, my + 2 + (i % 4 ? 1 : 0), 1, 4, '#b08c4a'); for (let j = 1; j < 9; j += 2) { p(mx - 2, my + j, 2, 1, '#c9a864'); p(mx + mw, my + j, 2, 1, '#c9a864'); }
+    }
     for (const [x, y] of DOORS) {
       const X = x * N, Y = y * N;
       p(X, Y + 3, N, 18, '#8a5428'); p(X, Y + 5, N, 14, '#c8844a'); p(X, Y + 5, N, 2, '#e0a564'); for (let i = 5; i < N; i += 7) p(X + i, Y + 7, 1, 12, '#a86a34');
@@ -717,7 +787,7 @@ const Art = (() => {
   }
 
   function plots(c, t) {
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < MAX_PLOTS; i++) {
       const pos = plotPos(i), x = pos.x * T, y = pos.y * T, d = S.plots[i];
       if (i >= plotCount()) {   // ground not yet dug
         rect(c, x + 6, y + 6, T - 12, T - 12, 'rgba(90,60,20,.16)', 8, 'rgba(70,50,20,.32)', 2);
@@ -926,7 +996,7 @@ const Art = (() => {
     if (col[3] <= 0.005) return;
     const lamp = clamp((tod - 0.68) / 0.15, 0, 1);
     const street = [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(S.prestige ? City.lamps : [])];
-    const lamps = !lamp ? [] : [...street, [17, 17, 4.2], [17, 23, 4.2], [25.5, 17, 4.2], [25.5, 23, 4.2], [15.6, 13.6, 2], [19.2, 13.6, 2], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
+    const lamps = !lamp ? [] : [...street, [17, 17, 4.2], [17, 23, 4.2], [16, 32, 3.4], [20, 32, 3.4], [25.5, 17, 4.2], [25.5, 23, 4.2], [15.6, 13.6, 2], [19.2, 13.6, 2], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
     // darkness on a small sheet of its own, with holes cut for every lamp
     const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
     if (dim.width !== w || dim.height !== h) { dim.width = w; dim.height = h; }
@@ -953,7 +1023,7 @@ const Art = (() => {
 
   return {
     layered, rect, oval, emoji, label, bar, room, bubble, sparkle, twinkle, shadow, paintGround, stations, scenery, plots, light, item,
-    seeded, person: People.person, chef: People.chef, chicken: People.chicken, cow: People.cow,
+    seeded, person: People.person, chef: People.chef, chicken: People.chicken, cow: People.cow, pig: People.pig,
     get ground() { return ground; }
   };
 })();

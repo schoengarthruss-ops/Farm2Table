@@ -1,6 +1,6 @@
 'use strict';
 // Farm2Table as its own desktop app: a thin window around the game folder, with its own copy of the browser engine.
-const { app, BrowserWindow, protocol, session, shell, Menu, net, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, protocol, session, shell, Menu, net, dialog, ipcMain, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
 const RELEASES = 'https://github.com/schoengarthruss-ops/Farm2Table/releases';
+const DISCORD = 'https://discord.gg/DMceEVCW59';   // the community server's invite
 protocol.registerSchemesAsPrivileged([{ scheme: 'farm', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 if (process.env.F2T_USERDATA) app.setPath('userData', process.env.F2T_USERDATA);   // used by tests
 app.setName('Farm2Table');
@@ -44,6 +45,8 @@ ipcMain.handle('set-screen', (e, mode) => {
   else apply();
 });
 ipcMain.on('quit', e => { if (fromGame(e)) app.quit(); });
+// the invite opens in the player's own browser; the address is fixed here, so the page cannot open anything else
+ipcMain.on('discord', (e, copy) => { if (!fromGame(e)) return; if (copy === true) clipboard.writeText(DISCORD); else shell.openExternal(DISCORD); });
 
 function createWindow() {
   const s = loadWindow();

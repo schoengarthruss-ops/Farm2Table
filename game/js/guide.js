@@ -30,17 +30,26 @@ const Guide = (() => {
   }
 
   function animal(kind, want) {
-    const cow = kind === 'cow', yard = cow ? 'pasture' : 'coop', herd = Farm.herd(kind), young = cow ? 'calf' : 'chick';
-    if (want === 'meat' && herd.some(a => a.age >= 1)) return at(yard, `Open the ${cow ? 'pasture' : 'coop'} and press “Send to butcher”.`, 'butcher:' + kind);
+    const cow = kind === 'cow', yard = { cow: 'pasture', chicken: 'coop', pig: 'sty' }[kind], herd = Farm.herd(kind), young = { cow: 'calf', chicken: 'chick', pig: 'piglet' }[kind], place = { cow: 'pasture', chicken: 'coop', pig: 'pig pen' }[kind];
+    if (want === 'meat' && herd.some(a => a.age >= 1)) return at(yard, `Open the ${place} and press “Send to butcher”.`, 'butcher:' + kind);
     if (want === 'product' && herd.some(a => a.ready)) return cow ? at(yard, 'Open the pasture and press “Milk”.', 'milk') : at(yard, 'Open the coop and press “Gather eggs”.', 'eggs');
     if (!herd.length) return at('market', `Buy a ${young} at the market stall.`, 'buy:' + kind);
-    if (herd.some(a => a.fed <= 0)) return count('feed') || count('wheat') ? at(yard, 'Your animals are hungry: press “Feed all”.', 'feedall') : at('market', 'Buy animal feed at the market.', 'buy:feed');
-    return at(yard, `Give your ${cow ? 'cows' : 'chickens'} a little time.`, null, { stay: true });
+    if (herd.some(a => a.fed <= 0)) return Farm.feedStock() ? at(yard, 'Your animals are hungry: press “Feed all”.', 'feedall') : at('market', 'Buy animal feed at the market.', 'buy:feed');
+    return at(yard, `Give your ${{ cow: 'cows', chicken: 'chickens', pig: 'pigs' }[kind]} a little time.`, null, { stay: true });
   }
 
   // how to get one more of something
   function obtain(id) {
     if (CROPS[id]) return crop(id);
+    if (id === 'apple') {
+      const tree = nearest(TREE_POS.map(([x, y], i) => ({ x, y, i })).filter(o => !(Farm.nodes.tree[o.i] > S.t)));
+      return tree ? { text: 'Chop down a tree to shake some apples loose.', world: { x: tree.x, y: tree.y, w: 1, h: 1, tall: true, label: 'Chop a tree' } } : { text: 'Wait for a tree to grow back, then chop it for apples.', stay: true };
+    }
+    if (id === 'honey') {
+      if (!S.up.hives) return { text: 'Put up a beehive: buy “Beehives” under Upgrades.', hud: '[data-panel=upgrades]', button: btn('up:hives') };
+      const i = HIVE_POS.findIndex((h, k) => Farm.hiveReady(k)), [x, y] = HIVE_POS[Math.max(0, i)];
+      return { text: i < 0 ? 'The bees are still filling the hives, south-east of the restaurant.' : 'Collect the honey from your beehive.', world: { x, y, w: 1, h: 1, tall: true, label: 'Beehive' }, stay: i < 0 };
+    }
     if (id === 'egg') return animal('chicken', 'product');
     if (id === 'milk') return animal('cow', 'product');
     const raw = Object.keys(CHOPS).find(k => CHOPS[k].out === id);
@@ -52,7 +61,7 @@ const Guide = (() => {
       const water = WATERS[(fishKinds.map(k => FISH[k]).find(f => f.rod <= S.up.rod) || FISH[fishKinds[0]]).at[0]];
       return at(water.station, `Catch a fish at ${water.at}.`);
     }
-    for (const [carcass, kind, cuts] of [['chicken_whole', 'chicken', ['chicken_breast', 'chicken_wings', 'drumsticks']], ['beef_side', 'cow', ['steak', 'ribs', 'ground_beef']]])
+    for (const [carcass, kind, cuts] of [['chicken_whole', 'chicken', ['chicken_breast', 'chicken_wings', 'drumsticks']], ['beef_side', 'cow', ['steak', 'ribs', 'ground_beef']], ['pork_side', 'pig', ['bacon', 'sausage', 'pork_chop']]])
       if (cuts.includes(id)) return count(carcass) ? at('butcher', `At the butcher block, press “Butcher” under ${name(carcass)}.`, 'pick:' + carcass) : animal(kind, 'meat');
     if (PREPS[id]) {
       const i = S.burners.findIndex(b => b && b.prep && b.id === id);

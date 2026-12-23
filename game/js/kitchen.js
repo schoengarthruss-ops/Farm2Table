@@ -10,10 +10,8 @@ const Kitchen = (() => {
   };
   const butcherOut = (kind, q) => {
     if (!take(kind)) return;
-    const bonus = q >= 0.8 ? 1 : 0;
-    const parts = kind === 'beef_side'
-      ? { steak: 4 + bonus * 2, ribs: 3 + bonus, ground_beef: 4 + bonus * 2 }
-      : { chicken_breast: 2, chicken_wings: 2 + bonus, drumsticks: 2 + bonus };
+    const { parts: base, bonus } = MEAT[kind], parts = {};
+    for (const [id, n] of Object.entries(base)) parts[id] = n + (q >= 0.8 ? bonus[id] || 0 : 0);
     for (const [id, n] of Object.entries(parts)) give(id, n, q);
     S.stats.butchered++;
     UI.toast(`${UI.grade(q)} butchery! ${Object.entries(parts).map(([id, n]) => `${n}× ${ITEMS[id].n}`).join(', ')}`, 'good');
@@ -41,8 +39,8 @@ const Kitchen = (() => {
   const cleanLabel = id => (FISH[id].shell ? 'Crack open' : 'Scale & fillet');
   const fishTable = () => chooser('Fish cleaning table', 'Scale fish, then fillet them. Crack crabs open for the meat inside.',
     Object.keys(FISH), 'No fish yet. Try the dock on the pond, the river jetty or the sea pier.', id => Mini.clean(id, q => cleanOut(id, q)), cleanLabel);
-  const butcherBlock = () => chooser('Butcher block', 'Break a whole bird or a side of beef down into cuts.',
-    ['chicken_whole', 'beef_side'], 'Nothing to butcher. Send a grown chicken from the coop or a grown cow from the pasture.', id => Mini.butcher(id, q => butcherOut(id, q)), 'Butcher');
+  const butcherBlock = () => chooser('Butcher block', 'Break a whole bird, or a side of beef or pork, down into cuts.',
+    Object.keys(MEAT), 'Nothing to butcher. Send a grown animal from the coop, the pasture or the pig pen.', id => Mini.butcher(id, q => butcherOut(id, q)), 'Butcher');
 
   // ---- cooking -----------------------------------------------------------
   const cookTime = r => r.cook * (1 - S.up.stove * 0.1);
@@ -155,9 +153,9 @@ const Kitchen = (() => {
 
   function pantry() {
     UI.open('Pantry', body => {
-      const groups = [['Farm', ['tomato', 'lettuce', 'onion', 'carrot', 'potato', 'wheat', 'strawberry', 'egg', 'milk', 'feed']], ['Catch and whole animals', [...Object.keys(FISH), 'chicken_whole', 'beef_side']],
-        ['Prepared', ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'chopped_strawberry', 'flour', 'bun', 'cheese', 'sponge', 'rice']],
-        ['Meat and fish cuts', ['fish_fillet', 'salmon_fillet', 'bass_fillet', 'tuna_steak', 'crab_meat', 'chicken_breast', 'chicken_wings', 'drumsticks', 'steak', 'ribs', 'ground_beef']], ['Materials', ['wood', 'stone']]];
+      const groups = [['Farm', [...Object.keys(CHOPS), 'rice', 'egg', 'milk', 'honey', 'feed']], ['Catch and whole animals', [...Object.keys(FISH), ...Object.keys(MEAT)]],
+        ['Prepared', [...Object.values(CHOPS).map(c => c.out), ...Object.keys(PREPS)]],
+        ['Meat and fish cuts', [...new Set(Object.values(FISH).map(f => f.out)), ...Object.values(MEAT).flatMap(m => Object.keys(m.parts))]], ['Materials', ['wood', 'stone']]];
       body.append(el('p', {}, `The fridge holds up to ${fridgeCap()} of each ingredient.`));
       for (const [name, ids] of groups) {
         const have = ids.filter(id => count(id) > 0);
