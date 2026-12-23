@@ -121,7 +121,9 @@ const Farm = (() => {
       body.append(el('h3', { class: 'sec' }, 'Buy'), el('div', { class: 'grid' }, buy('chicken'), buy('cow'),
         el('div', { class: 'card' }, el('h3', {}, '🌽 Animal feed ×10'), el('div', { class: 'sub' }, `You have ${count('feed')}. Wheat works too.`),
           el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:feed', disabled: S.coins < 15 || count('feed') + 10 > fridgeCap(), onclick: () => { if (spend(15)) { give('feed', 10, 1); Sound.play('coin'); UI.refresh(); } } }, 'Buy 15🪙')))));
-      const sellable = Object.keys(S.inv).filter(id => id !== 'feed');
+      if (S.prestige) body.lastChild.append(el('div', { class: 'card' }, el('h3', {}, '🍚 Sushi rice ×6'), el('div', { class: 'sub' }, `You have ${count('rice')}. For sushi rolls.`),
+        el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:rice', disabled: S.coins < 20 || count('rice') + 6 > fridgeCap(), onclick: () => { if (spend(20)) { give('rice', 6, 1); Sound.play('coin'); UI.refresh(); } } }, 'Buy 20🪙'))));
+      const sellable = Object.keys(S.inv).filter(id => id !== 'feed' && id !== 'rice');
       body.append(el('h3', { class: 'sec' }, 'Sell spare goods'));
       if (!sellable.length) body.append(el('p', {}, 'Nothing to sell yet. Cooked dishes earn far more than raw goods.'));
       body.append(el('div', { class: 'grid' }, sellable.map(id => {

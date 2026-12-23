@@ -19,7 +19,7 @@ const Net = (() => {
     return data;
   }
 
-  const stats = () => ({ dishes: S.stats.dishes, coins: Math.floor(S.stats.earned), rating: S.rating, reviews: S.reviewCount, playtime: Math.floor(S.t) });
+  const stats = () => ({ dishes: S.stats.dishes, coins: Math.floor(S.stats.earned), rating: S.rating, reviews: S.reviewCount, playtime: Math.floor(S.t), prestige: S.prestige });
 
   async function sync(force) {
     if (!account || syncing || (account.conflict && !force)) return;
@@ -36,7 +36,7 @@ const Net = (() => {
   }
 
   function adopt(remote) {
-    S = loadState(remote); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.reset(); save();
+    S = loadState(remote); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.reset(); Delivery.reset(); buildMap(); Game.home(); save();
   }
   async function loadCloud() {
     const r = await api('/api/me');
@@ -96,7 +96,7 @@ const Net = (() => {
         if (!r.rows.length) { list.textContent = board === 'rating' ? `No restaurant has ${r.minReviews} reviews yet.` : 'Nobody yet. Be the first!'; return; }
         const val = row => board === 'dishes' ? row.dishes.toLocaleString() : board === 'coins' ? row.coins.toLocaleString() : `${row.rating.toFixed(2)} ★ (${row.reviews})`;
         list.replaceChildren(el('table', { class: 'lb' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Restaurant'), el('th', {}, 'Chef'), el('th', { class: 'n' }, board === 'dishes' ? 'Dishes' : board === 'coins' ? 'Coins' : 'Rating')),
-          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef), el('td', { class: 'n' }, val(row))))));
+          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef, row.prestige ? el('span', { class: 'moved', title: `Moved to the city ${row.prestige}×` }, ` ⭐${row.prestige}`) : ''), el('td', { class: 'n' }, val(row))))));
       }).catch(e => { list.textContent = e.message; });
     }, { pause: false, slow: true });
   }

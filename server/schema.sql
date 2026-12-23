@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS players (
   coins INTEGER NOT NULL DEFAULT 0,
   rating REAL NOT NULL DEFAULT 3,
   reviews INTEGER NOT NULL DEFAULT 0,
+  prestige INTEGER NOT NULL DEFAULT 0,  -- times moved to the city
   save TEXT,
   rev INTEGER NOT NULL DEFAULT 0,
   hidden INTEGER NOT NULL DEFAULT 0,  -- set to 1 to take a player off the boards

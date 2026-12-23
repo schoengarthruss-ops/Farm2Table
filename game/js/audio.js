@@ -41,6 +41,7 @@ const Sound = (() => {
   return {
     play(name) { if (!volume || !fx[name]) return; try { fx[name](); } catch { } },
     get volume() { return volume; },
+    get graph() { ctx(); return { ac, out: master }; },   // for the music and surroundings, which sit under the same volume
     set volume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); localStorage.setItem('f2t.volume', volume); if (master) master.gain.value = gain(); }
   };
 })();

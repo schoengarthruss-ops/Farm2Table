@@ -28,6 +28,9 @@
         else if (p.type === 'season' || p.type === 'pound') drag(p.at);
         else if (p.type === 'shake') drag([360, 250], ...Array.from({ length: 16 }, (_, k) => [360, k % 2 ? 340 : 160]));
         else if (p.type === 'brush') drag(...p.cells);
+        else if (p.type === 'toss' || p.type === 'roll') drag(p.from, p.to);
+        else if (p.type === 'slice' || p.type === 'seal') drag(p.at);
+        else if (p.type === 'fold') drag(p.from, p.to);
       }
       await sleep(60);
     }

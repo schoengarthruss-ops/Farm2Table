@@ -14,11 +14,12 @@ const Game = (() => {
     fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
     stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
     coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish(), market: () => Farm.market(),
-    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades()
+    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter()
   };
   function targets() {
     const list = [];
-    for (const k in STATIONS) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
+    for (const k in STATIONS) if (!STATIONS[k].city || S.prestige) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
+    list.push(...Delivery.targets());
     for (let i = 0; i < plotCount(); i++) {
       const p = S.plots[i], pos = plotPos(i);
       list.push({ x: pos.x, y: pos.y, w: 1, h: 1, stand: true, use: () => Farm.usePlot(i),
@@ -144,6 +145,7 @@ const Game = (() => {
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
         part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
+        part('The city', 'City restaurants can serve pizza and sushi (sushi rice is at the market). While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
@@ -166,6 +168,7 @@ const Game = (() => {
       Kitchen.tickBurners(dt);
       Restaurant.tick(dt, ui?.slow ? dt * 0.35 : dt);
       Workers.tick(dt);
+      Delivery.tick(ui?.slow ? dt * 0.35 : dt);
       if (Math.floor(S.t / DAY_SECONDS) !== before) endDay();
     }
     for (const f of floats) { f.t -= dt; f.y -= dt * 0.5; }
@@ -243,9 +246,11 @@ const Game = (() => {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     Art.light(c, innerWidth, innerHeight, (S.t % DAY_SECONDS) / DAY_SECONDS, { camX, camY, zoom });
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
+    Delivery.drawWorld(c, clock);
     Guide.drawWorld(c, clock, step, { camX, camY, zoom });
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     Guide.drawEdge(c, clock, step, { camX, camY, zoom, width: innerWidth, height: innerHeight });
+    Delivery.drawEdge(c, clock, { camX, camY, zoom, width: innerWidth, height: innerHeight });
     Guide.paintButtons(step);
   }
 
@@ -260,7 +265,7 @@ const Game = (() => {
     const sign = $('h-sign'); sign.textContent = S.open ? 'OPEN' : 'CLOSED'; sign.className = 'sign ' + (S.open ? 'open' : 'closed');
 
     const waiting = Restaurant.guests.filter(g => g.state === 'waiting');
-    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('');
+    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
     if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast('🏙️ You have it all! Open Upgrades to move to a city restaurant.', 'vip'); Sound.play('fanfare'); }
@@ -274,7 +279,8 @@ const Game = (() => {
         Guide.on() && el('div', { class: 'next' }, '👉 ' + step.text),
         el('button', { class: 'small', onclick: () => { Guide.toggle(); hud(); } }, Guide.on() ? 'Hide arrows' : 'Show arrows')].filter(Boolean) : []));
     }
-    $('carry').textContent = Restaurant.carry.length ? 'Carrying: ' + Restaurant.carry.map(p => `${p.i} ${RECIPES[p.id].n}`).join(', ') : '';
+    const holding = [...Restaurant.carry.map(p => `${p.i} ${RECIPES[p.id].n}`), Delivery.carrying].filter(Boolean);
+    $('carry').textContent = holding.length ? 'Carrying: ' + holding.join(', ') : '';
   }
 
   let last = performance.now();
@@ -289,9 +295,10 @@ const Game = (() => {
   function home() { Object.assign(chef, walker(19, 16, 4.6), { dir: 'down' }); keys.clear(); floats.length = 0; lastIndex = -1; lastGoal = null; }
 
   buildMap(); Art.paintGround(); resize(); hud();
+  Music.start();
   $('h-served').addEventListener('click', () => Restaurant.milestones());
   requestAnimationFrame(frame);
-  addEventListener('beforeunload', () => { UI.close(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
+  addEventListener('beforeunload', () => { UI.close(); Delivery.stash(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
 
   // fast(seconds) runs the clock forward; used by tests
   return { help, home, float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };

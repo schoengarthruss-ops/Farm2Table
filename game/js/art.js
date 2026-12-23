@@ -291,6 +291,7 @@ const Art = (() => {
     stove: make(48, 20, (p, box) => { box(0, 3, 48, 17, '#4a4d58'); box(0, 0, 48, 12, '#33363f'); p(1, 1, 46, 1, '#6a6e7a'); for (let i = 0; i < 4; i++) { box(2 + i * 11.5 | 0, 2, 10, 9, '#202229'); p((4 + i * 11.5) | 0, 6, 6, 1, '#4a4d58'); p((6 + i * 11.5) | 0, 4, 2, 5, '#4a4d58'); } for (let i = 0; i < 6; i++) p(4 + i * 7, 15, 2, 2, '#d8893a'); }),
     counter: counter(2, 2, '#eadfc4', (p, box) => { box(3, 4, 11, 9, '#5b86b8'); p(5, 6, 7, 3, '#8fb4dc'); box(17, 13, 12, 11, '#ffffff'); p(20, 16, 6, 5, '#e4e8ee'); p(19, 4, 2, 7, '#c8955a'); p(23, 3, 2, 8, '#c8955a'); }),
     pass: counter(1, 5, '#e7c38a', (p, box) => { for (let y = 6; y < 74; y += 5) p(2, y, 12, 1, '#d4aa6a'); box(4, 4, 8, 4, '#e8c158'); p(5, 3, 6, 1, '#e8c158'); p(7, 1, 2, 2, '#a77b18'); }),
+    takeaway: counter(1, 1, '#e7c38a', (p, box) => { box(1, 3, 9, 8, '#c8955a'); p(2, 6, 7, 1, '#c4492f'); box(8, 1, 7, 6, '#d9a867'); p(11, 2, 1, 4, '#c4492f'); }),
     market: make(32, 30, (p, box) => {
       wood(p, box, 1, 18, 30, 12); p(3, 6, 2, 14, '#6b3d22'); p(27, 6, 2, 14, '#6b3d22');
       for (let i = 0; i < 8; i++) { const col = i % 2 ? '#f4efe2' : '#c4492f'; p(i * 4, 2, 4, 8, col); p(i * 4 + 1, 10, 2, 2, col); }
@@ -429,6 +430,10 @@ const Art = (() => {
       p(x + 3, h - 8, w - 6, 1, INK);
       for (let k = 0; k * 4 < w - 6; k++) p(x + 3 + k * 4, h - 7, Math.min(4, w - 6 - k * 4), 4, k % 2 ? '#f4efe2' : dark);
       x += w;
+    }
+    for (const a of ADDRESSES) {
+      const x = a.x * N;
+      p(x + 1, 9, 14, 21, INK); p(x + 2, 10, 12, 3, '#f0c02c'); p(x + 3, 13, 10, 16, '#8a5428'); p(x + 4, 14, 8, 6, '#9ed4ea'); p(x + 10, 22, 2, 2, '#ffe36b'); p(x, 30, 16, 2, '#6f747f');
     }
     // flat roofs seen from above down both sides and along the bottom, leaving the guests' way in clear
     const roof = (x, y, w, h, i) => {
@@ -597,6 +602,7 @@ const Art = (() => {
         bar(c, bx - 15, by - 30, 30, b.p, b.p > 1.3 ? '#e0432c' : b.p >= 0.9 ? '#7ddc5a' : '#ffd23f');
       }
     });
+    if (S.prestige) stand('takeaway', furniture.takeaway, 0, st => label(c, 'TAKEAWAY', (st.x + 0.5) * T, (st.y + 1) * T + 6, 9));
     stand('market', furniture.market, 0, st => label(c, 'MARKET', (st.x + 1) * T, st.y * T + 66, 11));
     for (const [key, img] of [['harvester', furniture.harvester], ['sawmill', furniture.sawmill], ['crusher', furniture.crusher]]) {
       const st = s[key], lv = S.up[key];

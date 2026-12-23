@@ -1,6 +1,6 @@
 'use strict';
 // All the numbers that define the game live here, so balancing never means hunting through the code.
-const DAY_SECONDS = 300;
+const DAY_SECONDS = 600;   // wages fall due once a day
 
 const ITEMS = {
   tomato: { n: 'Tomato', i: '🍅', sell: 3 }, lettuce: { n: 'Lettuce', i: '🥬', sell: 3 }, onion: { n: 'Onion', i: '🧅', sell: 4 },
@@ -14,6 +14,7 @@ const ITEMS = {
   fish_fillet: { n: 'Fish fillet', i: '🍥', sell: 9 }, salmon_fillet: { n: 'Salmon fillet', i: '🍣', sell: 16 }, tuna_steak: { n: 'Tuna steak', i: '🍱', sell: 28 },
   chicken_breast: { n: 'Chicken breast', i: '🍗', sell: 12 }, chicken_wings: { n: 'Chicken wings', i: '🍗', sell: 10 }, drumsticks: { n: 'Drumsticks', i: '🍗', sell: 10 },
   steak: { n: 'Steak', i: '🥩', sell: 24 }, ribs: { n: 'Ribs', i: '🍖', sell: 26 }, ground_beef: { n: 'Ground beef', i: '🧆', sell: 16 },
+  rice: { n: 'Sushi rice', i: '🍚', sell: 2 },   // sold at the city market
   bun: { n: 'Bread bun', i: '🍞', sell: 8 }, cheese: { n: 'Cheese', i: '🧀', sell: 16 },
   wood: { n: 'Wood', i: '🪵', sell: 3, mat: true }, stone: { n: 'Stone', i: '🪨', sell: 4, mat: true }
 };
@@ -47,7 +48,10 @@ const RECIPES = {
   ribs:         { n: 'BBQ Ribs',         i: '🍖', price: 84, cook: 28, unlock: 30, need: { ribs: 1, chopped_onion: 1 } },
   salmon:       { n: 'Seared Salmon',    i: '🍣', price: 72, cook: 18, unlock: 35, need: { salmon_fillet: 1, chopped_carrot: 1 } },
   cheeseburger: { n: 'Cheeseburger',     i: '🍔', price: 96, cook: 22, unlock: 45, need: { ground_beef: 1, bun: 1, cheese: 1, chopped_tomato: 1 } },
-  surf:         { n: 'Surf & Turf',      i: '🦞', price: 165, cook: 26, unlock: 60, need: { steak: 1, tuna_steak: 1, chopped_carrot: 1 } }
+  surf:         { n: 'Surf & Turf',      i: '🦞', price: 165, cook: 26, unlock: 60, need: { steak: 1, tuna_steak: 1, chopped_carrot: 1 } },
+  // only city restaurants serve these
+  sushi:        { n: 'Sushi Rolls',      i: '🍙', price: 88,  cook: 0,  unlock: 0, city: true, need: { rice: 2, fish_fillet: 1, chopped_carrot: 1 } },
+  pizza:        { n: 'City Pizza',       i: '🍕', price: 108, cook: 24, unlock: 0, city: true, need: { flour: 2, chopped_tomato: 2, cheese: 1 } }
 };
 // Things you cook that are ingredients rather than dishes.
 const PREPS = {
@@ -159,6 +163,9 @@ const DECOR = {
     picnic: ['Picnic rug', 500, { edge: '#8e2e1c', trim: '#f4efe2', body: '#f4efe2', check: '#c4492f' }]
   } }
 };
+
+// City delivery addresses: the shop doors along the top of the map (tile x).
+const ADDRESSES = [{ x: 3, n: 'the florist' }, { x: 7, n: 'the bookshop' }, { x: 18, n: 'the barber' }, { x: 31, n: 'the toy shop' }, { x: 36, n: 'the bank' }];
 
 // Bonuses for dishes served: [dishes, coins, wood, stone]. After the last one, another every 500 dishes.
 const MILESTONES = [[10, 100, 10, 8], [25, 250, 20, 15], [50, 500, 30, 25], [100, 1000, 50, 40], [200, 2000, 80, 60], [350, 3000, 100, 80], [500, 5000, 150, 120], [750, 6000, 180, 140], [1000, 10000, 250, 200]];

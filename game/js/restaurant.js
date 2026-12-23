@@ -97,16 +97,21 @@ const Restaurant = (() => {
     const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay());
     const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4)) : 0;
     earn(pay + tip);
-    S.stats.dishes++; S.today.dishes++;
     const words = stars === 5 ? ['Incredible!', 'Best meal in town.', 'Tastes like the farm.'] : stars === 4 ? ['Really good.', 'Would come back.'] : stars === 3 ? ['It was fine.', 'Decent enough.']
       : age > 100 ? ['It arrived cold.'] : waited > 0.7 ? ['So slow.'] : ['Not well made.'];
     review(stars, `${g.name}: ${r.n} — ${words[Math.floor(Math.random() * words.length)]}`, v?.weight);
+    served();
     if (v) perk(g, stars);
-    rewardMilestones();
     g.state = 'eating'; g.t = 9;
     Sound.play('coin');
     Game.float({ x: TABLE_POS[g.table][0], y: TABLE_POS[g.table][1] }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
-    for (const id in RECIPES) if (RECIPES[id].unlock === S.stats.dishes) UI.toast(`📖 New recipe unlocked: ${RECIPES[id].n}! Add it in the Menu.`, 'good');
+  }
+
+  // one more dish out of the door: the counters, any bonus and any new recipe
+  function served() {
+    S.stats.dishes++; S.today.dishes++;
+    rewardMilestones();
+    for (const id in RECIPES) if (RECIPES[id].unlock === S.stats.dishes && !RECIPES[id].city) UI.toast(`📖 New recipe unlocked: ${RECIPES[id].n}! Add it in the Menu.`, 'good');
   }
 
   // pay out every dishes-served bonus that has been reached and not yet paid
@@ -187,7 +192,7 @@ const Restaurant = (() => {
           el('div', { class: 'sub' }, `${r.price}🪙 · ${r.cook ? 'stove' : 'cold'} · ${Object.entries(r.need).map(([i, n]) => `${n} ${ITEMS[i].n.toLowerCase()}`).join(', ')}`),
           el('div', { class: 'row' }, open
             ? el('button', { class: S.menu[id] ? 'go' : '', onclick: () => { S.menu[id] = !S.menu[id]; UI.refresh(); } }, S.menu[id] ? '✓ On the menu' : 'Add to menu')
-            : el('span', {}, `🔒 Serve ${r.unlock} dishes`)));
+            : el('span', {}, r.city && !S.prestige ? '🔒 City restaurant only' : `🔒 Serve ${r.unlock} dishes`)));
       })));
       body.append(el('div', { class: 'row' }, el('button', { class: 'go', onclick: () => milestones() }, '🏆 Dishes served milestones')));
       body.append(el('h3', { class: 'sec' }, 'Rare guests'), el('p', {}, `After ${VIP.after} dishes, someone special drops by now and then. Look for the sparkles and the gold order.`),
@@ -199,5 +204,5 @@ const Restaurant = (() => {
     }, { pause: true });
   }
 
-  return { guests, carry, reset, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
+  return { guests, carry, reset, served, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
 })();

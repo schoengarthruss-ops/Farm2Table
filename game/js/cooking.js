@@ -16,6 +16,8 @@ const Cook = (() => {
     else if (kind === 'fryer') { Art.rect(c, x - rx - 14, y - ry - 14, rx * 2 + 28, ry * 2 + 46, '#8b939e', 16, '#4a515b', 6); Art.rect(c, x - rx, y - ry, rx * 2, ry * 2, inside || '#e2a51f', 10, '#a86f10', 4); }
     else if (kind === 'tray') { Art.rect(c, x - rx - 14, y - ry - 10, rx * 2 + 28, ry * 2 + 30, '#8b939e', 18, '#4a515b', 6); Art.rect(c, x - rx, y - ry, rx * 2, ry * 2, inside || '#c3cad2', 10); }
     else if (kind === 'plate') { o(c, x, y + 12, rx + 14, ry + 12, 'rgba(0,0,0,.18)'); o(c, x, y, rx + 12, ry + 10, '#fbf8f0', '#a99c86', 5); o(c, x, y, rx - 16, ry - 14, inside || '#fffdf8', '#d8cfba', 4); }
+    else if (kind === 'pizza') { Art.rect(c, x - rx - 14, y - ry - 12, rx * 2 + 28, ry * 2 + 30, '#c8955a', 22, '#8a5a33', 6); o(c, x, y, rx + 4, ry + 4, '#e8b766', '#a8742f', 6); o(c, x, y, rx - 18, ry - 14, '#c8371f', '#93240f', 4); }
+    else if (kind === 'mat') { Art.rect(c, x - rx - 10, y - ry - 8, rx * 2 + 20, ry * 2 + 16, '#cfb670', 10, '#8a7436', 5); for (let k = -rx; k < rx; k += 22) Art.rect(c, x + k, y - ry - 4, 4, ry * 2 + 8, '#b59a52'); Art.rect(c, x - rx + 26, y - ry + 12, rx * 2 - 52, ry * 2 - 24, '#22392a', 8, '#10201a', 4); }
     else { o(c, x, y + 26, rx + 6, ry + 14, '#c9bfa8', '#8b8069', 5); o(c, x, y, rx + 12, ry + 10, '#f1ecdf', '#8b8069', 5); o(c, x, y, rx - 4, ry - 4, inside || '#ddd5c2'); }
   }
 
@@ -330,6 +332,91 @@ const Cook = (() => {
     return s;
   }
 
+  // swipe up to spin the dough into the air; it stretches as it flies
+  function toss(n, title) {
+    const cx = 360, rest = 306, AIR = 0.55;
+    let i = 0, air = -1, grab = null, weak = 0, spin = 0;
+    const throwIt = power => { if (air >= 0 || i >= n) return; if (power < 90) weak++; air = 0; grab = null; Sound.play('splash'); };
+    const s = {
+      title, par: 5, result: null,
+      down(x, y) { if (air < 0 && s.result == null) grab = y; },
+      move(x, y) { if (grab != null && grab - y > 100) throwIt(grab - y); },
+      up(x, y) { if (grab != null && grab - y > 40) throwIt(grab - y); grab = null; },
+      update(dt) {
+        if (air < 0) return;
+        air += dt; spin += dt * 15;
+        if (air >= AIR) { air = -1; i++; Sound.play('thunk'); if (i >= n) s.result = clamp(1 - weak * 0.15, 0.45, 1); }
+      },
+      peek: () => air < 0 && i < n ? { type: 'toss', from: [cx, rest], to: [cx, rest - 170] } : null,
+      draw(c) {
+        const up = air >= 0 ? Math.sin(air / AIR * Math.PI) : 0, grown = Math.min(n, i + (air >= 0 ? air / AIR : 0)), r = 72 + grown * 27, y = rest - up * 170;
+        Art.oval(c, cx, rest + 62, r * (1.15 - up * 0.3), 24 - up * 8, 'rgba(90,45,10,.3)');
+        Food.sharp(c, h => {
+          Food.specks(h, 80, 99, cx, rest + 40, 210, 60, 'rgba(255,252,240,.75)', 2.4);
+          const sx = air >= 0 ? 0.86 + 0.14 * Math.cos(spin) : 1;
+          Food.ball(h, cx, y, r * sx, r * (0.5 - up * 0.12), '#f0d59c', '#a8823f', 4);
+          Food.ball(h, cx, y, r * sx * 0.8, r * (0.38 - up * 0.09), '#f6e3b4', '#d9b978', 1.5);
+          for (let k = 0; k < 7; k++) { const a = spin + k * 0.9; Food.ball(h, cx + Math.cos(a) * r * sx * 0.6, y + Math.sin(a) * r * 0.26 * (1 - up * 0.2), 5, 3, '#fff6dc', '#d9b978', 1); }
+          Food.gloss(h, cx - r * 0.35, y - r * 0.18, r * 0.2, r * 0.07, 0.45);
+        });
+        for (let k = 0; k < n; k++) Art.oval(c, 330 + k * 30, 414, 10, 10, k < i ? '#6cae3c' : '#fff', '#5b2c0f', 3);
+        if (s.result == null && air < 0) Mini.tip(cx + r + 34, rest - 20, -Math.PI / 2, i ? '' : 'Swipe up');
+      }
+    };
+    return s;
+  }
+
+  // drag the mat up to roll, then click each line to slice the roll
+  function roll(title) {
+    const cuts = [284, 334, 386, 436].map(x => ({ x, done: false }));
+    let phase = 'roll', k = 0, from = null, off = 0;
+    const next = () => cuts.find(q => !q.done);
+    const s = {
+      title, par: 7, result: null,
+      down(x, y) {
+        if (s.result != null) return;
+        if (phase === 'roll') { from = { y, k }; return; }
+        const q = cuts.filter(q => !q.done).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+        q.done = true; off += Math.min(1, Math.max(0, Math.abs(q.x - x) - 4) / 36); Sound.play('chop');
+        if (!next()) s.result = clamp(1 - off / cuts.length * 0.8, 0.45, 1);
+      },
+      move(x, y) {
+        if (phase !== 'roll' || !from) return;
+        k = clamp(from.k + (from.y - y) / 160, 0, 1);
+        if (k >= 1) { phase = 'slice'; from = null; Sound.play('thunk'); }
+      },
+      up() { from = null; },
+      peek: () => phase === 'roll' ? { type: 'roll', from: [360, 362], to: [360, 180] } : next() ? { type: 'slice', at: [next().x, 280] } : null,
+      draw(c) {
+        Art.rect(c, 190, 160, 340, 240, '#cfb670', 10, '#8a7436', 5);
+        for (let x = 206; x < 520; x += 22) Art.rect(c, x, 164, 4, 232, '#b59a52');
+        if (phase === 'roll') {
+          const edge = 374 - k * 160, h = 24 + k * 46;
+          Art.rect(c, 224, 188, 272, Math.max(0, edge - 188), '#22392a', 6, '#10201a', 4);
+          if (edge > 214) {
+            Art.rect(c, 234, 198, 252, edge - 204, '#f7f4ea', 8);
+            Food.sharp(c, h2 => { if (edge > 300) for (let x = 262; x <= 458; x += 49) { food(h2, 'fish_fillet', x, 262, 0.55); food(h2, 'chopped_carrot', x + 22, 292, 0.45); } });
+          }
+          Art.rect(c, 220, edge - h / 2, 280, h, '#2c4a36', h / 2, '#10201a', 4);
+          Art.rect(c, 214, edge + h / 2 - 6, 292, 14, '#cfb670', 6, '#8a7436', 3);
+          if (s.result == null && k < 0.3) Mini.tip(522, edge - 40, -Math.PI / 2, from ? '' : 'Drag up');
+        } else {
+          const y = 280;
+          Art.rect(c, 232, y - 36, 256, 72, '#2c4a36', 26, '#10201a', 5);
+          Art.rect(c, 244, y - 28, 232, 12, 'rgba(255,255,255,.14)', 6);
+          for (const x of [236, 484]) { Art.oval(c, x, y, 17, 35, '#f8f6ee', '#10201a', 6); Art.oval(c, x, y, 8, 14, '#f4a989'); Art.oval(c, x + 1, y + 16, 5, 7, '#f5912a'); }
+          for (const q of cuts) {
+            if (q.done) { Art.rect(c, q.x - 7, y - 40, 14, 80, '#e6d6ae'); Art.oval(c, q.x - 6, y, 6, 32, '#f8f6ee', '#10201a', 3); Art.oval(c, q.x + 6, y, 6, 32, '#f8f6ee', '#10201a', 3); }
+            else { c.setLineDash([9, 7]); c.lineWidth = 4; c.strokeStyle = '#ffd21f'; c.beginPath(); c.moveTo(q.x, y - 50); c.lineTo(q.x, y + 50); c.stroke(); c.setLineDash([]); }
+          }
+          const q = next();
+          if (q && s.result == null) Mini.tip(q.x, y - 56, Math.PI / 2, 'Click');
+        }
+      }
+    };
+    return s;
+  }
+
   // ---- what each dish asks you to do ----------------------------------------
   const STEPS = {
     salad: () => [add('bowl', ['chopped_lettuce', 'chopped_tomato'], 'Drag the greens into the bowl'), pour('#d9b53a', 0.45, 'Add the dressing', 'Dressing'), shake(['chopped_lettuce', 'chopped_tomato'], null, 'Toss the salad!')],
@@ -347,6 +434,8 @@ const Cook = (() => {
     salmon: () => [season('salmon_fillet', 'Season the salmon'), add('pan', ['salmon_fillet', 'chopped_carrot'], 'Skin side down')],
     cheeseburger: () => [pound('ground_beef', 'Shape the patty', true), add('pan', ['ground_beef', 'bun'], 'Grill the patty, toast the bun'), add('plate', ['cheese', 'chopped_tomato'], 'Set out the toppings')],
     surf: () => [pound('steak', 'Tenderise the steak'), season('tuna_steak', 'Season the tuna'), add('pan', ['steak', 'tuna_steak', 'chopped_carrot'], 'Surf, meet turf')],
+    pizza: () => [toss(3, 'Spin the dough'), brush('pizza_base', '#c8371f', 'Spread the sauce'), add('pizza', ['cheese', 'chopped_tomato'], 'Add the toppings')],
+    sushi: () => [add('mat', ['rice', 'fish_fillet', 'chopped_carrot'], 'Lay out the fillings'), roll('Roll it, then slice')],
     bun: () => [add('bowl', ['flour', 'egg'], 'Flour and egg into the bowl'), pour('#fbf7ea', 0.35, 'Add a splash of water', 'Water'), pound('flour', 'Knead the dough', true)],
     cheese: () => [pour('#fbf7ea', 0.75, 'Pour the milk', 'Milk'), stir('#fbf7ea', '#f6cf55', 5, 'Stir until it curdles')]
   };
@@ -457,6 +546,7 @@ const Cook = (() => {
           const soup = b.id === 'soup'; Food.ball(h, 0, 0, 50, 27, soup ? '#d8402c' : '#f4dc7e', soup ? '#8e1f14' : '#c9a63a', 2);
           for (let n = 0; n < 5; n++) { const a = n * 1.9 + t * 1.3; Food.ball(h, Math.cos(a) * 26, Math.sin(a) * 13, 6, 4, soup ? '#f08a66' : '#fff6d8', soup ? '#a8321f' : '#d9bd55', 1); }
           Food.gloss(h, -20, -10, 15, 5, 0.35, -0.2);
+        } else if (b.id === 'pizza') { food(h, 'pizza', 0, 0, 1.45);
         } else if (b.id === 'bun') { food(h, 'bun', -24, 0, 0.9); food(h, 'bun', 24, 2, 0.9); }
         else ids.slice(0, 3).forEach((id, n) => food(h, id, (n - (Math.min(3, ids.length) - 1) / 2) * 30, (n % 2) * 6 - 3, 0.95));
       });
@@ -471,7 +561,7 @@ const Cook = (() => {
       Art.rect(s, scale(b.p) - 3, 158, 7, 30, '#c4321f', 2);
       Art.oval(s, cx, 226, 60, 22, '#fbf8f0', '#a99c86', 4);
       words.push([(b.prep ? PREPS[b.id].n.replace(/^\w+ /, '') : RECIPES[b.id].n).replace(/^./, m => m.toUpperCase()), cx, 27, 15, '#fff']);
-      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? 'Swipe ↑ FLIP!' : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
+      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? (b.id === 'pizza' ? 'Swipe ↑ TURN!' : 'Swipe ↑ FLIP!') : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
       if (Guide.on() && Guide.current()) {
         const bounce = Math.abs(Math.sin(t * 5)) * 10;
         if (ready) arrows.push([cx + 62, 205 + bounce, Math.PI / 2]);

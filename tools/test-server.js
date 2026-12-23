@@ -18,10 +18,14 @@ const call = async (path, body, token) => {
   ok('first sync', s1.status === 200 && s1.data.rev === 1 && s1.data.dishes === 25, JSON.stringify(s1.data));
   const s2 = await call('/api/sync', { rev: 1, save, stats: { dishes: 999999, coins: 999999999, rating: 9, reviews: 9999999, playtime: 600 } }, t);
   ok('absurd jump is capped', s2.data.dishes <= 60 && s2.data.coins < 30000, JSON.stringify(s2.data));
+  const s3 = await call('/api/sync', { rev: 2, save, stats: { dishes: 30, coins: 1000, rating: 4.4, reviews: 25, prestige: 2 } }, t);
+  const s4 = await call('/api/sync', { rev: 3, save, stats: { dishes: 30, coins: 1000, rating: 4.4, reviews: 25, prestige: 0 } }, t);
+  const starred = (await call('/api/leaderboard?sort=dishes')).data.rows.find(r => r.chef === chef);
+  ok('prestige is kept and shown', s3.status === 200 && s4.status === 200 && starred?.prestige === 2, JSON.stringify(starred));
   ok('stale save refused', (await call('/api/sync', { rev: 0, save, stats: {} }, t)).status === 409);
   ok('no token refused', (await call('/api/sync', { rev: 0, save, stats: {} })).status === 401);
   const login = await call('/api/login', { chef: chef.toLowerCase(), pin: '4821' });
-  ok('login', login.status === 200 && login.data.hasSave && login.data.rev === 2);
+  ok('login', login.status === 200 && login.data.hasSave && login.data.rev === 4);
   ok('wrong pin', (await call('/api/login', { chef, pin: '0000' })).status === 403);
   const me = await call('/api/me', null, login.data.token);
   ok('cloud save comes back', me.data.save && me.data.save.coins === 10);

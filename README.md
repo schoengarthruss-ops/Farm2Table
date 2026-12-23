@@ -30,11 +30,18 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 
 ## Prestige: the city
 
-Max every upgrade and hire all seven workers, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all.
+Max every upgrade and hire all seven workers, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all. The leaderboard shows a star with your number of moves.
+
+City restaurants also get:
+
+- **Pizza and sushi**: spin the dough, sauce and top it, or lay out the fillings, roll and slice. Sushi rice is sold at the market.
+- **Delivery orders**: cook the dish, fold it into a box at the takeaway counter and run it to the door across the street before the timer ends. Deliveries pay extra, with a tip for speed.
 
 ## Menu and settings
 
-The game opens on a main menu. Press Esc to return to it, or use the gear button for settings: sound volume and screen size (1024×640 up to 1920×1080, or full screen).
+The game opens on a main menu. Press Esc to return to it, or use the gear button for settings: sound volume, music, nature and city sounds, and screen size (1024×640 up to 1920×1080, or full screen).
+
+The farm and the city each have their own tune, with birds, crickets and farm animals or passing traffic, and your stove sizzles. It is all synthesized by the game. A day, after which wages are due, lasts ten minutes.
 
 ## Updates
 
@@ -60,7 +67,7 @@ Scores are worked out on each player's own computer. The server caps impossible 
 | `installer/` | `build-installer.ps1 -Version x.y.z` makes the setup program and `latest.json` |
 | `tools/` | Local test server, game playthrough, server tests, icon generator |
 
-Server: in `server/`, run `npx wrangler deploy`. To take a name off the boards:
+Server: in `server/`, run `npx wrangler deploy`. A database made before 1.8.0 needs `npx wrangler d1 execute farm2table --remote --file migrate-prestige.sql` once, first. To take a name off the boards:
 
 ```
 npx wrangler d1 execute farm2table --remote --command "UPDATE players SET hidden = 1 WHERE chef_key = 'name in lower case'"

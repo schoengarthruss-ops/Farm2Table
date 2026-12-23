@@ -85,9 +85,10 @@ async function sync(env, request, body) {
   const coins = Math.max(p.coins, Math.min(whole(s.coins, 1e10), coinCap));
   const rating = Math.max(1, Math.min(5, Number(s.rating) || 3));
   const reviews = Math.min(whole(s.reviews, 1e7), dishes * 2 + 20);
+  const prestige = Math.max(p.prestige || 0, whole(s.prestige, 99));   // times moved to the city; never goes back
 
-  const row = await env.DB.prepare('UPDATE players SET save = ?, dishes = ?, coins = ?, rating = ?, reviews = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ? RETURNING rev')
-    .bind(save, dishes, coins, Math.round(rating * 100) / 100, reviews, t, p.id, p.rev).first();
+  const row = await env.DB.prepare('UPDATE players SET save = ?, dishes = ?, coins = ?, rating = ?, reviews = ?, prestige = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ? RETURNING rev')
+    .bind(save, dishes, coins, Math.round(rating * 100) / 100, reviews, prestige, t, p.id, p.rev).first();
   if (!row) return json({ error: 'This kitchen was saved from another PC.' }, 409);
   return json({ rev: row.rev, dishes, coins });
 }
@@ -95,7 +96,7 @@ async function sync(env, request, body) {
 async function leaderboard(env, sort) {
   const by = { dishes: 'dishes DESC, coins DESC', coins: 'coins DESC, dishes DESC', rating: 'rating DESC, reviews DESC' }[sort] || 'dishes DESC, coins DESC';
   const where = sort === 'rating' ? `AND reviews >= ${MIN_REVIEWS}` : 'AND dishes > 0';
-  const { results } = await env.DB.prepare(`SELECT chef, restaurant, dishes, coins, rating, reviews FROM players WHERE hidden = 0 ${where} ORDER BY ${by} LIMIT 50`).all();
+  const { results } = await env.DB.prepare(`SELECT chef, restaurant, dishes, coins, rating, reviews, prestige FROM players WHERE hidden = 0 ${where} ORDER BY ${by} LIMIT 50`).all();
   return json({ rows: results, minReviews: MIN_REVIEWS });
 }
 

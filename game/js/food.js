@@ -176,6 +176,32 @@ const Food = (() => {
       oval(c, 8, -12, 4, 1.8, '#dfae2c'); stroke(c, 'rgba(255,255,255,.6)', 1.4, () => { c.moveTo(-26, -3); c.lineTo(28, -6); });
     },
     yolk(c) { yolk(c, 0, 0, 17, 14); },
+    rice(c) {
+      smooth(c, [[-31, 14], [-24, -4], [-9, -15], [10, -14], [26, -2], [32, 14], [11, 20], [-12, 20]]);
+      paint(c, shade(c, 0, 2, 32, 19, '#f7f4ea'), '#b3ab97', 1.5);
+      for (let i = 0; i < 46; i++) { const a = rand(i, 91) * TAU, d = Math.sqrt(rand(i, 92)); oval(c, Math.cos(a) * 25 * d, 3 + Math.sin(a) * 14 * d, 3, 1.7, '#ffffff', '#cdc6b2', 0.6, rand(i, 93) * 3); }
+    },
+    pizza_base(c) {
+      ball(c, 0, 3, 36, 24, '#d9a45a', '#8c5c22', 1.4); ball(c, 0, 0, 35, 22, '#f2d9a2', '#b98536', 1.2);
+      oval(c, 0, 0, 28, 17, '#f6e3b4'); specks(c, 30, 95, 0, 0, 30, 18, 'rgba(255,255,255,.8)', 0.9);
+    },
+    pizza(c) {
+      ball(c, 0, 3, 39, 28, '#b9772e', '#74461a', 1.4); ball(c, 0, 0, 38, 26, '#e0a24c', '#8c561a', 1.4);
+      oval(c, 0, 0, 31, 21, '#c8371f', '#93240f', 1);
+      for (const [x, y, r] of [[-17, -6, 9], [3, -11, 8], [18, -2, 9], [-9, 8, 10], [11, 9, 8], [1, -1, 7]]) ball(c, x, y, r, r * 0.66, '#f8dc74', '#d0a33a', 0.8);
+      for (const [x, y] of [[-20, 4], [-4, -8], [15, -10], [6, 6]]) tomatoSlice(c, x, y, 6);
+      for (const [x, y, a] of [[-10, -2, 0.6], [11, -1, -0.5], [-1, 12, 0.1]]) leaf(c, x, y, 7, 4.5, '#4f9e36', a, 7);
+      gloss(c, -14, -11, 9, 3.5, 0.35);
+    },
+    sushi(c) {
+      for (const [x, y] of [[-21, -5], [21, -6], [0, 9]]) {
+        oval(c, x, y + 7, 16, 11, '#14241a'); c.beginPath(); c.rect(x - 16, y - 2, 32, 9); paint(c, '#1f3628');
+        ball(c, x, y - 2, 16, 11, '#2c4a36', '#10201a', 1.2);
+        oval(c, x, y - 2, 13, 8.5, '#f8f6ee', '#cdc6b2', 0.8);
+        specks(c, 14, 97, x, y - 2, 11, 7, '#ffffff', 1.3);
+        oval(c, x - 2.5, y - 3, 5, 3.6, '#f4a989', '#b0603f', 0.8); oval(c, x + 4, y - 1, 3.4, 2.8, '#f5912a', '#a5540d', 0.8);
+      }
+    },
     milk(c) {
       const drop = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.8); c.bezierCurveTo(x + r * 0.5, y - r, x + r, y - r * 0.4, x + r, y + r * 0.15); c.arc(x, y + r * 0.15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.5, y - r, x, y - r * 1.8); paint(c, shade(c, x, y, r, r, '#f4f2ea'), '#9fb3c4', 1.4); gloss(c, x - r * 0.35, y - r * 0.2, r * 0.22, r * 0.38, 0.9, 0.3); };
       drop(-13, 3, 9); drop(10, -5, 11); drop(8, 17, 6);

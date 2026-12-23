@@ -52,10 +52,10 @@ const Workers = (() => {
     waiter() {
       const waiting = Restaurant.guests.filter(g => g.state === 'waiting').sort((a, b) => a.patience - b.patience);
       for (const g of waiting) {
-        const k = S.pass.findIndex(p => p.id === g.order);
+        const k = S.pass.findIndex((p, i) => p.id === g.order && i !== Delivery.reserved());
         if (k < 0) continue;
         return { to: goStation('pass'), time: 0.6, say: '🍽️', act: () => {
-          const i = S.pass.findIndex(p => p.id === g.order);
+          const i = S.pass.findIndex((p, i) => p.id === g.order && i !== Delivery.reserved());
           if (i < 0 || g.state !== 'waiting') return;
           const plate = S.pass.splice(i, 1)[0], [tx, ty] = TABLE_POS[g.table], w = bodies.waiter;
           w.holding = plate;
@@ -72,7 +72,7 @@ const Workers = (() => {
       const burnt = S.burners.findIndex(b => b && b.p >= Kitchen.burnAt());
       if (burnt >= 0) return { to: goStation('stove'), time: 1, say: '🗑️', act: () => Kitchen.takeOff(burnt, 0) };
       // then cook for guests who have nothing on the way
-      const onWay = [...S.pass.map(p => p.id), ...S.burners.filter(b => b && !b.prep).map(b => b.id), ...Restaurant.carry.map(p => p.id)];
+      const held = Delivery.reserved(), onWay = [...S.pass.filter((p, i) => i !== held).map(p => p.id), ...S.burners.filter(b => b && !b.prep).map(b => b.id), ...Restaurant.carry.map(p => p.id)];
       for (const g of Restaurant.guests.filter(g => g.state === 'waiting' || g.state === 'coming')) {
         const k = onWay.indexOf(g.order);
         if (k >= 0) { onWay.splice(k, 1); continue; }

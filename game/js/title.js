@@ -54,13 +54,17 @@ const Title = (() => {
 
   function settings() {
     UI.open('Settings', body => {
-      const pct = Math.round(Sound.volume * 100), shown = el('b', {}, pct + '%');
-      const slider = el('input', { type: 'range', id: 'volume', min: 0, max: 100, step: 5, value: pct, 'aria-label': 'Sound volume',
-        oninput: e => { Sound.volume = e.target.value / 100; shown.textContent = e.target.value + '%'; },
-        onchange: () => Sound.play('coin') });
+      const slider = (id, name, level, apply, done) => {
+        const pct = Math.round(level * 100), shown = el('b', {}, pct + '%');
+        const input = el('input', { type: 'range', id, min: 0, max: 100, step: 5, value: pct, 'aria-label': name,
+          oninput: e => { apply(e.target.value / 100); shown.textContent = e.target.value + '%'; }, onchange: done });
+        return [el('h3', { class: 'sec' }, name), el('div', { class: 'volume' }, '🔈', input, '🔊', shown)];
+      };
       const sizes = el('div', { class: 'tabs', id: 'screen-sizes' });
       body.append(
-        el('h3', { class: 'sec' }, 'Sound volume'), el('div', { class: 'volume' }, '🔈', slider, '🔊', shown),
+        ...slider('volume', 'Sound volume', Sound.volume, v => { Sound.volume = v; }, () => Sound.play('coin')),
+        ...slider('music', 'Music', Music.levels.music, v => Music.set('music', v)),
+        ...slider('ambience', 'Nature and city sounds', Music.levels.ambience, v => Music.set('ambience', v)),
         el('h3', { class: 'sec' }, 'Screen size'), sizes,
         el('p', { class: 'mini-help' }, 'F11 also switches full screen on and off.'));
       if (!open) body.append(el('div', { class: 'tabs' }, el('button', { onclick: () => { UI.close(); show(); } }, '🏠 Main menu')));

@@ -126,7 +126,7 @@ window.playtest = (async () => {
   give('feed', 100, 1);
   Game.fast(900); Game.fast(900);
   ok('staff serve guests on their own', S.stats.dishes - d0 >= 10, `${S.stats.dishes - d0} served, ${S.stats.lost} lost in ${Math.round(S.t - t0)}s, rating ${S.rating}, coins ${Math.floor(S.coins)}`);
-  ok('days roll over', S.today.day >= 6, S.today.day);
+  ok('days roll over', S.today.day >= 1 + Math.floor((S.t - t0) / DAY_SECONDS), S.today.day);
   ok('inventory never negative', Object.values(S.inv).every(v => v.n >= 0 && v.q >= 0 && v.q <= 1.0001));
   save(); const reload = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('save reloads', reload.stats.dishes === S.stats.dishes && reload.up.tables === 3);
   return log;

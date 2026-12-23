@@ -50,9 +50,10 @@ const Prestige = (() => {
     delete next.seen.cityReady;
     S = next;
     Restaurant.reset(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0;
-    Game.home(); Art.paintGround(); Game.hud(); save(); Net.sync();
+    Delivery.reset(); buildMap(); Game.home(); Art.paintGround(); Game.hud(); save(); Net.sync();
     Sound.play('fanfare');
     UI.toast(`🏙️ Welcome to the city! Dishes now pay ${Math.round((pay() - 1) * 100)}% extra.`, 'vip');
+    UI.toast('🍕 New here: pizza and sushi on your Menu page, and delivery orders while you are open.', 'vip');
   }
 
   return { pay, progress, ready, card, confirm, move };

@@ -29,6 +29,7 @@ const STATIONS = {
   pasture: { x: 24, y: 10, w: 1, h: 1, n: 'Cow pasture' },
   dock:    { x: 34, y: 10, w: 1, h: 2, n: 'Fishing dock' },
   market:  { x: 9, y: 12, w: 2, h: 1, n: 'Market stall' },
+  takeaway: { x: 18, y: 14, w: 1, h: 1, n: 'Takeaway counter', city: true },
   harvester: { x: 9, y: 3, w: 2, h: 2, n: 'Crop harvester' },
   sawmill: { x: 9, y: 15, w: 2, h: 2, n: 'Sawmill' },
   crusher: { x: 31, y: 21, w: 1, h: 2, n: 'Stone crusher' }
@@ -43,7 +44,7 @@ function buildMap() {
   for (const [x, y] of DOORS) setSolid(x, y, 0);
   for (let x = POND.x; x < POND.x + POND.w; x++) for (let y = POND.y; y < POND.y + POND.h; y++) setSolid(x, y);
   for (let x = DOCK.x; x < DOCK.x + DOCK.w; x++) for (let y = DOCK.y; y < DOCK.y + DOCK.h; y++) setSolid(x, y, 0);
-  for (const k in STATIONS) { const s = STATIONS[k]; for (let x = s.x; x < s.x + s.w; x++) for (let y = s.y; y < s.y + s.h; y++) setSolid(x, y); }
+  for (const k in STATIONS) { const s = STATIONS[k]; if (s.city && !S.prestige) continue; for (let x = s.x; x < s.x + s.w; x++) for (let y = s.y; y < s.y + s.h; y++) setSolid(x, y); }
   for (const [x, y] of TREE_POS) setSolid(x, y);
   for (const [x, y] of ROCK_POS) setSolid(x, y);
   for (const [x, y] of TABLE_POS) setSolid(x, y);

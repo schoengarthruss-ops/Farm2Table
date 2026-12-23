@@ -123,7 +123,7 @@ const Kitchen = (() => {
     }
   }
 
-  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock;
+  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock && (!RECIPES[id].city || S.prestige > 0);
   function recipeCard(id, r, isPrep) {
     const can = hasAll(r.need);
     return el('div', { class: 'card' },
@@ -155,7 +155,7 @@ const Kitchen = (() => {
   function pantry() {
     UI.open('Pantry', body => {
       const groups = [['Farm', ['tomato', 'lettuce', 'onion', 'carrot', 'potato', 'wheat', 'egg', 'milk', 'feed']], ['Catch and whole animals', ['sardine', 'trout', 'salmon', 'tuna', 'chicken_whole', 'beef_side']],
-        ['Prepared', ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'flour', 'bun', 'cheese']],
+        ['Prepared', ['chopped_tomato', 'chopped_lettuce', 'chopped_onion', 'chopped_carrot', 'chopped_potato', 'flour', 'bun', 'cheese', 'rice']],
         ['Meat and fish cuts', ['fish_fillet', 'salmon_fillet', 'tuna_steak', 'chicken_breast', 'chicken_wings', 'drumsticks', 'steak', 'ribs', 'ground_beef']], ['Materials', ['wood', 'stone']]];
       body.append(el('p', {}, `The fridge holds up to ${fridgeCap()} of each ingredient.`));
       for (const [name, ids] of groups) {
