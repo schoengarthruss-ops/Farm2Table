@@ -2,7 +2,7 @@
 // Guests, orders, serving and the star rating.
 const Restaurant = (() => {
   const guests = [], carry = [];
-  let nextGuest = 4, gid = 0;
+  let nextGuest = 4, gid = 0, rush = 0;   // rush: seconds of extra custom after a good write-up
   const DOOR = [26, 27];
   const NAMES = ['Ava', 'Ben', 'Cleo', 'Dev', 'Eli', 'Fern', 'Gus', 'Hana', 'Ivy', 'Jo', 'Kai', 'Lou', 'Mina', 'Nico', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sol', 'Tess'];
   const SHIRTS = ['#c4492f', '#3b82b8', '#4d8f3a', '#7a55a8', '#d98a1f', '#2f8f8a', '#b0507a', '#555d6b'];
@@ -18,7 +18,13 @@ const Restaurant = (() => {
     Sound.play('bell');
   }
 
-  function spawn() {
+  // is the next arrival somebody special?
+  function vipDue() {
+    if (S.stats.dishes < VIP.after || guests.some(g => g.vip)) return false;
+    return S.sinceVip >= VIP.gap && (S.sinceVip >= VIP.sure || Math.random() < VIP.chance);
+  }
+
+  function spawn(forced) {
     const free = []; for (let i = 0; i < tableCount(); i++) if (!guests.some(g => g.table === i)) free.push(i);
     const menu = menuList();
     if (!free.length || !menu.length) return;
@@ -29,20 +35,45 @@ const Restaurant = (() => {
     let roll = Math.random() * weights.reduce((a, b) => a + b, 0), order = menu[0];
     for (let i = 0; i < menu.length; i++) { roll -= weights[i]; if (roll <= 0) { order = menu[i]; break; } }
     if (!S.stats.dishes) order = S.pass.map(p => p.id).find(id => menu.includes(id)) || order;
-    Object.assign(g, { id: ++gid, table, state: 'coming', order, name: NAMES[Math.floor(Math.random() * NAMES.length)],
-      shirt: SHIRTS[gid % SHIRTS.length], skin: SKINS[Math.floor(Math.random() * SKINS.length)], patience: 0, max: 0, t: 0 });
+    const kinds = Object.keys(VIPS), vip = forced || (vipDue() ? kinds[Math.floor(Math.random() * kinds.length)] : null), v = VIPS[vip];
+    // royalty wants the best thing on the menu that the kitchen can manage
+    if (vip === 'royal') { const can = id => hasAll(RECIPES[id].need) ? 1 : 0; order = [...menu].sort((a, b) => can(b) - can(a) || RECIPES[b].price - RECIPES[a].price)[0]; }
+    Object.assign(g, { id: ++gid, table, state: 'coming', order, vip, name: v ? v.n : NAMES[Math.floor(Math.random() * NAMES.length)],
+      shirt: v ? v.look.shirt : SHIRTS[gid % SHIRTS.length], skin: SKINS[Math.floor(Math.random() * SKINS.length)], patience: 0, max: 0, t: 0 });
     const [tx, ty] = TABLE_POS[table];
-    if (!sendTo(g, around({ x: tx, y: ty, w: 1, h: 1 }), () => { g.state = 'waiting'; g.max = g.patience = 120 + RECIPES[g.order].cook * 2; Sound.play('bell'); })) return;
+    if (!sendTo(g, around({ x: tx, y: ty, w: 1, h: 1 }), () => { g.state = 'waiting'; g.max = g.patience = (120 + RECIPES[g.order].cook * 2) * (v?.patience || 1); Sound.play('bell'); })) return;
     guests.push(g);
+    if (v) { S.sinceVip = 0; UI.toast(`${v.i} Special guest: ${v.n}, ${v.t.toLowerCase()}! ${v.d}`, 'vip'); Sound.play('fanfare'); }
+    else S.sinceVip++;
+    return g;
   }
 
-  function review(stars, text) {
-    S.reviews.unshift({ s: stars, t: text, d: S.today.day });
+  // what a happy special guest leaves behind
+  const PRESENTS = [{ wood: 10, stone: 8 }, { egg: 6, milk: 4 }, { salmon: 2, tuna: 1 }, { steak: 2, cheese: 2 }];
+  function perk(g, stars) {
+    const v = VIPS[g.vip];
+    S.vips[g.vip] = (S.vips[g.vip] || 0) + 1;
+    if (g.vip === 'critic') UI.toast(`${v.i} ${v.n} gave you ${'★'.repeat(stars)}, counted ${v.weight} times.`, stars >= 4 ? 'vip' : 'bad');
+    else if (g.vip === 'royal') UI.toast(`${v.i} ${v.n} paid four times the price.`, 'vip');
+    else if (g.vip === 'blogger') {
+      if (stars < 4) return UI.toast(`${v.i} ${v.n} did not post about it.`);
+      rush = 90; nextGuest = Math.min(nextGuest, 4);
+      UI.toast(`${v.i} ${v.n}'s post is a hit! A rush of guests is on the way.`, 'vip');
+    } else if (g.vip === 'gardener') {
+      if (stars < 3) return UI.toast(`${v.i} ${v.n} left without a word.`);
+      const got = Object.entries(PRESENTS[Math.floor(Math.random() * PRESENTS.length)]).map(([id, n]) => [id, give(id, n, 0.9)]).filter(([, n]) => n);
+      if (!got.length) { earn(60); return UI.toast(`${v.i} Your stores are full, so ${v.n} left you 60🪙.`, 'vip'); }
+      UI.toast(`${v.i} ${v.n} left you a present: ${got.map(([id, n]) => `${n} ${ITEMS[id].i} ${ITEMS[id].n.toLowerCase()}`).join(', ')}.`, 'vip');
+    }
+  }
+
+  function review(stars, text, weigh = 1) {
+    S.reviews.unshift({ s: stars, t: text, d: S.today.day, k: weigh });
     S.reviews.length = Math.min(S.reviews.length, 30);
     S.reviewCount++;
     // recent reviews count most; a few imaginary 3-star ones stop one visit swinging the score wildly
     let sum = 3 * 4, weight = 4;
-    S.reviews.forEach((r, i) => { const w = 1 - i / 40; sum += r.s * w; weight += w; });
+    S.reviews.forEach((r, i) => { const w = (1 - i / 40) * (r.k || 1); sum += r.s * w; weight += w; });
     S.rating = Math.round(sum / weight * 100) / 100;
   }
 
@@ -62,18 +93,47 @@ const Restaurant = (() => {
   function deliver(g, plate) {
     const r = RECIPES[g.order], waited = 1 - g.patience / g.max, age = S.t - plate.at;
     let score = 1.4 + plate.q * 3.4 + (waited < 0.4 ? 0.6 : waited < 0.7 ? 0.2 : -0.5) + S.up.decor * 0.18 - (age > 100 ? 0.7 : 0);
-    const stars = clamp(Math.round(score), 1, 5);
-    const pay = Math.round(r.price * (0.7 + plate.q * 0.5));
+    const stars = clamp(Math.round(score), 1, 5), v = VIPS[g.vip];
+    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1));
     const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4)) : 0;
     earn(pay + tip);
     S.stats.dishes++; S.today.dishes++;
     const words = stars === 5 ? ['Incredible!', 'Best meal in town.', 'Tastes like the farm.'] : stars === 4 ? ['Really good.', 'Would come back.'] : stars === 3 ? ['It was fine.', 'Decent enough.']
       : age > 100 ? ['It arrived cold.'] : waited > 0.7 ? ['So slow.'] : ['Not well made.'];
-    review(stars, `${g.name}: ${r.n} — ${words[Math.floor(Math.random() * words.length)]}`);
+    review(stars, `${g.name}: ${r.n} — ${words[Math.floor(Math.random() * words.length)]}`, v?.weight);
+    if (v) perk(g, stars);
+    rewardMilestones();
     g.state = 'eating'; g.t = 9;
     Sound.play('coin');
     Game.float({ x: TABLE_POS[g.table][0], y: TABLE_POS[g.table][1] }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
     for (const id in RECIPES) if (RECIPES[id].unlock === S.stats.dishes) UI.toast(`📖 New recipe unlocked: ${RECIPES[id].n}! Add it in the Menu.`, 'good');
+  }
+
+  // pay out every dishes-served bonus that has been reached and not yet paid
+  function rewardMilestones() {
+    let coins = 0, wood = 0, stone = 0, at = 0;
+    while (S.stats.dishes >= milestone(S.milestones)[0]) {
+      const m = milestone(S.milestones++);
+      at = m[0]; coins += m[1]; wood += m[2]; stone += m[3];
+    }
+    if (!at) return;
+    earn(coins); give('wood', wood, 1); give('stone', stone, 1);
+    UI.toast(`🏆 ${at} dishes served! Bonus: ${coins}🪙 ${wood}🪵 ${stone}🪨`, 'vip'); Sound.play('fanfare');
+  }
+
+  function milestones() {
+    UI.open('Milestones', body => {
+      const [next] = milestone(S.milestones), from = S.milestones ? milestone(S.milestones - 1)[0] : 0, served = S.stats.dishes;
+      const shown = Math.max(MILESTONES.length, S.milestones + 3);
+      body.append(
+        el('p', {}, `Dishes served: ${served}. ${next > served ? `Next bonus in ${next - served}.` : 'Your next dish collects a bonus.'}`),
+        el('div', { class: 'progress' }, el('i', { style: `width:${clamp((served - from) / (next - from), 0, 1) * 100}%` })),
+        el('div', { class: 'grid' }, Array.from({ length: shown }, (_, i) => {
+          const [at, coins, wood, stone] = milestone(i), done = i < S.milestones;
+          return el('div', { class: 'card' }, el('h3', {}, `${done ? '✅' : '🏆'} ${at} dishes`),
+            el('div', { class: 'sub' }, `${coins}🪙 ${wood}🪵 ${stone}🪨`), el('div', { class: 'sub' }, done ? 'Collected' : i === S.milestones ? 'Next' : 'Locked'));
+        })));
+    }, { pause: true });
   }
 
   // Pick up the plates that someone is waiting for; extras fill the tray after.
@@ -98,8 +158,8 @@ const Restaurant = (() => {
 
   function tick(dt, patienceDt) {
     if (S.open) {
-      nextGuest -= dt;
-      if (nextGuest <= 0) { spawn(); nextGuest = rnd(22, 36) * (1.7 - S.rating / 5); }
+      nextGuest -= dt; rush -= dt;
+      if (nextGuest <= 0) { spawn(); nextGuest = rush > 0 ? rnd(6, 10) : rnd(22, 36) * (1.7 - S.rating / 5); }
     }
     for (const g of [...guests]) {
       walk(g, dt);
@@ -107,7 +167,7 @@ const Restaurant = (() => {
         g.patience -= patienceDt;
         if (g.patience <= 0) {
           S.stats.lost++;
-          review(1, `${g.name}: waited for ${RECIPES[g.order].n} and gave up.`);
+          review(1, `${g.name}: waited for ${RECIPES[g.order].n} and gave up.`, VIPS[g.vip]?.weight);
           UI.toast(`😠 ${g.name} gave up waiting for ${RECIPES[g.order].n}.`, 'bad'); Sound.play('bad');
           leave(g);
         }
@@ -127,11 +187,15 @@ const Restaurant = (() => {
             ? el('button', { class: S.menu[id] ? 'go' : '', onclick: () => { S.menu[id] = !S.menu[id]; UI.refresh(); } }, S.menu[id] ? '✓ On the menu' : 'Add to menu')
             : el('span', {}, `🔒 Serve ${r.unlock} dishes`)));
       })));
+      body.append(el('div', { class: 'row' }, el('button', { class: 'go', onclick: () => milestones() }, '🏆 Dishes served milestones')));
+      body.append(el('h3', { class: 'sec' }, 'Rare guests'), el('p', {}, `After ${VIP.after} dishes, someone special drops by now and then. Look for the sparkles and the gold order.`),
+        el('div', { class: 'grid' }, Object.entries(VIPS).map(([id, v]) => el('div', { class: 'card' },
+          el('h3', {}, `${v.i} ${v.n}`), el('div', { class: 'sub' }, `${v.t}. ${v.d}`), el('div', { class: 'sub' }, S.vips[id] ? `Served ${S.vips[id]}×` : 'Not served yet')))));
       body.append(el('h3', { class: 'sec' }, `Restaurant rating ${S.rating.toFixed(1)} ${UI.stars(S.rating)} · ${S.reviewCount} reviews`));
       if (!S.reviews.length) body.append(el('p', {}, 'No reviews yet.'));
       for (const r of S.reviews.slice(0, 12)) body.append(el('div', {}, el('span', { class: 'stars' }, UI.stars(r.s)), ' ', r.t));
     }, { pause: true });
   }
 
-  return { guests, carry, tick, toggle, serve, deliver, pickUp, menu, menuList, review };
+  return { guests, carry, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
 })();

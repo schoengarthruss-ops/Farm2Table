@@ -95,8 +95,8 @@ const Farm = (() => {
   function useNode(kind, i) {
     const mat = kind === 'tree' ? 'wood' : 'stone';
     if (nodes[kind][i] > S.t) { UI.toast(kind === 'tree' ? 'This tree is growing back.' : 'This rock is still rubble.'); return; }
-    Mini.gather(kind, good => {
-      const n = 2 + good + S.up.tools * (1 + Math.floor(good / 2));
+    Mini.gather(kind, (good, gold) => {
+      const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2));
       give(mat, n, 1); nodes[kind][i] = S.t + 75;
       UI.toast(`+${n} ${ITEMS[mat].i} ${ITEMS[mat].n}`, 'good');
     });

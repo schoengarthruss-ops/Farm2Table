@@ -401,7 +401,8 @@ const Mini = (() => {
         Art.emoji(c, '☀️', 620, 62, 56); Art.emoji(c, '🌳', 40, 140, 70); Art.emoji(c, '🌲', 110, 148, 54);
         c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 3;
         for (let i = 0; i < 16; i++) { const x = (i * 97 + t * 18) % W, y = 195 + Art.seeded(i, 7) * 220; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14, y - 7, x + 28, y); c.stroke(); }
-        Art.rect(c, 0, 360, 190, 24, '#9c6b3f', 4); Art.emoji(c, '🧑‍🍳', 110, 322, 68);
+        Art.rect(c, 0, 360, 190, 24, '#9c6b3f', 4);
+        c.save(); c.translate(112, 344); c.scale(1.5, 1.5); Art.chef(c, { x: 0, y: 0, dir: 'right', step: 0 }); c.restore();
         const bx = 380, by = 265 + Math.sin(t * 2.4) * 4 + (phase === 'bite' ? Math.sin(t * 34) * 10 : 0);
         c.strokeStyle = '#4a2f1d'; c.lineWidth = 6; c.beginPath(); c.moveTo(135, 320); c.lineTo(225, 190); c.stroke();
         if (phase !== 'cast') {
@@ -442,32 +443,108 @@ const Mini = (() => {
     run('Milking', 'Click the left and right sides of the screen in turn until the pail is full.', g);
   }
 
-  // ---- chopping trees and breaking rocks: stop the marker in the zone ----
+  // ---- chopping trees and breaking rocks: hit the marked spots -----------
   function gather(kind, done) {
-    let pos = 0, dir = 1, hits = 0, good = 0, shake = 0, zone = rnd(0.25, 0.65);
-    const width = 0.2;
-    const strike = () => {
-      if (g.over()) return;
-      const hit = pos >= zone && pos <= zone + width;
-      hits++; if (hit) good++; shake = 0.25; Sound.play(hit ? 'chop' : 'thunk'); zone = rnd(0.1, 0.7);
-      if (hits >= 4) { Sound.play('good'); g.finish(() => done(good)); }
+    const tree = kind === 'tree', SPOTS = 6, R = 36;
+    const chips = [], marks = [];
+    let spot = null, shown = 0, hits = 0, gold = 0, shake = 0, swing = 0, fall = 0, struck = [0, 0];
+
+    function next() {
+      if (shown >= SPOTS) {
+        spot = null; Sound.play('good');
+        return g.finish(() => done(Math.round(hits * 4 / SPOTS), gold), 1100);
+      }
+      let x, y;
+      do { x = tree ? rnd(322, 398) : rnd(255, 465); y = tree ? rnd(170, 345) : rnd(195, 335); }
+      while (spot && Math.hypot(x - spot.x, y - spot.y) < 70);
+      const rare = Math.random() < 0.15, life = !shown ? 2.4 : rare ? 1.1 : 1.6;
+      spot = { x, y, gold: rare, life, left: life };
+      shown++;
+    }
+    function strike(x, y) {
+      if (g.over() || !spot) return;
+      swing = 1; struck = [x, y];
+      if (Math.hypot(x - spot.x, y - spot.y) > R + 8) { spot.left -= 0.25; Sound.play('thunk'); return; }   // a miss costs a little time
+      hits++; if (spot.gold) gold++;
+      shake = 0.25; Sound.play(spot.gold ? 'coin' : 'chop');
+      marks.push({ x: spot.x, y: spot.y, tilt: rnd(-0.5, 0.5) });
+      for (let i = 0; i < 12; i++) chips.push({ x: spot.x, y: spot.y, vx: rnd(-240, 240), vy: rnd(-330, -60), size: rnd(5, 12), color: spot.gold ? '#ffd21f' : tree ? (i % 2 ? '#e8c68c' : '#a86a34') : (i % 2 ? '#d3d7df' : '#7d838f') });
+      next();
+    }
+
+    const shape = (c, points, fill, stroke, lw = 5) => {
+      c.beginPath(); points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+      c.fillStyle = fill; c.fill();
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); }
     };
+    function drawTree(c) {
+      shape(c, [[282, 396], [312, 360], [316, 90], [404, 90], [408, 360], [438, 396], [390, 388], [360, 398], [330, 388]], '#8a5428', '#3b2010');
+      shape(c, [[380, 92], [404, 92], [408, 360], [430, 390], [388, 382]], '#6b3d22');
+      c.strokeStyle = '#5b2c0f'; c.lineWidth = 4; c.lineCap = 'round';
+      for (const [x, y, h] of [[332, 130, 50], [352, 210, 70], [338, 300, 40], [378, 150, 40], [372, 280, 66], [392, 225, 34]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 6, y + h / 2, x, y + h); c.stroke(); }
+      for (const m of marks) {   // a notch of pale wood where the axe bit
+        c.save(); c.translate(m.x, m.y); c.rotate(m.tilt);
+        shape(c, [[-24, 0], [0, -9], [24, 0], [0, 9]], '#f0d4a4', '#3b2010', 3);
+        c.restore();
+      }
+      for (const [x, y, r, col] of [[268, 74, 62, '#2f6b26'], [452, 74, 62, '#2f6b26'], [360, 30, 92, '#357a2b'], [312, 74, 56, '#3f8a30'], [410, 72, 56, '#3f8a30']]) Art.oval(c, x, y, r, r * 0.8, col, '#23461d', 4);
+      for (const [x, y] of [[300, 40], [384, 16], [430, 64], [262, 76], [352, 74]]) Art.oval(c, x, y, 20, 13, '#63b044');
+    }
+    function drawRock(c) {
+      shape(c, [[196, 388], [184, 292], [222, 204], [296, 152], [404, 140], [486, 184], [536, 278], [522, 388]], '#9aa0aa', '#3f434c', 6);
+      shape(c, [[222, 204], [296, 152], [404, 140], [360, 196], [268, 226]], '#c3c8d2');
+      shape(c, [[486, 184], [536, 278], [522, 388], [440, 388], [462, 260]], '#7d838f');
+      c.strokeStyle = 'rgba(63,67,76,.55)'; c.lineWidth = 3;
+      for (const line of [[[268, 226], [250, 300], [272, 352]], [[360, 196], [420, 232], [462, 260]], [[300, 372], [360, 350], [396, 388]]]) { c.beginPath(); line.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+      c.strokeStyle = '#2b2e36'; c.lineWidth = 5; c.lineCap = 'round';
+      for (const m of marks) {   // a jagged split through each blow, with one short branch
+        const a = m.tilt * 3 + m.x, at = (along, off) => [m.x + Math.cos(a) * along - Math.sin(a) * off, m.y + Math.sin(a) * along + Math.cos(a) * off];
+        for (const line of [[[-34, 3], [-20, -5], [-8, 4], [5, -3], [17, 6], [33, -2]], [[5, -3], [9, -15], [19, -21]]]) { c.beginPath(); line.forEach((q, i) => i ? c.lineTo(...at(...q)) : c.moveTo(...at(...q))); c.stroke(); }
+        Art.oval(c, m.x, m.y, 6, 5, '#565b66');
+      }
+    }
+
     const g = {
-      down: strike, space: strike,
-      update(dt) { pos += dir * dt * 0.95; if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; } shake = Math.max(0, shake - dt); },
+      down: strike,
+      peek: () => ({ spot: spot && { x: spot.x, y: spot.y } }),
+      update(dt) {
+        if (spot) { spot.left -= dt; if (spot.left <= 0) next(); }
+        if (g.over()) fall += dt;
+        shake = Math.max(0, shake - dt); swing = Math.max(0, swing - dt * 5);
+        for (const p of chips) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
+        while (chips.length && chips[0].y > H + 20) chips.shift();
+      },
       draw(c) {
-        Art.rect(c, 0, 0, W, H, kind === 'tree' ? '#7fb765' : '#a7a9ae');
-        Art.oval(c, 360, 300, 150, 30, 'rgba(0,0,0,.2)');
-        Art.emoji(c, kind === 'tree' ? '🌳' : '🪨', 360 + Math.sin(shake * 90) * 10, 195, 210);
-        Art.emoji(c, kind === 'tree' ? '🪓' : '⛏️', 520 - shake * 300, 250, 90);
-        Art.rect(c, 110, 350, 500, 36, '#fff', 14, '#6b4526', 3);
-        Art.rect(c, 114 + zone * 492, 354, width * 492, 28, '#7ddc5a', 8);
-        Art.rect(c, 112 + pos * 490, 344, 7, 48, '#3b2a1a', 3);
-        banner(c, `Swing ${Math.min(4, hits + 1)} of 4 · hits ${good}`);
-        tip(114 + (zone + width / 2) * 492, 340, Math.PI / 2, pos >= zone && pos <= zone + width ? 'CLICK!' : 'Wait…');
+        Art.rect(c, 0, 0, W, H, tree ? '#a9d8f0' : '#c9d3dd');
+        Art.rect(c, 0, 340, W, H - 340, tree ? '#7fb765' : '#a99a82');
+        for (let i = 0; i < 26; i++) { const x = Art.seeded(i, 3) * W, y = 350 + Art.seeded(i, 8) * 84; Art.rect(c, x, y, tree ? 4 : 10, tree ? 12 : 6, tree ? '#5c9c37' : '#8b7d68', 3); }
+        Art.oval(c, 360, 392, 190, 24, 'rgba(0,0,0,.22)');
+        const wobble = Math.sin(shake * 90) * 8;
+        if (tree) {
+          c.save(); c.translate(360 + wobble, 396); c.rotate(Math.min(1.45, fall * fall * 2.2)); c.translate(-360, -396);
+          drawTree(c); c.restore();
+        } else if (!fall) { c.save(); c.translate(wobble, 0); drawRock(c); c.restore(); }
+        else for (const s of [-1, 1]) {   // split down the middle
+          c.save(); c.translate(360 + s * Math.min(70, fall * 190), 388); c.rotate(s * Math.min(0.3, fall * 0.8)); c.translate(-360, -388);
+          c.beginPath(); c.rect(s < 0 ? 0 : 360, 0, 360, H); c.clip(); drawRock(c); c.restore();
+        }
+        for (const p of chips) Art.rect(c, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, p.color, 2);
+        if (swing > 0) { c.save(); c.translate(struck[0] + 40, struck[1] + 26); c.rotate(-swing * 1.1); Art.emoji(c, tree ? '🪓' : '⛏️', -10, -26, 70); c.restore(); }
+        if (spot) {
+          const { x, y } = spot, col = spot.gold ? '#ffd21f' : '#fff', k = Math.max(0, spot.left / spot.life);
+          Art.oval(c, x, y, R, R, spot.gold ? 'rgba(255,210,31,.45)' : 'rgba(255,255,255,.28)', '#3b2010', 7);
+          Art.oval(c, x, y, R, R, null, col, 3);
+          Art.oval(c, x, y, R + 30 * k, R + 30 * k, null, col, 3);   // the ring closes as time runs out
+          Art.oval(c, x, y, 11, 11, spot.gold ? '#ffd21f' : '#ff5a3c', '#3b2010', 3);
+          if (spot.gold) Art.emoji(c, '✨', x + 28, y - 30, 30);
+          if (shown <= 2) tip(x - R - 26, y, 0, 'Click!');
+        }
+        banner(c, g.over() ? (tree ? 'Timber!' : 'Cracked it!') : `Hit the spots · ${shown} of ${SPOTS}`);
+        say(`Hits ${hits}${gold ? ` · gold ${gold}` : ''}`, 640, 410, 20);
       }
     };
-    run(kind === 'tree' ? 'Chopping a tree' : 'Breaking a rock', 'Click (or press Space) while the marker is in the green zone.', g);
+    run(tree ? 'Chopping a tree' : 'Breaking a rock', 'Click each marked spot before its ring closes. Gold spots give extra.', g);
+    next();
   }
 
   return { chop, butcher, clean, fishing, milk, gather, key, run, say, tip, banner, get live() { return live; } };

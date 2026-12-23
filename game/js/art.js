@@ -131,29 +131,73 @@ const Art = (() => {
   ];
   const HATS = {
     chef: ['....owwwwwwo....', '...owwwwwwwwo...', '...owwwwwwwwo...', '....owddddwo....', '....oooooooo....'],
-    straw: ['................', '................', '....oyyyyyyo....', '...oykkkkkkyo...', '.oyyyyyyyyyyyyo.', '..oooooooooooo..']
+    straw: ['................', '................', '....oyyyyyyo....', '...oykkkkkkyo...', '.oyyyyyyyyyyyyo.', '..oooooooooooo..'],
+    crown: ['................', '....o..oo..o....', '...oyooyyooyo...', '...oyyyyyyyyo...', '...oyqyyyyqyo...', '...oooooooooo...'],
+    beret: ['................', '........o.......', '.....oooooo.....', '...ooqqqqqqoo...', '..oqqqqqqqqqqo..', '..oooooooooooo..'],
+    cap:   ['................', '................', '.....oooooo.....', '....ojjwwjjo....', '...ojjjwwjjjo...', '...oooooooooooo.'],
+    cowboy: ['.....oooooo.....', '....oxxxxxxo....', '....oxxxxxxo....', '....okkkkkko....', 'oo..oxxxxxxo..oo', 'oxxxxxxxxxxxxxxo', '.oooooooooooooo.'],
+    tophat: ['....oooooooo....', '....ozzzzzzo....', '....ozzzzzzo....', '....ozzzzzzo....', '....oqqqqqqo....', '..oooooooooooo..']
+  };
+  // hair that goes beyond the basic cut: [first row, pixels] for each way of facing
+  const STYLES = {
+    long: {
+      down: [12, ['..oh........ho..', '.ohho......ohho.', '.ohho......ohho.', '.ohho......ohho.', '.ohho......ohho.', '.ohho......ohho.', '..oo........oo..']],
+      up: [13, ['..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '...ohhhhhhhho...', '....oooooooo....']],
+      side: [12, ['..ohhh..........', '..ohhhh.........', '..ohhhh.........', '..ohhhh.........', '..ohhh..........', '...ooo..........']]
+    },
+    ponytail: {
+      down: [8, ['.............oo.', '............ohho', '.............oho', '.............oho', '.............oho', '..............o.']],
+      up: [10, ['.......oo.......', '......oqqo......', '......ohho......', '......ohho......', '......ohho......', '......ohho......', '.......ho.......', '.......o........']],
+      side: [8, ['..oo............', '.ohho...........', 'ohhq............', 'ohho............', 'ohho............', '.oo.............']]
+    },
+    spiky: Object.fromEntries(['down', 'up', 'side'].map(d => [d, [3, ['.....o...o..o...', '....oho.oho.ho..', '....ohhohhhohho.']]]))
   };
   const people = new Map();
   function sprite(dir, frame, look) {
-    const key = [dir, frame, look.shirt, look.skin, look.hair, look.hat, look.apron].join('|');
+    const key = [dir, frame, look.shirt, look.skin, look.hair, look.hat, look.apron, look.style, look.extra].join('|');
     let img = people.get(key);
     if (img) return img;
-    const pal = { o: '#3b2010', h: look.hair, s: look.skin, e: '#2a1a12', r: '#e8907a', c: look.shirt, a: look.apron || look.shirt, p: '#4a5a8a', b: '#6b3d22', w: '#ffffff', d: '#c9ced8', y: '#e8c158', k: '#a8582c' };
+    const pal = { o: '#3b2010', h: look.hair, s: look.skin, e: '#2a1a12', r: '#e8907a', c: look.shirt, a: look.apron || look.shirt, p: '#4a5a8a', b: '#6b3d22', w: '#ffffff', d: '#c9ced8', y: '#e8c158', k: '#a8582c', q: '#b0342a', j: '#ff6fbf', x: '#a86a34', z: '#2a2a33' };
     const body = pic([...HEAD[dir], ...BODY[dir], ...LEGS[frame]], pal);
     img = canvas(16, 25); const g = img.getContext('2d');
     g.drawImage(body, 0, 4);
-    if (look.hat) g.drawImage(pic(HATS[look.hat], pal), 0, look.hat === 'chef' ? 1 : 3);
+    const cut = STYLES[look.style]?.[dir];
+    if (cut) g.drawImage(pic(cut[1], pal), 0, cut[0]);
+    face(g, dir, look);
+    if (look.hat) g.drawImage(pic(HATS[look.hat], pal), 0, look.hat === 'straw' ? 3 : 1);
     people.set(key, img);
     return img;
+  }
+  // glasses and the like, painted over the eyes (nothing to see from behind)
+  function face(g, dir, look) {
+    if (!look.extra || look.extra === 'none' || dir === 'up') return;
+    const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const eyes = dir === 'side' ? [10] : [5, 10];
+    if (look.extra === 'glasses') {
+      for (const x of eyes) { p(x - 1, 10, 3, 1, '#2a2a33'); p(x - 1, 13, 3, 1, '#2a2a33'); p(x - 1, 11, 1, 2, '#2a2a33'); p(x + 1, 11, 1, 2, '#2a2a33'); }
+      if (dir === 'down') p(7, 11, 2, 1, '#2a2a33'); else p(6, 11, 3, 1, '#2a2a33');
+    } else if (look.extra === 'shades') {
+      for (const x of eyes) { p(x - 1, 11, 3, 2, '#16161c'); p(x - 1, 11, 1, 1, '#8fd8ff'); }
+      if (dir === 'down') p(7, 11, 2, 1, '#16161c'); else p(6, 11, 3, 1, '#16161c');
+    } else if (look.extra === 'moustache') {
+      if (dir === 'down') { p(6, 13, 4, 1, look.hair); p(5, 14, 2, 1, look.hair); p(9, 14, 2, 1, look.hair); }
+      else { p(10, 13, 4, 1, look.hair); p(10, 14, 1, 1, look.hair); }
+    }
   }
   const HAIR = ['#6b3d22', '#2f2420', '#c9732e', '#e0b64a', '#8a3b2a', '#555a66', '#a0522d'];
   function person(c, w, shirt, opts = {}) {
     const x = w.x * T, y = w.y * T, moving = w.path && w.path.length;
     const dir = w.dir || 'down';
     const frame = moving ? [1, 0, 2, 0][Math.floor(w.step * 9) % 4] : 0;
-    const look = { shirt, skin: opts.skin || '#f2c196', hair: opts.hair || HAIR[(w.id || shirt.charCodeAt(2)) % HAIR.length], hat: opts.hat === 'chef' ? 'chef' : opts.hat ? 'straw' : null, apron: opts.apron ? '#f4efe2' : null };
+    const look = { shirt, skin: opts.skin || '#f2c196', hair: opts.hair || HAIR[(w.id || shirt.charCodeAt(2)) % HAIR.length], hat: HATS[opts.hat] ? opts.hat : opts.hat ? 'straw' : null, apron: typeof opts.apron === 'string' ? opts.apron : opts.apron ? '#f4efe2' : null, style: opts.style, extra: opts.extra };
     shadow(c, x, y + 14, 36);
     put(c, sprite(dir === 'left' || dir === 'right' ? 'side' : dir, frame, look), x - 24, y - 60 - (moving && frame === 0 ? A : 0), dir === 'left');
+  }
+
+  // your own chef, in whatever they have on
+  function chef(c, w, look = S.look) {
+    const pick = slot => STYLE[slot].items[look[slot]] || Object.values(STYLE[slot].items)[0];
+    person(c, w, pick('shirt')[2], { skin: pick('skin')[2], hair: pick('hair')[2], hat: look.hat === 'none' ? null : look.hat, apron: pick('apron')[2], style: look.hairstyle, extra: look.extra });
   }
 
   // ---- animals --------------------------------------------------------------
@@ -273,6 +317,63 @@ const Art = (() => {
     make(16, 20, (p, box) => { box(1, 3, 14, 17, '#8a3b5a'); box(3, 0, 10, 6, '#e8c158'); box(3, 7, 10, 6, '#202229'); p(5, 9, 6, 2, '#7cc444'); p(3, 15, 10, 3, '#3b2010'); })
   ];
 
+  // ---- floors, walls and rugs (the styles are listed in DECOR) --------------
+  const styleOf = (slot, id) => (DECOR[slot].items[id] || Object.values(DECOR[slot].items)[0])[2];
+  const painter = g => (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+
+  function floorTile(p, X, Y, x, y, st) {
+    if (st.kind === 'planks') {
+      for (let k = 0; k < N; k += 8) { p(X, Y + k, N, 8, (y * 2 + k / 8) % 3 ? st.a : st.b); p(X, Y + k + 7, N, 1, st.line); p(X, Y + k, N, 1, st.hi); p(X + ((x * 7 + y * 3 + k) % 14) + 1, Y + k, 1, 7, st.line); }
+    } else if (st.kind === 'check') {
+      for (const [a, b, col] of [[0, 0, st.a], [8, 8, st.a], [8, 0, st.b], [0, 8, st.b]]) p(X + a, Y + b, 8, 8, col);
+      p(X, Y, N, 1, st.line); p(X, Y, 1, N, st.line);
+    } else if (st.kind === 'parquet') {
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+        const X0 = X + i * 8, Y0 = Y + j * 8;
+        p(X0, Y0, 8, 8, st.line);
+        for (let k = 0; k < 2; k++) if ((i + j) % 2) p(X0, Y0 + k * 4, 7, 3, k ? st.b : st.a); else p(X0 + k * 4, Y0, 3, 7, k ? st.b : st.a);
+      }
+    } else if (st.kind === 'carpet') {
+      p(X, Y, N, N, st.a); p(X + 7, Y + 5, 2, 6, st.b); p(X + 5, Y + 7, 6, 2, st.b); p(X + 7, Y + 7, 2, 2, st.hi);
+      for (const [a, b] of [[0, 0], [14, 0], [0, 14], [14, 14]]) p(X + a, Y + b, 2, 2, st.b);
+    } else {   // polished slabs with veins
+      p(X, Y, N, N, st.a);
+      for (let i = 0; i < 2; i++) { let a = seeded(x + i * 9, y) * 10 | 0; const b = seeded(x, y + i * 7) * 9 | 0; for (let k = 0; k < 6; k++, a++) p(X + (a % 15), Y + b + (k >> 1) + 1, 2, 1, st.b); }
+      p(X + 2, Y + 2, 3, 1, '#ffffff99'); p(X, Y, N, 1, st.line); p(X, Y, 1, N, st.line);
+    }
+  }
+  // the wall face you can see
+  function wallFace(p, X, Y, x, st) {
+    p(X, Y, N, N, st.mortar); p(X, Y, N, 5, st.cap); p(X, Y + 4, N, 1, st.capLine);
+    if (st.kind === 'stripes') { p(X, Y + 5, N, 11, st.face); for (let i = 1; i < N; i += 4) p(X + i, Y + 5, 2, 9, st.hi); p(X, Y + 14, N, 2, st.seam); }
+    else if (st.kind === 'panel') { p(X, Y + 5, N, 11, st.face); p(X, Y + 7, N, 1, st.hi); p(X, Y + 8, N, 1, st.seam); for (const i of [2, 10]) { p(X + i, Y + 10, 4, 5, st.seam); p(X + i + 1, Y + 11, 2, 3, st.face); } }
+    else { for (let k = 5; k < N; k += 4) { p(X, Y + k, N, 3, st.face); p(X, Y + k, N, 1, st.hi); } p(X + (x % 2 ? 4 : 11), Y + 5, 1, N - 5, st.seam); }
+  }
+  // the top of a wall running up and down
+  function wallSide(p, X, Y, left, right, st) {
+    p(X, Y, N, N, '#3b2010');
+    p(X + (left ? 0 : 1), Y, N - 2 + (left ? 1 : 0) + (right ? 1 : 0), N, st.side); p(X + 3, Y, 1, N, st.sideDark); p(X + 12, Y, 1, N, st.sideDark); p(X + 4, Y, 2, N, st.sideHi);
+  }
+  function rug(p, x, y, w, h, st) {
+    if (!st) return;
+    p(x, y, w, h, st.edge); p(x + 3, y + 3, w - 6, h - 6, st.trim); p(x + 5, y + 5, w - 10, h - 10, st.body);
+    if (st.check) for (let j = 5; j < h - 5; j += 4) for (let i = 5; i < w - 5; i += 4) { if ((i + j) % 8 === 2) p(x + i, y + j, Math.min(4, w - 5 - i), Math.min(4, h - 5 - j), st.check); }
+    else for (let j = 14; j < h - 14; j += 14) { p(x + w / 2 - 3, y + j, 6, 6, st.trim); p(x + w / 2 - 1, y + j + 2, 2, 2, st.edge); }
+    for (let i = 1; i < w; i += 4) { p(x + i, y - 2, 1, 2, st.trim); p(x + i, y + h, 1, 2, st.trim); }
+  }
+  // a little cut-away of the restaurant, for the style shop: kitchen on the left, dining room on the right
+  function room(look) {
+    const W = 8, H = 5, cv = canvas(W * N, H * N), g = cv.getContext('2d'), p = painter(g);
+    const kitchen = styleOf('kitchen', look.kitchen), dining = styleOf('floor', look.floor), wall = styleOf('wall', look.wall);
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) floorTile(p, x * N, y * N, x, y, x < 3 ? kitchen : dining);
+    rug(p, 3 * N + 8, N + 7, 2 * N - 2, 2 * N + 2, styleOf('rug', look.rug));
+    g.drawImage(TABLES[0], 5 * N + 7, 2 * N - 2);
+    p(0, N, W * N, 3, 'rgba(50,20,0,.25)');
+    for (let y = 1; y < H; y++) { wallSide(p, 0, y * N, false, false, wall); wallSide(p, (W - 1) * N, y * N, false, false, wall); }
+    for (let x = 0; x < W; x++) wallFace(p, x * N, 0, x, wall);
+    return cv;
+  }
+
   // ---- the parts that never move --------------------------------------------
   let ground = null;
   function paintGround() {
@@ -326,29 +427,15 @@ const Art = (() => {
       for (let cy = t; cy < b; cy += (b - t) / yard.h) { post(l, cy | 0); post(rr, cy | 0); }
     }
 
-    // restaurant floors: tiles in the kitchen, planks in the dining room
-    for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) {
-      const X = x * N, Y = y * N;
-      if (x <= 21) {
-        p(X, Y, N, N, '#cdb98e'); for (const [a, b] of [[0, 0], [8, 8]]) p(X + a, Y + b, 8, 8, '#e6d6ae'); for (const [a, b] of [[8, 0], [0, 8]]) p(X + a, Y + b, 8, 8, '#d9c596');
-        p(X, Y, N, 1, '#bfa878'); p(X, Y, 1, N, '#bfa878');
-      } else {
-        for (let k = 0; k < N; k += 8) { p(X, Y + k, N, 8, (y * 2 + k / 8) % 3 ? '#c07c42' : '#b67138'); p(X, Y + k + 7, N, 1, '#8a4f26'); p(X, Y + k, N, 1, '#d39256'); p(X + ((x * 7 + y * 3 + k) % 14) + 1, Y + k, 1, 7, '#8a4f26'); }
-      }
-    }
-    // a woven rug between the tables
-    { const x = 24 * N + 4, y = 16 * N + 8, w = 2 * N + 6, h = 9 * N; p(x, y, w, h, '#8e2e1c'); p(x + 3, y + 3, w - 6, h - 6, '#e8c158'); p(x + 5, y + 5, w - 10, h - 10, '#b04030'); for (let j = 14; j < h - 14; j += 14) { p(x + w / 2 - 3, y + j, 6, 6, '#e8c158'); p(x + w / 2 - 1, y + j + 2, 2, 2, '#8e2e1c'); } for (let i = 1; i < w; i += 4) { p(x + i, y - 2, 1, 2, '#e8c158'); p(x + i, y + h, 1, 2, '#e8c158'); } }
-    // timber walls
+    // restaurant floors, rug and walls, in whatever style has been chosen
+    const kitchen = styleOf('kitchen', S.room.kitchen), dining = styleOf('floor', S.room.floor), wall = styleOf('wall', S.room.wall);
+    for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) floorTile(p, x * N, y * N, x, y, x <= 21 ? kitchen : dining);
+    rug(p, 24 * N + 4, 16 * N + 8, 2 * N + 6, 9 * N, styleOf('rug', S.room.rug));
     const isWall = (x, y) => inRect(x, y, HOUSE) && (x === HOUSE.x || y === HOUSE.y || x === HOUSE.x + HOUSE.w - 1 || y === HOUSE.y + HOUSE.h - 1) && !DOORS.some(d => d[0] === x && d[1] === y);
     for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) {
       if (!isWall(x, y)) continue;
       const X = x * N, Y = y * N;
-      p(X, Y, N, N, '#3b2010');
-      if (!isWall(x, y + 1)) {   // the face you can see
-        p(X, Y, N, 5, '#d99a58'); p(X, Y + 4, N, 1, '#8a5428');
-        for (let k = 5; k < N; k += 4) { p(X, Y + k, N, 3, '#a4512f'); p(X, Y + k, N, 1, '#bd6a42'); }
-        p(X + (x % 2 ? 4 : 11), Y + 5, 1, N - 5, '#6b2e18');
-      } else { p(X + (isWall(x - 1, y) ? 0 : 1), Y, N - 2 + (isWall(x - 1, y) ? 1 : 0) + (isWall(x + 1, y) ? 1 : 0), N, '#c8844a'); p(X + 3, Y, 1, N, '#a86a34'); p(X + 12, Y, 1, N, '#a86a34'); p(X + 4, Y, 2, N, '#dc9c5c'); }
+      if (!isWall(x, y + 1)) wallFace(p, X, Y, x, wall); else wallSide(p, X, Y, isWall(x - 1, y), isWall(x + 1, y), wall);
       if (!isWall(x, y + 1) && inRect(x, y + 1, HOUSE)) p(X, Y + N, N, 3, 'rgba(50,20,0,.25)');
     }
     for (const [x, y] of DOORS) { p(x * N, y * N + 2, N, 12, '#a86a34'); p(x * N, y * N + 4, N, 8, '#c8844a'); }
@@ -452,10 +539,21 @@ const Art = (() => {
   }
   function plateAt(c, x, y) { x = snap(x); y = snap(y); c.fillStyle = '#3b2010'; c.fillRect(x - 18, y - 6, 36, 12); c.fillRect(x - 12, y - 9, 24, 18); c.fillStyle = '#fff'; c.fillRect(x - 15, y - 3, 30, 6); c.fillRect(x - 9, y - 6, 18, 12); }
 
-  function bubble(c, x, y, ch, p) {
+  // little gold stars twinkling round someone special
+  function sparkle(c, x, y, t) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.26 + t * 0.9, k = (t * 1.4 + i * 0.37) % 1;
+      if (k > 0.7) continue;
+      const sx = snap(x + Math.cos(a) * 32), sy = snap(y - 24 + Math.sin(a) * 34), r = k < 0.2 || k > 0.5 ? A : A * 2;
+      c.fillStyle = '#ffd21f'; c.fillRect(sx - r, sy, r * 2 + A, A); c.fillRect(sx, sy - r, A, r * 2 + A);
+      c.fillStyle = '#fff8c8'; c.fillRect(sx, sy, A, A);
+    }
+  }
+
+  function bubble(c, x, y, ch, p, paper = '#fbe7b8') {
     x = snap(x); y = snap(y);
     c.fillStyle = '#3b2010'; c.fillRect(x - 24, y - 42, 48, 45); c.fillRect(x - 27, y - 39, 54, 39); c.fillRect(x - 6, y + 3, 12, 6);
-    c.fillStyle = '#fbe7b8'; c.fillRect(x - 24, y - 39, 48, 39); c.fillRect(x - 3, y, 6, 6);
+    c.fillStyle = paper; c.fillRect(x - 24, y - 39, 48, 39); c.fillRect(x - 3, y, 6, 6);
     item(c, ch, x, y - 21, 12);
     if (p != null) bar(c, x - 21, y + 9, 42, p, p > 0.55 ? '#5cbf4a' : p > 0.28 ? '#e9a825' : '#e0432c');
   }
@@ -477,5 +575,5 @@ const Art = (() => {
     c.restore();
   }
 
-  return { layered, rect, oval, emoji, label, bar, person, chicken, cow, bubble, paintGround, stations, scenery, plots, light, seeded, item, get ground() { return ground; } };
+  return { layered, rect, oval, emoji, label, bar, person, chef, room, chicken, cow, bubble, sparkle, paintGround, stations, scenery, plots, light, seeded, item, get ground() { return ground; } };
 })();

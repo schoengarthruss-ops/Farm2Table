@@ -11,7 +11,9 @@ function freshState() {
     rating: 3, reviews: [], reviewCount: 0,
     stats: { dishes: 0, earned: 0, chopped: 0, cooked: 0, cleaned: 0, butchered: 0, caught: 0, lost: 0 },
     today: { day: 1, dishes: 0, earned: 0 },
-    seen: {}, machine: {}
+    seen: {}, machine: {}, vips: {}, sinceVip: 0,
+    room: { floor: 'oak', kitchen: 'cream', wall: 'brick', rug: 'red' }, milestones: 0,
+    look: { hat: 'chef', shirt: 'white', apron: 'none', hairstyle: 'short', hair: 'brown', skin: 'light', extra: 'none' }, owned: {}
   };
   for (const k in UPGRADES) s.up[k] = 0;
   for (let i = 0; i < 24; i++) s.plots.push({ crop: null, g: 0, water: false, last: null });
@@ -28,6 +30,8 @@ function loadState(raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return base;
   const s = Object.assign(base, raw);
   s.up = Object.assign(freshState().up, raw.up);
+  s.look = Object.assign(freshState().look, raw.look);
+  s.room = Object.assign(freshState().room, raw.room);
   s.stats = Object.assign(freshState().stats, raw.stats);
   while (s.plots.length < 24) s.plots.push({ crop: null, g: 0, water: false, last: null });
   return s;
@@ -42,6 +46,7 @@ const burnerCount = () => 1 + S.up.burners;
 const tableCount = () => 2 + S.up.tables * 2;
 const fridgeCap = () => [20, 40, 80, 150][S.up.fridge];
 const traySize = () => 1 + S.up.tray;
+const walkSpeed = () => 4.6 * (1 + 0.2 * S.up.shoes);   // tiles a second
 const cap = kind => kind === 'chicken' ? [3, 5, 8][S.up.coop] : [1, 2, 4][S.up.barn];
 
 // ---- inventory: each stack keeps a count and an average quality 0..1 ------
@@ -56,6 +61,7 @@ function give(id, n = 1, q = 0.7) {
 }
 function take(id, n = 1) {
   if (count(id) < n) return false;
+  if (!n) return true;   // some upgrades cost none of a material you may not hold at all
   S.inv[id].n -= n; if (S.inv[id].n <= 0) delete S.inv[id];
   return true;
 }

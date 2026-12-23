@@ -66,6 +66,7 @@ const ANIMALS = {
 
 // Upgrades: costs[level] = [coins, wood, stone] to go from that level to the next.
 const UPGRADES = {
+  shoes:      { group: 'Chef', n: 'Running shoes', i: '👟', d: 'You walk 20% faster per level.', costs: [[110, 6, 4], [300, 16, 10], [750, 32, 24]] },
   burners:    { group: 'Kitchen', n: 'Extra burner', i: '🔥', d: 'Cook more dishes at once.', costs: [[120, 8, 6], [320, 16, 14], [700, 30, 26]] },
   stove:      { group: 'Kitchen', n: 'Better stove', i: '🍳', d: 'Cooks faster and is much harder to burn.', costs: [[180, 6, 10], [450, 14, 24], [950, 30, 45]] },
   knives:     { group: 'Kitchen', n: 'Sharper knives', i: '🔪', d: 'Cutting is more forgiving and scores higher.', costs: [[90, 4, 6], [260, 8, 14], [600, 16, 28]] },
@@ -94,6 +95,74 @@ const STAFF = {
   waiter:  { n: 'Waiter',    i: '🤵', d: 'Carries finished plates to the tables.', hire: 300, wage: 40, unlock: 20, color: '#333a46' },
   chef:    { n: 'Line chef', i: '👨‍🍳', d: 'Cooks and plates whatever guests have ordered.', hire: 600, wage: 75, unlock: 30, color: '#d98a1f' }
 };
+
+// Rare visitors. `pay` multiplies the price, `patience` how long they wait, `weight` how much their review counts.
+const VIPS = {
+  critic:   { n: 'Basil', t: 'Food critic', i: '🧐', pay: 2, patience: 0.75, weight: 4, d: 'Pays double. The review counts four times toward your rating, good or bad.', look: { shirt: '#3a3550', hair: '#2f2420', hat: 'beret' } },
+  royal:    { n: 'Queen Marigold', t: 'Royal visit', i: '👑', pay: 4, patience: 1, d: 'Orders your finest dish and pays four times the price.', look: { shirt: '#7a3fb0', hair: '#e0b64a', hat: 'crown' } },
+  blogger:  { n: 'Penny', t: 'Food blogger', i: '📸', pay: 1.5, patience: 1, d: 'Earn 4 stars or better and a rush of guests follows.', look: { shirt: '#e0509a', hair: '#8a3b2a', hat: 'cap' } },
+  gardener: { n: 'Old Alder', t: 'Retired farmer', i: '🎁', pay: 1.5, patience: 1.25, d: 'Earn 3 stars or better and receive a present of food or materials.', look: { shirt: '#4d8f3a', hair: '#cfd2d6', hat: 'straw' } }
+};
+// none before `after` dishes; at least `gap` ordinary guests between visits, then `chance` each arrival, certain by `sure`
+const VIP = { after: 8, gap: 6, chance: 0.08, sure: 20 };
+
+// Cosmetics for your chef: id: [name, price in coins (0 = yours already), colour]. Looks only.
+const STYLE = {
+  hat: { n: 'Hats', items: { chef: ['Chef hat', 0], none: ['No hat', 0], straw: ['Straw hat', 150], cap: ['Pink cap', 220], beret: ['Red beret', 350], cowboy: ['Cowboy hat', 600], tophat: ['Top hat', 1200], crown: ['Golden crown', 5000] } },
+  shirt: { n: 'Outfits', items: { white: ['Kitchen whites', 0, '#f4efe2'], red: ['Tomato red', 120, '#c4492f'], blue: ['Pond blue', 120, '#3b82b8'], green: ['Leaf green', 120, '#4d8f3a'], pink: ['Candy pink', 250, '#e46aa8'], purple: ['Plum', 250, '#7a3fb0'], black: ['Midnight', 500, '#3a3d4a'], gold: ['Solid gold', 2500, '#e8b429'] } },
+  apron: { n: 'Aprons', items: { none: ['No apron', 0], white: ['White apron', 0, '#f4efe2'], red: ['Red apron', 100, '#b5362a'], denim: ['Denim apron', 180, '#4a6a9a'], green: ['Garden apron', 180, '#3f7a34'], black: ['Black apron', 300, '#2b2b33'] } },
+  hairstyle: { n: 'Hair style', items: { short: ['Short', 0], long: ['Long', 100], ponytail: ['Ponytail', 100], spiky: ['Spiky', 180] } },
+  hair: { n: 'Hair colour', items: { brown: ['Brown', 0, '#6b3d22'], black: ['Black', 0, '#2f2420'], ginger: ['Ginger', 0, '#c9732e'], blonde: ['Blonde', 0, '#e0b64a'], silver: ['Silver', 150, '#cfd2d6'], pink: ['Pink', 250, '#e86ab0'], blue: ['Blue', 250, '#3f7fd0'], green: ['Mint', 250, '#3fae7a'] } },
+  skin: { n: 'Skin', items: { light: ['Light', 0, '#f2c196'], fair: ['Fair', 0, '#f6d3b0'], tan: ['Tan', 0, '#dca374'], brown: ['Brown', 0, '#a9724a'], deep: ['Deep', 0, '#75492e'] } },
+  extra: { n: 'Extras', items: { none: ['Nothing', 0], glasses: ['Glasses', 120], moustache: ['Moustache', 180], shades: ['Sunglasses', 300] } }
+};
+
+// How the restaurant looks. id: [name, price in coins (0 = yours already), how it is painted]. Looks only.
+const planks = (a, b, line, hi) => ({ kind: 'planks', a, b, line, hi });
+const tiles = (a, b, line) => ({ kind: 'check', a, b, line });
+const bricks = (cap, capLine, mortar, face, hi, seam, side, sideDark, sideHi, kind = 'brick') => ({ kind, cap, capLine, mortar, face, hi, seam, side, sideDark, sideHi });
+const DECOR = {
+  floor: { n: 'Dining floor', items: {
+    oak: ['Oak planks', 0, planks('#c07c42', '#b67138', '#8a4f26', '#d39256')],
+    birch: ['Pale birch', 300, planks('#e2c08a', '#d8b47c', '#a98552', '#f0d4a4')],
+    walnut: ['Dark walnut', 400, planks('#7a4a30', '#6d4029', '#452616', '#8f5c3e')],
+    cherry: ['Cherry wood', 500, planks('#b0503a', '#a24532', '#6e2718', '#c8684e')],
+    parquet: ['Parquet', 800, { kind: 'parquet', a: '#d69a55', b: '#b87838', line: '#7a4a22' }],
+    carpet: ['Royal carpet', 1100, { kind: 'carpet', a: '#4a3478', b: '#6a4aa0', hi: '#e8c158' }],
+    marble: ['White marble', 2000, { kind: 'marble', a: '#e9e7e2', b: '#bdbac0', line: '#a9a6ae' }],
+    gold: ['Gold tiles', 6000, { kind: 'marble', a: '#e8bd4a', b: '#fbe58c', line: '#a87a1c' }]
+  } },
+  kitchen: { n: 'Kitchen floor', items: {
+    cream: ['Cream tiles', 0, tiles('#e6d6ae', '#d9c596', '#bfa878')],
+    blue: ['Blue tiles', 300, tiles('#dcecf4', '#7fb0d4', '#5b86a8')],
+    mint: ['Mint tiles', 300, tiles('#dff0e0', '#9ed0ac', '#72a684')],
+    terracotta: ['Terracotta', 400, tiles('#d17a4c', '#bd6438', '#8a4224')],
+    chess: ['Black and white', 600, tiles('#f2eee4', '#3f3f4a', '#8a8a92')],
+    slate: ['Slate', 800, tiles('#7d838f', '#6c727e', '#50555f')]
+  } },
+  wall: { n: 'Walls', items: {
+    brick: ['Red brick', 0, bricks('#d99a58', '#8a5428', '#3b2010', '#a4512f', '#bd6a42', '#6b2e18', '#c8844a', '#a86a34', '#dc9c5c')],
+    white: ['Whitewash', 300, bricks('#c8955a', '#8a5428', '#b9b0a0', '#ece6d8', '#fbf8f0', '#b9b0a0', '#e4ddcc', '#bfb6a2', '#f6f1e4')],
+    stone: ['Grey stone', 400, bricks('#b9bec8', '#6f747f', '#3f434c', '#8d929d', '#a9aeb9', '#565b66', '#9ba0ab', '#777c87', '#bcc1cb')],
+    blue: ['Blue stripes', 600, bricks('#f4efe2', '#a89c84', '#2c4a72', '#3f6ea6', '#6d9ace', '#2c4a72', '#5b86b8', '#3f6ea6', '#8fb4dc', 'stripes')],
+    green: ['Green panels', 700, bricks('#e0a564', '#8a5428', '#1f4a24', '#3f7a34', '#bfe0a4', '#24521f', '#5a9446', '#3f7a34', '#7cb864', 'panel')],
+    candy: ['Candy stripes', 900, bricks('#ffffff', '#c0849c', '#a8476e', '#e46aa8', '#fbd3e6', '#a8476e', '#f08cbc', '#d65c98', '#fbb8d8', 'stripes')],
+    night: ['Midnight brick', 1200, bricks('#6a6f8c', '#2f3248', '#14151f', '#33364f', '#4a4e70', '#1c1e2e', '#3f4360', '#2f3248', '#575c80')],
+    gilded: ['Gilded', 5000, bricks('#fbe58c', '#a87a1c', '#5a1f34', '#8a2f4e', '#e8bd4a', '#c99a2e', '#e8bd4a', '#b8862a', '#fbe58c', 'panel')]
+  } },
+  rug: { n: 'Rug', items: {
+    red: ['Red rug', 0, { edge: '#8e2e1c', trim: '#e8c158', body: '#b04030' }],
+    none: ['No rug', 0, null],
+    blue: ['Blue rug', 250, { edge: '#22496e', trim: '#e6eef6', body: '#3b72a8' }],
+    green: ['Green rug', 250, { edge: '#24521f', trim: '#e8c158', body: '#4d8f3a' }],
+    purple: ['Purple rug', 400, { edge: '#3c2266', trim: '#f4d06a', body: '#7a3fb0' }],
+    picnic: ['Picnic rug', 500, { edge: '#8e2e1c', trim: '#f4efe2', body: '#f4efe2', check: '#c4492f' }]
+  } }
+};
+
+// Bonuses for dishes served: [dishes, coins, wood, stone]. After the last one, another every 500 dishes.
+const MILESTONES = [[10, 100, 10, 8], [25, 250, 20, 15], [50, 500, 30, 25], [100, 1000, 50, 40], [200, 2000, 80, 60], [350, 3000, 100, 80], [500, 5000, 150, 120], [750, 6000, 180, 140], [1000, 10000, 250, 200]];
+const milestone = i => MILESTONES[i] || [1000 + 500 * (i - MILESTONES.length + 1), 5000, 150, 120];
 
 const GOALS = [
   { t: 'Walk to the farm (top left) and harvest your ripe crops.', done: s => s.seen.harvest },

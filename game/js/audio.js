@@ -25,6 +25,7 @@ const Sound = (() => {
     sizzle: () => noise(0.7, 0.18, 5200),
     coin: () => { tone(987, 0.08, 'triangle', 0.14); tone(1318, 0.18, 'triangle', 0.14, null, 0.07); },
     bell: () => tone(1568, 0.5, 'sine', 0.1),
+    fanfare: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i < 3 ? 0.14 : 0.45, 'triangle', 0.13, null, i * 0.11)),
     good: () => { tone(523, 0.1, 'triangle'); tone(659, 0.1, 'triangle', 0.12, null, 0.09); tone(784, 0.2, 'triangle', 0.12, null, 0.18); },
     bad: () => tone(220, 0.3, 'sawtooth', 0.07, 110),
     thunk: () => { noise(0.08, 0.4, 300); tone(110, 0.1, 'sine', 0.2, 60); }

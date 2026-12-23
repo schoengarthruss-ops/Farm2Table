@@ -16,7 +16,7 @@ function el(tag, attrs = {}, ...kids) {
 const UI = (() => {
   let current = null;   // { pause, refresh, onClose }
   // the colour of a window's title ribbon
-  const THEMES = [['pink', /market|upgrade|seed/i], ['gold', /leader|staff/i], ['green', /stove|counter|making|bake|make|chopping|butcher|fish|filleting|scaling|milking|coop|pasture/i]];
+  const THEMES = [['pink', /market|upgrade|seed|style shop/i], ['gold', /leader|staff|milestone/i], ['green', /stove|counter|making|bake|make|chopping|butcher|fish|filleting|scaling|milking|coop|pasture/i]];
   // a card's picture goes in its own framed slot above the name
   function frameIcon(h3) {
     const text = h3.textContent, m = text.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u);

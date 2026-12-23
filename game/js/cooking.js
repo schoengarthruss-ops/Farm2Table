@@ -359,9 +359,9 @@ const Cook = (() => {
     Art.rect(c, 0, 144, 720, 296, '#b9783f'); Art.rect(c, 0, 144, 720, 14, '#8a5228');
     c.strokeStyle = 'rgba(90,45,10,.25)'; for (let y = 196; y < 440; y += 56) { c.beginPath(); c.moveTo(0, y); c.lineTo(720, y); c.stroke(); }
   }
-  function headChef(c, mood, t) {   // the one cheering you on
+  function headChef(c, mood, t) {   // that is you, at work
     c.save(); c.translate(652, 112 - (mood > 0 ? Math.abs(Math.sin(t * 9)) * 10 : 0)); c.scale(1.7, 1.7);
-    Art.person(c, { x: 0, y: 0, dir: 'down', step: 0, id: 3 }, '#c4492f', { hat: 'chef', apron: true });
+    Art.chef(c, { x: 0, y: 0, dir: 'down', step: 0 });
     c.restore();
     if (mood > 0) for (let i = 0; i < 3; i++) Art.emoji(c, '💛', 596 + i * 56, 40 + Math.sin(t * 6 + i * 2) * 10, 24);
     if (mood < 0) Art.emoji(c, '💧', 694, 52 + Math.sin(t * 6) * 4, 30);

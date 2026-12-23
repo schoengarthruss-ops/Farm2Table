@@ -26,7 +26,7 @@ window.tutorialTest = (async () => {
     else if (title === 'Fishing') {
       tap(300, 200); let held = false;
       for (let i = 0; i < 900 && Mini.live; i++) { await sleep(25); if (!Mini.live) break; const p = Mini.live.game.peek(); if (p.phase === 'bite') { fire('pointerdown', 300, 200); held = true; } else if (p.phase === 'reel') { const want = p.fish > p.bar + p.zone / 2; if (want !== held) { fire(want ? 'pointerdown' : 'pointerup', 300, 200); held = want; } } }
-    } else for (let i = 0; i < 4; i++) tap(360, 300);   // tree or rock
+    } else for (let i = 0; i < 40 && Mini.live; i++) { const s = Mini.live.game.peek().spot; if (s) tap(s.x, s.y); await sleep(30); }   // tree or rock
     for (let i = 0; i < 60 && Mini.live; i++) await sleep(50);
   }
 

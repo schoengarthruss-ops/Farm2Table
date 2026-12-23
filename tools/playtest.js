@@ -82,10 +82,10 @@ window.playtest = (async () => {
   }
   ok('catch a fish', S.stats.caught > 0, `caught ${S.stats.caught}`); UI.close(); S.up.rod = 0;
   // gathering
-  open('dock'); UI.close(); Farm.useNode('tree', 0);
-  for (let i = 0; i < 4; i++) tap(360, 300);
-  await closed(); ok('wood', count('wood') >= 2, count('wood'));
-  Farm.useNode('rock', 0); for (let i = 0; i < 4; i++) tap(360, 300); await closed(); ok('stone', count('stone') >= 2);
+  const spots = async () => { for (let i = 0; i < 40 && Mini.live; i++) { const s = Mini.live.game.peek().spot; if (s) tap(s.x, s.y); await sleep(30); } await closed(); };
+  open('dock'); UI.close(); Farm.useNode('tree', 0); await spots(); ok('wood from hitting every spot', count('wood') >= 6, count('wood'));
+  Farm.useNode('rock', 0); await spots(); ok('stone from hitting every spot', count('stone') >= 6, count('stone'));
+  Farm.useNode('tree', 1); tap(20, 420); ok('a miss gives nothing away', !!Mini.live && Mini.live.game.peek().spot !== null); UI.close();
 
   // stove: cook eggs, flip, take off
   give('egg', 4, 0.8); open('stove'); click('Cook'); await cookByHand(); ok('cook eggs by hand', !!S.burners[0] && S.burners[0].skill > 0.3, `skill ${S.burners[0]?.skill?.toFixed(2)}`);
@@ -106,6 +106,11 @@ window.playtest = (async () => {
   // closing half-way hands the ingredients back and frees the burner
   UI.close(); S.burners = []; delete S.inv.egg; give('egg', 2, 0.8); Kitchen.handsOn('eggs'); const held = count('egg'); UI.close();
   ok('closing early refunds', held === 0 && count('egg') === 2 && Kitchen.freeBurners() === 1, `egg ${count('egg')}`);
+
+  // an upgrade that costs no stone, bought while holding none
+  UI.close(); delete S.inv.stone; S.coins = 1000; S.inv.wood = { n: 50, q: 1 }; S.up.tray = 0; Game.upgrades();
+  [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES.tray.n)).querySelector('button').click();
+  ok('upgrade with no stone to spend', S.up.tray === 1 && S.coins === 1000 - UPGRADES.tray.costs[0][0], `tray ${S.up.tray}, coins ${S.coins}`); S.up.tray = 0; UI.close();
 
   // upgrades and every panel
   S.coins = 100000; S.inv.wood = { n: 999, q: 1 }; S.inv.stone = { n: 999, q: 1 };
