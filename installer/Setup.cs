@@ -7,6 +7,7 @@
 //   /nodesktop         skip the Desktop shortcut        /noshortcuts     no shortcuts at all
 //   /nolaunch          don't start Farm2Table afterwards      /uninstall       remove Farm2Table
 //   /regkey=<name>     name of the Apps & features entry (default "Farm2Table")
+//   /update            used by the game's updater: a progress window only, keeps your shortcuts, reopens the game
 //   /shortcutroot=<f>  put the shortcuts under <f>\Desktop and <f>\Programs instead of the real folders (testing)
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,7 @@ using Microsoft.Win32;
 
 public class Opts
 {
-    public bool Silent, NoDesktop, NoShortcuts, NoLaunch, Uninstall;
+    public bool Silent, NoDesktop, NoShortcuts, NoLaunch, Uninstall, Update;
     public string Dir, RegKey = "Farm2Table", ShortcutRoot;
     public static Opts Parse(string[] args)
     {
@@ -42,6 +43,7 @@ public class Opts
             else if (l == "/noshortcuts") o.NoShortcuts = true;
             else if (l == "/nolaunch") o.NoLaunch = true;
             else if (l == "/uninstall") o.Uninstall = true;
+            else if (l == "/update") o.Update = true;
             else if (l.StartsWith("/d=")) o.Dir = a.Substring(3).Trim('"');
             else if (l.StartsWith("/regkey=")) o.RegKey = a.Substring(8).Trim('"');
             else if (l.StartsWith("/shortcutroot=")) o.ShortcutRoot = a.Substring(14).Trim('"');
@@ -259,6 +261,13 @@ public class SetupForm : Form
         if (o.Uninstall) { cbDesk.Visible = false; body.Text = "Your saved kitchen stays in your user profile on this computer, so if you install Farm2Table again later it comes back."; }
         else body.Text = "Run a farm, fish the pond, butcher and chop your own ingredients, and build a five-star restaurant. It installs just for you (no administrator needed) into:\r\n\r\n" + o.Dir;
         AcceptButton = primary;
+        if (o.Update)
+        {
+            title.Text = "Updating Farm2Table…"; sub.Text = "This takes a minute. The game reopens when it’s done."; body.Text = "";
+            cbDesk.Checked = false; cbDesk.Visible = false; primary.Visible = false; secondary.Visible = false;
+            Shown += delegate { OnPrimary(this, EventArgs.Empty); };
+            FormClosing += delegate (object s2, FormClosingEventArgs a) { if (stage == 1) a.Cancel = true; };   // half a copy would not start
+        }
     }
 
     // Picks the picture closest to the wanted size out of an .ico file. Modern icons keep their pictures as PNG,
@@ -286,7 +295,7 @@ public class SetupForm : Form
         if (stage == 2 || stage == 3) { if (stage == 2 && cbLaunch.Visible && cbLaunch.Checked && !o.Uninstall) { try { Core.Launch(o.Dir); } catch { } } Close(); return; }
         if (stage != 0) return;
         stage = 1; primary.Enabled = false; secondary.Enabled = false; cbDesk.Visible = false; bar.Visible = true; status.Top = 246;
-        title.Text = o.Uninstall ? "Removing Farm2Table…" : "Installing Farm2Table…"; body.Text = "";
+        title.Text = o.Uninstall ? "Removing Farm2Table…" : o.Update ? "Updating Farm2Table…" : "Installing Farm2Table…"; body.Text = "";
         bool desk = cbDesk.Checked;
         bw = new BackgroundWorker(); bw.WorkerReportsProgress = true;
         bw.DoWork += delegate (object s2, DoWorkEventArgs a)
@@ -298,6 +307,11 @@ public class SetupForm : Form
         bw.RunWorkerCompleted += delegate (object s2, RunWorkerCompletedEventArgs a)
         {
             primary.Enabled = true; bar.Visible = false; status.ForeColor = Muted;
+            if (o.Update)
+            {
+                if (a.Error == null) { stage = 2; if (!o.NoLaunch) { try { Core.Launch(o.Dir); } catch { } } Close(); return; }
+                primary.Visible = true;
+            }
             if (a.Error != null)
             {
                 stage = 3; title.Text = o.Uninstall ? "Couldn’t remove Farm2Table" : "Setup couldn’t finish"; body.Text = a.Error.Message; body.ForeColor = Color.FromArgb(255, 140, 150); status.Text = ""; primary.Text = "Close"; secondary.Visible = false;

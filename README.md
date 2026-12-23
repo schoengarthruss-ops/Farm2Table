@@ -21,6 +21,10 @@ It runs in its own window (no browser needed) and installs for the current user,
 
 A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original pixel art drawn in code.
 
+## Updates
+
+Only the newest version can be played. When the game starts (and every 30 minutes) it checks the latest release; an older copy shows an update screen whose button downloads the installer, checks its SHA-256, installs it and reopens the game. Offline, the game starts as normal.
+
 ## Controls
 
 Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, F11 full screen, Esc close.

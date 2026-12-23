@@ -3,6 +3,8 @@
 const { app, BrowserWindow, protocol, session, shell, Menu, net, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
 const RELEASES = 'https://github.com/schoengarthruss-ops/Farm2Table/releases';
@@ -36,29 +38,111 @@ function createWindow() {
   win.on('close', saveWindow);
   win.on('closed', () => { win = null; });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) e.preventDefault(); });
+  win.webContents.on('will-navigate', (e, url) => {
+    const action = url.startsWith(HOME) && ACTIONS[url.slice(HOME.length)];
+    if (action || !url.startsWith(HOME)) e.preventDefault();
+    if (action && needed) action();
+  });
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
-  win.loadURL(HOME + 'index.html');
+  start().catch(() => win?.loadURL(HOME + 'index.html'));
 }
 
-// Asks GitHub once per start whether a newer version is out. Nothing is downloaded unless the player chooses to.
-async function checkForUpdate() {
-  if (!installed || process.env.F2T_USERDATA) return;
+// ---- updates -------------------------------------------------------------
+// Only the newest version can be played. The game loads after GitHub confirms this copy is current; an older copy gets
+// the update screen instead. If GitHub cannot be reached (offline), the game is allowed to start.
+// F2T_FEED, F2T_CHECK_MS and F2T_SETUP_ARGS are for tests, and only work with a feed on this computer.
+const TEST_FEED = /^http:\/\/127\.0\.0\.1:\d+\//.test(process.env.F2T_FEED || '') ? process.env.F2T_FEED : null;
+const FEED = TEST_FEED || RELEASES + '/latest/download/latest.json';
+const CHECK_EVERY = (TEST_FEED && Number(process.env.F2T_CHECK_MS)) || 30 * 60 * 1000;
+const checksUpdates = !!TEST_FEED || (installed && !process.env.F2T_USERDATA);
+let needed = null, updating = false;
+
+const isNewer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return x[0] !== y[0] ? x[0] > y[0] : x[1] !== y[1] ? x[1] > y[1] : x[2] > y[2]; };
+// the newer release, or null when this copy is current or there is no way to tell
+async function newerRelease() {
+  if (!checksUpdates) return null;
   try {
-    const r = await net.fetch(RELEASES + '/latest/download/latest.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-    if (!r.ok) return;
+    const r = await net.fetch(FEED, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
     const m = JSON.parse((await r.text()).replace(/^\uFEFF/, ''));
-    if (!/^\d+\.\d+\.\d+$/.test(m.version) || !win) return;
-    const nums = v => v.split('.').map(Number), a = nums(m.version), b = nums(app.getVersion());
-    const newer = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
-    if (!newer) return;
-    const { response } = await dialog.showMessageBox(win, { type: 'info', title: 'Update available', message: `Farm2Table ${m.version} is out.`,
-      detail: String(m.notes || '').slice(0, 400) + '\n\nDownload Farm2TableSetup.exe and run it. Your save is kept.', buttons: ['Open download page', 'Later'], cancelId: 1 });
-    if (response === 0) shell.openExternal(RELEASES + '/latest');
-  } catch { }
+    return /^\d+\.\d+\.\d+$/.test(m.version) && isNewer(m.version, app.getVersion()) ? m : null;
+  } catch { return null; }
 }
+
+// fills in the update screen
+function show(fields) {
+  win?.webContents.executeJavaScript(`for (const [id, v] of Object.entries(${JSON.stringify(fields)})) {
+    if (id === 'screen') document.body.dataset.screen = v;
+    else if (id === 'bar') document.getElementById(id).style.width = v + '%';
+    else document.getElementById(id).textContent = v;
+  }`).catch(() => { });
+}
+async function block(m) {
+  needed = m;
+  if (win.webContents.getURL() !== HOME + 'update.html') await win.loadURL(HOME + 'update.html');   // leaving the game saves it
+  show({ screen: 'needed', version: m.version, yours: app.getVersion(), notes: String(m.notes || '').slice(0, 400) });
+}
+async function start() {
+  // the installer an earlier update downloaded is no longer needed (if it is still running, this fails and the next start gets it)
+  if (checksUpdates) fs.rm(path.join(app.getPath('temp'), 'Farm2TableUpdate'), { recursive: true, force: true }, () => { });
+  await win.loadURL(HOME + 'update.html');
+  const m = await newerRelease();
+  if (!win) return;
+  if (m) await block(m); else await win.loadURL(HOME + 'index.html');
+  setInterval(async () => {   // a release that comes out mid-game locks it too
+    if (needed || !win) return;
+    const later = await newerRelease();
+    if (later && win && !needed) block(later);
+  }, CHECK_EVERY);
+}
+
+// Downloads the new installer, checks it against the release's fingerprint, then hands over to it.
+async function update() {
+  if (updating || !needed) return;
+  updating = true;
+  const m = needed, stop = new AbortController();
+  let idle = null;
+  const alive = () => { clearTimeout(idle); idle = setTimeout(() => stop.abort(), 30000); };
+  show({ screen: 'working', status: 'Downloading…', bar: 0 });
+  try {
+    const from = TEST_FEED ? new URL(TEST_FEED).origin + '/' : RELEASES + '/download/';
+    if (!String(m.url).startsWith(from) || !/^[0-9a-f]{64}$/i.test(m.sha256)) throw new Error('The update details look wrong.');
+    const dir = path.join(app.getPath('temp'), 'Farm2TableUpdate');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `Farm2TableSetup-${m.version}.exe`);
+    alive();
+    const r = await net.fetch(m.url, { cache: 'no-store', signal: stop.signal });
+    if (!r.ok) throw new Error(`The download failed (error ${r.status}).`);
+    const total = Number(r.headers.get('content-length')) || Number(m.size) || 0, hash = crypto.createHash('sha256');
+    const out = await fs.promises.open(file, 'w');
+    let got = 0, shown = -1;
+    try {
+      for await (const chunk of r.body) {
+        alive();
+        if ((got += chunk.length) > 600e6) throw new Error('The download is far bigger than it should be.');
+        hash.update(chunk); await out.write(chunk);
+        const pct = total ? Math.min(100, Math.floor(got / total * 100)) : 0;
+        if (pct !== shown) { shown = pct; show({ bar: pct, status: `Downloading… ${pct}%` }); }
+      }
+    } finally { await out.close(); }
+    clearTimeout(idle);
+    if (hash.digest('hex') !== m.sha256.toLowerCase()) { fs.rmSync(file, { force: true }); throw new Error('The download did not match its fingerprint, so it was not run.'); }
+    show({ bar: 100, status: 'Installing… the game reopens by itself.' });
+    const extra = TEST_FEED && process.env.F2T_SETUP_ARGS ? process.env.F2T_SETUP_ARGS.split(' ') : [];
+    const setup = spawn(file, ['/update', '/D=' + path.dirname(process.execPath), ...extra], { detached: true, stdio: 'ignore' });
+    await new Promise((done, fail) => { setup.once('spawn', done); setup.once('error', fail); });
+    setup.unref();
+    app.quit();
+  } catch (e) {
+    clearTimeout(idle);
+    updating = false;
+    show({ screen: 'failed', error: stop.signal.aborted ? 'The download stalled. Check your internet connection.' : e.message });
+  }
+}
+// the update screen's buttons are plain links to these addresses
+const ACTIONS = { 'do-update': update, 'download-page': () => shell.openExternal(RELEASES + '/latest'), quit: () => app.quit() };
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
@@ -72,6 +156,5 @@ app.whenReady().then(() => {
   });
   session.defaultSession.setPermissionRequestHandler((wc, permission, done) => done(false));
   createWindow();
-  setTimeout(checkForUpdate, 4000);
 });
 app.on('window-all-closed', () => app.quit());
