@@ -1,7 +1,7 @@
 // Serves the game folder on this PC for testing in a browser. Not used by the app itself.
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', 'game');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = path.join(root, p === '/' ? 'index.html' : p);

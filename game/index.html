@@ -12,19 +12,19 @@
 <canvas id="world"></canvas>
 
 <header id="hud">
-  <div class="pill" title="Coins">🪙 <b id="h-coins">0</b></div>
+  <div class="pill" title="Coins"><i class="ic ic-coin"></i><b id="h-coins">0</b></div>
   <div class="pill" title="Restaurant rating"><span id="h-stars" class="stars"></span> <b id="h-rating">3.0</b></div>
-  <div class="pill" title="Day and time">📅 <b id="h-day">Day 1</b><span class="daybar"><i id="h-daybar"></i></span></div>
-  <div class="pill" title="Dishes served">🍽️ <b id="h-dishes">0</b></div>
+  <div class="pill" title="Day and time"><i class="ic ic-day"></i><b id="h-day">Day 1</b><span class="daybar"><i id="h-daybar"></i></span></div>
+  <div class="pill" title="Dishes served"><i class="ic ic-dish"></i><b id="h-dishes">0</b></div>
   <button id="h-sign" class="sign closed" title="Open or close the restaurant (O)">CLOSED</button>
   <span class="grow"></span>
-  <button data-panel="pantry" title="Pantry (I)">🧺 <span>Pantry</span></button>
-  <button data-panel="menu" title="Menu and recipes (R)">📖 <span>Menu</span></button>
-  <button data-panel="upgrades" title="Upgrades (U)">🔨 <span>Upgrades</span></button>
-  <button data-panel="staff" title="Hire workers (H)">👷 <span>Staff</span></button>
-  <button data-panel="leaders" title="Global leaderboard (L)">🏆 <span>Leaders</span></button>
-  <button data-panel="help" title="How to play">❓</button>
-  <button id="h-sound" title="Sound on or off">🔊</button>
+  <button class="tile" data-panel="pantry" title="Pantry (I)"><i class="ic ic-pantry"></i><span>Pantry</span></button>
+  <button class="tile" data-panel="menu" title="Menu and recipes (R)"><i class="ic ic-menu"></i><span>Menu</span></button>
+  <button class="tile" data-panel="upgrades" title="Upgrades (U)"><i class="ic ic-upgrades"></i><span>Upgrades</span></button>
+  <button class="tile" data-panel="staff" title="Hire workers (H)"><i class="ic ic-staff"></i><span>Staff</span></button>
+  <button class="tile" data-panel="leaders" title="Global leaderboard (L)"><i class="ic ic-leaders"></i><span>Leaders</span></button>
+  <button class="tile" data-panel="help" title="How to play"><i class="ic ic-help"></i></button>
+  <button id="h-sound" class="tile" title="Sound on or off"><i class="ic ic-sound"></i></button>
 </header>
 
 <aside id="goal"></aside>
@@ -49,6 +49,7 @@
 <script src="js/world.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/food.js"></script>
 <script src="js/minigames.js"></script>
 <script src="js/cooking.js"></script>
 <script src="js/kitchen.js"></script>

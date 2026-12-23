@@ -6,7 +6,7 @@
   const send = (selector, w, h) => (type, x, y) => {
     const c = document.querySelector(selector); if (!c) return;
     const r = c.getBoundingClientRect();
-    c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + x * r.width / w, clientY: r.top + y * r.height / h }));
+    c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + c.clientLeft + x * c.clientWidth / w, clientY: r.top + c.clientTop + y * c.clientHeight / h }));
   };
   const fire = send('#box-body canvas.mini', 720, 440), stove = send('#box-body canvas.stovetop', 720, 270);
   const drag = (...pts) => { fire('pointerdown', ...pts[0]); for (const p of pts.slice(1)) fire('pointermove', ...p); fire('pointerup', ...pts[pts.length - 1]); };

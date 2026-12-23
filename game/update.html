@@ -7,17 +7,20 @@
 <link rel="icon" href="farm.ico">
 <style>
   html, body { height: 100%; margin: 0; }
-  body { display: grid; place-items: center; background: #5a8f45; color: #4a230b; font: 16px/1.5 "Segoe UI", sans-serif; user-select: none; }
-  main { width: min(520px, 90vw); box-sizing: border-box; padding: 28px 32px; text-align: center; background: #f6d69a; border: 8px ridge #b5651d; border-radius: 6px; outline: 3px solid #4a230b; }
-  h1 { margin: 0 0 10px; font-size: 26px; }
+  body { display: grid; place-items: center; background: radial-gradient(ellipse at center, #340e4a, #0e031e); color: #3a1606; font: 16px/1.5 "Segoe UI", sans-serif; user-select: none; }
+  main { position: relative; width: min(540px, 90vw); box-sizing: border-box; padding: 0 20px 26px; text-align: center; border: 4px solid #4c1d0c; border-radius: 18px; box-shadow: inset 0 4px 0 rgba(255,200,140,.6), inset 0 -9px 0 rgba(120,45,12,.55), 0 18px 50px rgba(0,0,0,.6);
+    background: repeating-linear-gradient(180deg, transparent 0 52px, rgba(92,30,6,.38) 52px 55px, rgba(255,190,120,.28) 55px 57px), linear-gradient(180deg, #d9773b, #c0602c); }
+  main::after { content: ''; position: absolute; inset: -12px; border: 44px solid transparent; border-image: url(ui/braces.svg) 40; pointer-events: none; }
+  h1 { display: inline-block; margin: -20px 0 14px; padding: 6px 34px; font: 700 23px/1.3 "Arial Rounded MT Bold", "Segoe UI", sans-serif; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 #0b3f74; background: linear-gradient(180deg, #5fd4ff 0 42%, #1f8fe2 42%); border: 3px solid #0b3f74; border-radius: 4px; box-shadow: 0 5px 0 rgba(40,10,0,.4); }
+  section p { margin: 0 0 8px; padding: 6px 12px; color: #ffeccb; background: #74251d; border-radius: 6px; }
   section { display: none; }
   body[data-screen=checking] #checking, body[data-screen=needed] #needed, body[data-screen=working] #working, body[data-screen=failed] #failed { display: block; }
-  .notes { color: #7a5230; font-size: 14px; }
-  a { display: inline-block; margin: 8px 6px 0; padding: 9px 20px; font-weight: 700; text-decoration: none; color: #4a230b; background: #f9dfa6; border: 3px solid #7a3f14; border-radius: 4px; box-shadow: inset 0 3px 0 #ffefc4, inset 0 -3px 0 #dba65c; }
-  a.go { color: #fff; background: #6cae3c; border-color: #2f5c17; box-shadow: inset 0 3px 0 #9ad268, inset 0 -3px 0 #46801f; }
-  .track { height: 18px; margin: 14px 0; background: #fff6dc; border: 3px solid #7a3f14; border-radius: 4px; overflow: hidden; }
-  #bar { height: 100%; width: 0; background: #6cae3c; }
-  #error { color: #a3301a; font-weight: 600; }
+  section p.notes { color: #ffc98a; font-size: 14px; }
+  a { display: inline-block; margin: 8px 6px 0; padding: 8px 20px; font: 700 15px "Arial Rounded MT Bold", "Segoe UI", sans-serif; text-decoration: none; color: #3a1606; background: linear-gradient(180deg, #ffd08a, #eb9a4c); border: 3px solid #4c1d0c; border-radius: 9px; box-shadow: inset 0 3px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(130,50,10,.45), 0 3px 0 rgba(40,10,0,.35); }
+  a.go { color: #fff; text-transform: uppercase; text-shadow: 0 2px 0 #1d5c0b; background: linear-gradient(180deg, #a6ee3e, #62cf22 45%, #3fae14); border-color: #1d5c0b; }
+  .track { height: 20px; margin: 14px 0; background: #74251d; border: 3px solid #b9c5d4; border-radius: 10px; box-shadow: 0 0 0 2px #2c3240; overflow: hidden; }
+  #bar { height: 100%; width: 0; background: linear-gradient(180deg, #ff7bf0, #d414c4 60%, #9d0c92); }
+  section p#error { color: #ffd0c4; font-weight: 700; }
 </style>
 </head>
 <body data-screen="checking">

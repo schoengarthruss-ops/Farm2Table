@@ -19,7 +19,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 
 ## Getting started
 
-A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original pixel art drawn in code.
+A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original and made for this game: a pixel-art world and chef, smooth shaded food when you prep and cook, and wood-and-metal menus.
 
 ## Updates
 

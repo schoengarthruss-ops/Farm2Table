@@ -5,34 +5,8 @@ const Cook = (() => {
   const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
   const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
-  // ---- food, drawn simply so it reads at a glance -------------------------
-  function food(c, id, x, y, s = 1) {
-    const o = (dx, dy, rx, ry, f, st) => Art.oval(c, x + dx * s, y + dy * s, rx * s, ry * s, f, st, 2.5);
-    const r = (dx, dy, w, h, f, rad = 3, st) => Art.rect(c, x + dx * s, y + dy * s, w * s, h * s, f, rad * s, st, 2.5);
-    const spread = [[-17, -3], [3, -13], [17, 3], [-3, 11], [-15, 13]];
-    switch (id) {
-      case 'chopped_tomato': for (const [a, b] of spread.slice(0, 4)) { o(a, b, 13, 11, '#e2452f', '#8e1f14'); o(a, b, 5, 4, '#f6a07e'); } break;
-      case 'chopped_lettuce': for (const [a, b] of spread) o(a, b, 16, 11, '#8ccf55', '#4d8a2f'); break;
-      case 'chopped_onion': for (const [a, b] of spread) r(a - 6, b - 6, 12, 12, '#f6e8f3', 3, '#8b4d77'); break;
-      case 'chopped_carrot': for (const [a, b] of spread) { o(a, b, 11, 9, '#f08a24', '#a5540d'); o(a, b, 4, 3, '#f8b060'); } break;
-      case 'chopped_potato': for (let i = 0; i < 5; i++) r(-21 + i * 9, -15 + (i % 2) * 6, 8, 28, '#f3d267', 2, '#a77b18'); break;
-      case 'flour': o(0, 6, 30, 14, '#fffaf0', '#b8a98c'); o(0, -2, 17, 11, '#fffaf0'); break;
-      case 'egg': o(0, 0, 15, 19, '#fdf3e0', '#b7976b'); break;
-      case 'fish_fillet': o(0, 0, 36, 16, '#f3ddc8', '#a9785a'); for (let i = -1; i <= 1; i++) r(i * 13 - 2, -10, 3, 20, '#dcbfa4'); break;
-      case 'salmon_fillet': o(0, 0, 36, 17, '#f08a6b', '#a5462e'); for (let i = -1; i <= 1; i++) r(i * 13 - 2, -11, 3, 22, '#ffd2c0'); break;
-      case 'tuna_steak': o(0, 0, 29, 21, '#a7323f', '#5e1520'); o(0, 0, 15, 10, '#c04c58'); break;
-      case 'steak': o(0, 0, 35, 24, '#b9433d', '#f4ddc4'); o(11, -5, 9, 6, '#f4ddc4'); break;
-      case 'ground_beef': o(0, 0, 29, 21, '#a5473a', '#6e2a20'); for (const [a, b] of spread) o(a * 0.8, b * 0.8, 4, 3, '#c76a58'); break;
-      case 'ribs': r(-32, -14, 64, 28, '#9c4527', 8, '#5c2412'); for (let i = 0; i < 4; i++) r(-26 + i * 15, -20, 7, 40, '#efe0c4', 3); break;
-      case 'chicken_breast': o(0, 0, 31, 21, '#f4c9a8', '#b98260'); o(-6, -5, 12, 7, '#fbe0c8'); break;
-      case 'chicken_wings': o(-8, 2, 21, 15, '#eeb98a', '#a8713f'); o(16, -6, 13, 10, '#eeb98a', '#a8713f'); break;
-      case 'drumsticks': r(8, 2, 24, 9, '#f3e6cf', 4, '#a8713f'); o(33, 6, 6, 7, '#f3e6cf', '#a8713f'); o(-6, -3, 21, 17, '#d9935a', '#8a5026'); break;
-      case 'bun': o(0, 0, 31, 19, '#e0a04e', '#94601f'); for (const [a, b] of spread.slice(0, 4)) o(a * 0.8, b * 0.5 - 4, 2.5, 2, '#fdf0c8'); break;
-      case 'cheese': r(-24, -16, 48, 32, '#f6c945', 3, '#b08818'); o(-8, -3, 6, 5, '#d9a826'); o(11, 6, 4, 4, '#d9a826'); break;
-      default: Art.emoji(c, ITEMS[id]?.i || '❓', x, y, 40 * s);
-    }
-  }
-  const COLOR = { chopped_tomato: '#e2452f', chopped_lettuce: '#8ccf55', chopped_onion: '#f0dcec', chopped_carrot: '#f08a24', chopped_potato: '#f3d267', flour: '#f6efdc', egg: '#ffcf3a', milk: '#fbf7ea' };
+  // ---- food, smooth and shaded (see food.js) ------------------------------
+  const food = (c, id, x, y, s = 1) => Food.item(c, id, x, y, s);
 
   // ---- bowls, pots and pans seen from above-ish ----------------------------
   function vessel(c, kind, x, y, rx, ry, inside) {
@@ -71,7 +45,7 @@ const Cook = (() => {
       draw(c, t) {
         for (const it of items) if (!it.in) Art.oval(c, it.hx, it.hy + 14, 58, 26, '#fbf8f0', '#a99c86', 4);
         vessel(c, kind, vx, vy, rx, ry);
-        for (const it of items) food(c, it.id, it.x, it.y, it === drag ? 1.55 : 1.35);
+        Food.sharp(c, h => { for (const it of items) food(h, it.id, it.x, it.y, it === drag ? 1.55 : 1.35); });
         const next = items.find(i => !i.in);
         if (next && s.result == null) { if (drag) Mini.tip(vx, vy - 66, Math.PI / 2, 'Drop it here'); else Mini.tip(next.x + 66, next.y, Math.PI, 'Drag me'); }
       }
@@ -141,10 +115,13 @@ const Cook = (() => {
       draw(c) {
         const p = clamp(turned / need, 0, 1);
         vessel(c, 'bowl', cx, cy, rx, ry, from);
-        c.globalAlpha = p; Art.oval(c, cx, cy, rx - 4, ry - 4, to); c.globalAlpha = 1;
-        bits.forEach((id, i) => { const a = i * 2.3 + turned * 0.55; food(c, id, cx + Math.cos(a) * (60 + i * 18), cy + Math.sin(a) * (40 + i * 11), 1.1 - p * 0.45); });
-        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 5; c.lineCap = 'round';
-        for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(cx, cy, 40 + i * 38, 26 + i * 27, 0, turned * 0.8 + i * 2, turned * 0.8 + i * 2 + 1.6 * Math.min(1, p * 2)); c.stroke(); }
+        Food.sharp(c, h => {
+          Art.oval(h, cx, cy, rx - 4, ry - 4, Food.shade(h, cx, cy, rx, ry, from));
+          h.globalAlpha = p; Art.oval(h, cx, cy, rx - 4, ry - 4, Food.shade(h, cx, cy, rx, ry, to)); h.globalAlpha = 1;
+          bits.forEach((id, i) => { const a = i * 2.3 + turned * 0.55; food(h, id, cx + Math.cos(a) * (60 + i * 18), cy + Math.sin(a) * (40 + i * 11), 1.1 - p * 0.45); });
+          h.strokeStyle = 'rgba(255,255,255,.55)'; h.lineWidth = 4; h.lineCap = 'round';
+          for (let i = 0; i < 3; i++) { h.beginPath(); h.ellipse(cx, cy, 40 + i * 38, 26 + i * 27, 0, turned * 0.8 + i * 2, turned * 0.8 + i * 2 + 1.6 * Math.min(1, p * 2)); h.stroke(); }
+        });
         const sx = cx + Math.cos(angle) * 100, sy = cy + Math.sin(angle) * 72;
         c.strokeStyle = '#8a5428'; c.lineWidth = 18; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 66, sy - 130); c.stroke(); Art.oval(c, sx, sy, 24, 17, '#b07a42', '#5b2c0f', 4);
         Art.rect(c, 230, 410, 260, 16, '#fff', 8, '#5b2c0f', 3); if (p > 0.02) Art.rect(c, 232, 412, 256 * p, 12, '#6cae3c', 6);
@@ -182,16 +159,19 @@ const Cook = (() => {
       peek: () => phase === 'open' ? null : ({ type: 'crack', phase, egg: [x, y], rim }),
       draw(c) {
         vessel(c, 'bowl', bx, by, 165, 74);
-        for (let k = 0; k < i; k++) { const ex = bx - 60 + k * 95; Art.oval(c, ex, by + 6, 48, 30, '#fffdf2'); Art.oval(c, ex, by + 4, 18, 14, '#ffc928', '#d99a10', 3); }
-        const half = (dx, dir) => {
-          c.save(); c.translate(x + dx, y); c.rotate(dir * Math.min(1, open * 3) * 0.7);
-          c.beginPath(); c.ellipse(0, 0, 36, 46, 0, dir < 0 ? Math.PI / 2 : -Math.PI / 2, dir < 0 ? Math.PI * 1.5 : Math.PI / 2); c.closePath();
-          c.fillStyle = '#fdf3e0'; c.fill(); c.strokeStyle = '#b7976b'; c.lineWidth = 4; c.stroke(); c.restore();
-        };
+        Food.sharp(c, h => {
+          for (let k = 0; k < i; k++) { const ex = bx - 60 + k * 95; Art.oval(h, ex, by + 6, 48, 30, 'rgba(255,253,242,.92)', 'rgba(170,190,200,.6)', 1.5); Food.yolk(h, ex, by + 4, 18, 14); }
+          if (s.result != null) return;
+          const half = (dx, dir) => {
+            h.save(); h.translate(x + dx, y); h.rotate(dir * Math.min(1, open * 3) * 0.7);
+            h.beginPath(); h.ellipse(0, 0, 36, 46, 0, dir < 0 ? Math.PI / 2 : -Math.PI / 2, dir < 0 ? Math.PI * 1.5 : Math.PI / 2); h.closePath();
+            h.fillStyle = Food.shade(h, 0, 0, 36, 46, '#f3dcb8'); h.fill(); h.strokeStyle = '#a5825a'; h.lineWidth = 3; h.stroke(); h.restore();
+          };
+          if (phase === 'whole') Food.egg(h, x, y, 36, 46);
+          else if (phase === 'cracked') { half(0, -1); half(0, 1); h.strokeStyle = '#8a6a3a'; h.lineWidth = 3; h.beginPath(); h.moveTo(x, y - 46); for (let k = 1; k <= 6; k++) h.lineTo(x + (k % 2 ? 9 : -9), y - 46 + k * 15.3); h.stroke(); }
+          else { half(-open * 150, -1); half(open * 150, 1); Food.yolk(h, x, y + 30 + open * 130, 18, 16); }
+        });
         if (s.result == null) {
-          if (phase === 'whole') { Art.oval(c, x, y, 36, 46, '#fdf3e0', '#b7976b', 4); Art.oval(c, x - 10, y - 14, 8, 12, '#fff'); }
-          else if (phase === 'cracked') { half(0, -1); half(0, 1); c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y - 46); for (let k = 1; k <= 6; k++) c.lineTo(x + (k % 2 ? 9 : -9), y - 46 + k * 15.3); c.stroke(); }
-          else { half(-open * 150, -1); half(open * 150, 1); Art.oval(c, x, y + 30 + open * 130, 18, 16, '#ffc928', '#d99a10', 3); }
           if (phase === 'whole') Mini.tip(x + 56, y + 26, Math.PI / 2, grab ? '' : 'Drag me down');
           if (phase === 'cracked') { Mini.tip(x + 130, y, 0, 'Pull apart'); }
         }
@@ -223,8 +203,7 @@ const Cook = (() => {
       peek() { const p = spots.find(q => !q.done); return p && { type: 'season', at: [p.x, cy] }; },
       draw(c) {
         Art.rect(c, 160, 220, 400, 170, '#d9a867', 22, '#8a5a33', 6);
-        food(c, id, 360, cy, 3.6);
-        for (const g of grains) Art.rect(c, g.x, g.y, 6, 6, g.dark ? '#3a2a1a' : '#fffdf4');
+        Food.sharp(c, h => { food(h, id, 360, cy, 3.6); for (const g of grains) Art.oval(h, g.x + 3, g.y + 3, 3, 2.6, g.dark ? '#3a2a1a' : '#fffdf4'); });
         const tilt = shake > 0 ? Math.sin(shake * 70) * 0.35 : 0;
         c.save(); c.translate(clamp(mx, 190, 530), 150); c.rotate(Math.PI + tilt);
         Art.rect(c, -26, -44, 52, 80, '#eef2f5', 12, '#56646f', 4); Art.rect(c, -28, 30, 56, 22, '#c4532f', 6, '#6e2410', 4);
@@ -259,10 +238,12 @@ const Cook = (() => {
         Art.rect(c, 270, y - 100, 180, 210, 'rgba(225,240,248,.75)', 36, '#56646f', 6);
         Art.rect(c, 290, y - 128, 140, 34, '#c4532f', 10, '#6e2410', 5);
         if (color) Art.rect(c, 280, y + 10, 160, 90, color, 24);
-        for (let k = 0; k < 9; k++) {
-          const jump = held && s.result == null ? Math.sin(t * 22 + k * 1.7) * 26 : 0;
-          food(c, ids[k % ids.length], 310 + (k % 3) * 50, y - 25 + Math.floor(k / 3) * 42 + jump, 0.8);
-        }
+        Food.sharp(c, h => {
+          for (let k = 0; k < 9; k++) {
+            const jump = held && s.result == null ? Math.sin(t * 22 + k * 1.7) * 26 : 0;
+            food(h, ids[k % ids.length], 310 + (k % 3) * 50, y - 25 + Math.floor(k / 3) * 42 + jump, 0.8);
+          }
+        });
         Art.rect(c, 230, 420, 260, 14, '#fff', 7, '#5b2c0f', 3); if (count) Art.rect(c, 232, 422, 256 * Math.min(1, count / strokes), 10, '#6cae3c', 5);
         if (s.result == null && count < 3) { Mini.tip(520, 190, -Math.PI / 2, held ? '' : 'Drag up'); Mini.tip(520, 330, Math.PI / 2, held ? '' : '& down'); }
       }
@@ -274,7 +255,14 @@ const Cook = (() => {
   function brush(id, color, title) {
     const cx = 360, cy = 290, cells = [];
     for (let y = -60; y <= 60; y += 30) for (let x = -130; x <= 130; x += 32) if ((x / 142) ** 2 + (y / 72) ** 2 <= 1) cells.push({ x: cx + x, y: cy + y, on: false });
-    let held = false, mx = 580, my = 190, sound = 0;
+    let held = false, mx = 580, my = 190, sound = 0, plain = null, coated = null;
+    const picture = () => { const p = document.createElement('canvas'); p.width = 1440; p.height = 880; return p; };
+    // the food on its own, so the coating can be clipped to its shape
+    const prepare = () => {
+      plain = picture(); coated = picture();
+      const g = plain.getContext('2d'); g.scale(2, 2); Food.item(g, id, cx, cy, 4);
+      for (let i = cells.length - 1; i >= 0; i--) if (g.getImageData(cells[i].x * 2, cells[i].y * 2, 1, 1).data[3] < 128) cells.splice(i, 1);
+    };
     const paint = () => {
       if (s.result != null) return;
       let fresh = false;
@@ -291,8 +279,13 @@ const Cook = (() => {
       peek: () => ({ type: 'brush', cells: cells.filter(k => !k.on).map(k => [k.x, k.y]) }),
       draw(c) {
         Art.rect(c, 160, 190, 400, 200, '#c3cad2', 22, '#4a515b', 6);
-        food(c, id, cx, cy, 4);
-        c.globalAlpha = 0.78; for (const k of cells) if (k.on) Art.oval(c, k.x, k.y, 24, 21, color); c.globalAlpha = 1;
+        if (!plain) prepare();
+        const g = coated.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1440, 880); g.drawImage(plain, 0, 0);
+        g.setTransform(2, 0, 0, 2, 0, 0); g.globalCompositeOperation = 'source-atop';
+        g.globalAlpha = 0.74; for (const k of cells) if (k.on) Art.oval(g, k.x, k.y, 27, 24, color);
+        g.globalAlpha = 1; for (const k of cells) if (k.on) Food.gloss(g, k.x - 8, k.y - 8, 6, 3, 0.4);
+        Food.sharp(c, h => h.drawImage(coated, 0, 0, 720, 440));
         c.strokeStyle = '#8a5428'; c.lineWidth = 16; c.beginPath(); c.moveTo(mx + 18, my - 18); c.lineTo(mx + 96, my - 96); c.stroke();
         c.save(); c.translate(mx, my); c.rotate(-Math.PI / 4); Art.rect(c, -20, -22, 40, 44, color, 8, '#3b2010', 4); c.restore();
         const done = cells.filter(k => k.on).length / cells.length;
@@ -321,9 +314,13 @@ const Cook = (() => {
       draw(c, t) {
         Art.rect(c, 150, 190, 420, 210, '#d9a867', 22, '#8a5a33', 6);
         const squash = i / bumps.length;
-        if (id === 'flour') { Art.oval(c, 360, 292, 120 + squash * 60, 82 - squash * 8, '#f3e2bd', '#b08f55', 5); } else food(c, id, 360, 292, 4 + squash * 1.2);
+        Food.sharp(c, h => {
+          if (id !== 'flour') return food(h, id, 360, 292, 4 + squash * 1.2);
+          Food.ball(h, 360, 292, 120 + squash * 60, 82 - squash * 8, '#f0dcae', '#a8874e', 3.5);
+          Food.specks(h, 70, 93, 360, 292, 105 + squash * 50, 66, 'rgba(255,252,240,.8)', 2.2); Food.gloss(h, 318, 258, 34, 15, 0.4);
+        });
         if (s.result == null) { const b = bumps[i], p = 1 + Math.sin(t * 8) * 0.08; Art.oval(c, b.x, b.y, 38 * p, 30 * p, 'rgba(255,230,60,.5)', '#ffd21f', 5); Mini.tip(b.x, b.y - 46, Math.PI / 2, i ? '' : 'Click'); }
-        for (const b of bumps) if (b.flat) Art.oval(c, b.x, b.y, 26, 12, 'rgba(60,20,0,.14)');
+        Food.sharp(c, h => { for (const b of bumps) if (b.flat) Art.oval(h, b.x, b.y, 26, 12, 'rgba(60,20,0,.14)'); });
         c.save(); c.translate(mx + 24, my - 24); c.rotate(swing > 0 ? -0.9 : 0.1);
         if (hand) Art.emoji(c, '✊', 0, 0, 84);
         else { Art.rect(c, -6, -10, 16, 100, '#8a5428', 6, '#5b2c0f', 3); Art.rect(c, -38, -46, 80, 48, '#b9c0c9', 10, '#565f6a', 5); }
@@ -336,7 +333,7 @@ const Cook = (() => {
   // ---- what each dish asks you to do ----------------------------------------
   const STEPS = {
     salad: () => [add('bowl', ['chopped_lettuce', 'chopped_tomato'], 'Drag the greens into the bowl'), pour('#d9b53a', 0.45, 'Add the dressing', 'Dressing'), shake(['chopped_lettuce', 'chopped_tomato'], null, 'Toss the salad!')],
-    eggs: () => [crack(2, 'Crack the eggs'), stir('#fff1c2', '#ffd23a', 4, 'Whisk them up', ['egg', 'egg'])],
+    eggs: () => [crack(2, 'Crack the eggs'), stir('#fff1c2', '#ffd23a', 4, 'Whisk them up', ['yolk', 'yolk'])],
     soup: () => [add('pot', ['chopped_tomato', 'chopped_tomato', 'chopped_onion'], 'Into the pot'), pour('#e8a23a', 0.7, 'Pour in the stock', 'Stock'), stir('#e8a23a', '#d8402c', 4, 'Stir the soup', ['chopped_tomato', 'chopped_onion', 'chopped_tomato'])],
     grilled_fish: () => [season('fish_fillet', 'Season the fish'), add('pan', ['fish_fillet', 'chopped_lettuce'], 'Lay it in the pan')],
     shake: () => [pour('#fbf7ea', 0.6, 'Pour the milk', 'Milk'), shake(['milk'], '#fbf7ea', 'Blend it!', 10), pour('#fff3d6', 0.85, 'Fill the glass', 'Fill')],
@@ -401,8 +398,9 @@ const Cook = (() => {
         step.draw(c, time);
         for (let i = 0; i < list.length; i++) { if (i < scores.length) Art.emoji(c, '⭐', 30 + i * 34, 28, 26); else Art.oval(c, 30 + i * 34, 28, 10, 10, '#fff6dc', '#7a3f14', 4); }
         if (final != null) {
-          Art.rect(c, 170, 160, 380, 150, '#f9dfa6', 14, '#7a3f14', 8);
-          Mini.say(final >= 0.9 ? 'DELICIOUS!' : final >= 0.7 ? 'TASTY!' : final >= 0.5 ? 'NOT BAD' : 'IT’LL DO', 360, 205, 40, '#ffe066');
+          Art.rect(c, 168, 158, 384, 158, '#4c1d0c', 20); Art.rect(c, 176, 164, 368, 144, '#d9773b', 14); Art.rect(c, 196, 182, 328, 108, '#74251d', 8, '#b9c5d4', 7);
+          for (const [x, y, sx, sy] of [[168, 158, 1, 1], [552, 158, -1, 1], [168, 316, 1, -1], [552, 316, -1, -1]]) { c.beginPath(); [[0, 0], [46, 2], [42, 16], [16, 16], [15, 42], [2, 46]].forEach(([px, py], i) => i ? c.lineTo(x + px * sx, y + py * sy) : c.moveTo(x, y)); c.closePath(); c.fillStyle = '#a9b6c6'; c.fill(); c.strokeStyle = '#2c3240'; c.lineWidth = 4; c.stroke(); }
+          Mini.say(final >= 0.9 ? 'DELICIOUS!' : final >= 0.7 ? 'TASTY!' : final >= 0.5 ? 'NOT BAD' : 'IT’LL DO', 360, 213, 40, '#ffe066');
           const stars = final >= 0.85 ? 3 : final >= 0.6 ? 2 : 1;
           for (let i = 0; i < 3; i++) Art.emoji(c, i < stars ? '⭐' : '▫️', 300 + i * 60, 266, 44);
         } else {
@@ -417,11 +415,11 @@ const Cook = (() => {
   // ---- the stovetop: swipe up on a pan to flip it, down to serve it ----------
   const W = 720, H = 270, SLOT = 180, flips = new WeakMap();
   const offset = () => (W - burnerCount() * SLOT) / 2;
-  const small = document.createElement('canvas'); small.width = W / 3; small.height = H / 3;
+  const layers = new WeakMap();
   function stovetop() {
     const cv = el('canvas', { class: 'stovetop', width: W, height: H });
     let press = null;
-    const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - cv.clientLeft) * W / cv.clientWidth, (e.clientY - r.top - cv.clientTop) * H / cv.clientHeight]; };
     cv.addEventListener('pointerdown', e => {
       const [x, y] = at(e), i = Math.floor((x - offset()) / SLOT);
       press = S.burners[i] && i < burnerCount() ? { i, y, used: false } : null;
@@ -439,9 +437,9 @@ const Cook = (() => {
     return cv;
   }
   function drawStove(cv) {
-    const c = cv.getContext('2d'), s = small.getContext('2d'), now = performance.now(), t = now / 1000;
+    if (!layers.has(cv)) layers.set(cv, Art.layered(cv, W, H));
+    const view = layers.get(cv), s = view.begin(), now = performance.now(), t = now / 1000;
     const words = [], arrows = [], left = offset(), burnAt = Kitchen.burnAt();
-    s.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0);
     Art.rect(s, 0, 0, W, H, '#3f434c'); Art.rect(s, 0, 0, W, 10, '#8b939e');
     for (let i = 0; i < burnerCount(); i++) {
       const cx = left + SLOT * i + SLOT / 2, b = S.burners[i];
@@ -453,13 +451,18 @@ const Cook = (() => {
       const k = clamp((now - (flips.get(b) || -1e9)) / 500, 0, 1), lift = Math.sin(k * Math.PI) * 70;
       const ids = Object.keys((b.prep ? PREPS : RECIPES)[b.id].need);
       s.save(); s.translate(cx, 98 - lift); s.scale(1, k < 1 ? Math.cos(k * Math.PI * 2) || 0.1 : 1);
-      if (b.id === 'eggs') for (const [a, d, r] of [[-22, -4, 17], [0, -10, 19], [21, -2, 16], [-8, 8, 18], [13, 9, 14]]) Art.oval(s, a, d, r, r * 0.65, '#ffd23f', '#d99a10', 2.5);
-      else if (b.id === 'soup' || b.id === 'cheese') { const soup = b.id === 'soup'; Art.oval(s, 0, 0, 50, 27, soup ? '#d8402c' : '#f6e08a', soup ? '#8e1f14' : '#c9a63a', 3); for (let n = 0; n < 5; n++) { const a = n * 1.9 + t * 1.3; Art.oval(s, Math.cos(a) * 26, Math.sin(a) * 13, 6, 4, soup ? '#f6a07e' : '#fffaf0'); } }
-      else if (b.id === 'bun') { food(s, 'bun', -24, 0, 0.9); food(s, 'bun', 24, 2, 0.9); }
-      else ids.slice(0, 3).forEach((id, n) => food(s, id, (n - (Math.min(3, ids.length) - 1) / 2) * 30, (n % 2) * 6 - 3, 0.95));
+      Food.sharp(s, h => {
+        if (b.id === 'eggs') for (const [a, d, r] of [[-22, -4, 17], [0, -10, 19], [21, -2, 16], [-8, 8, 18], [13, 9, 14]]) Food.ball(h, a, d, r, r * 0.65, '#ffd23f', '#d99a10', 1.8);
+        else if (b.id === 'soup' || b.id === 'cheese') {
+          const soup = b.id === 'soup'; Food.ball(h, 0, 0, 50, 27, soup ? '#d8402c' : '#f4dc7e', soup ? '#8e1f14' : '#c9a63a', 2);
+          for (let n = 0; n < 5; n++) { const a = n * 1.9 + t * 1.3; Food.ball(h, Math.cos(a) * 26, Math.sin(a) * 13, 6, 4, soup ? '#f08a66' : '#fff6d8', soup ? '#a8321f' : '#d9bd55', 1); }
+          Food.gloss(h, -20, -10, 15, 5, 0.35, -0.2);
+        } else if (b.id === 'bun') { food(h, 'bun', -24, 0, 0.9); food(h, 'bun', 24, 2, 0.9); }
+        else ids.slice(0, 3).forEach((id, n) => food(h, id, (n - (Math.min(3, ids.length) - 1) / 2) * 30, (n % 2) * 6 - 3, 0.95));
+      });
       s.restore();
       // browning, then charring
-      s.globalAlpha = burnt ? 0.82 : clamp(b.p - 0.35, 0, 0.9) * 0.42; Art.oval(s, cx, 98 - lift, 46, 24, burnt ? '#17100c' : '#8a4a12'); s.globalAlpha = 1;
+      s.globalAlpha = burnt ? 0.82 : clamp(b.p - 0.35, 0, 0.9) * 0.42; Food.sharp(s, h => Art.oval(h, cx, 98 - lift, 46, 24, burnt ? '#17100c' : '#8a4a12')); s.globalAlpha = 1;
       for (let n = 0; n < 4; n++) { const rise = (t * 34 + n * 19) % 52; s.globalAlpha = (1 - rise / 52) * (burnt ? 0.9 : 0.55); Art.oval(s, cx - 30 + n * 20 + Math.sin(t * 3 + n) * 6, 74 - rise, burnt ? 11 : 7, burnt ? 11 : 7, burnt ? '#1b1b1b' : '#fff'); }
       s.globalAlpha = 1;
       const bx = cx - 76, scale = v => bx + clamp(v / 1.8, 0, 1) * 152;
@@ -475,7 +478,7 @@ const Cook = (() => {
         else if (b.flipped == null && b.p >= 0.4 && b.p <= 0.65) arrows.push([cx + 62, 72 - bounce, -Math.PI / 2]);
       }
     }
-    c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, W, H);
+    const c = view.end();
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const [text, x, y, size, color] of words) { c.font = `700 ${size}px "Segoe UI"`; c.lineWidth = 4; c.strokeStyle = 'rgba(30,15,5,.9)'; c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y); }
     for (const [x, y, a] of arrows) Guide.arrow(c, x, y, a, 1.1);

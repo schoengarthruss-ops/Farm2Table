@@ -1,5 +1,5 @@
 'use strict';
-// All artwork is original pixel art made in code; there are no image files.
+// The world and people are original pixel art made in code (close-up food is in food.js).
 // One art pixel is 3 world pixels, so a 48px tile is a 16x16 drawing.
 const Art = (() => {
   const T = TILE, A = 3, N = 16;
@@ -31,6 +31,34 @@ const Art = (() => {
     x = snap(x); y = snap(y); w = snap(w);
     c.fillStyle = '#3b2010'; c.fillRect(x, y, w, 9);
     if (p > 0) { c.fillStyle = color; c.fillRect(x + A, y + A, snap((w - 2 * A) * clamp(p, 0, 1)), A); }
+  }
+
+  // Pixel art is painted small and scaled up; `low.sharp(draw)` slips full-resolution art in between, keeping the order.
+  function layered(view, w, h) {
+    const main = view.getContext('2d'), small = canvas(Math.ceil(w / A), Math.ceil(h / A)), low = small.getContext('2d');
+    let k = 1;
+    const flush = () => {
+      main.setTransform(k, 0, 0, k, 0, 0); main.imageSmoothingEnabled = false;
+      main.drawImage(small, 0, 0, small.width * A, small.height * A);
+      low.save(); low.setTransform(1, 0, 0, 1, 0, 0); low.clearRect(0, 0, small.width, small.height); low.restore();
+    };
+    low.sharp = draw => {
+      const m = low.getTransform(), up = A * k;
+      flush();
+      main.save(); main.setTransform(m.a * up, m.b * up, m.c * up, m.d * up, m.e * up, m.f * up);
+      main.globalAlpha = low.globalAlpha; main.imageSmoothingEnabled = true; draw(main); main.restore();
+    };
+    // match the canvas to the pixels it really covers on this screen
+    const begin = () => {
+      const wide = Math.round(view.clientWidth * devicePixelRatio) || w;
+      if (view.width !== wide) { view.width = wide; view.height = Math.round(wide * h / w); }
+      k = view.width / w;
+      low.setTransform(1 / A, 0, 0, 1 / A, 0, 0);
+      return low;
+    };
+    // finish the frame; what is drawn on the returned context after this is in the same w x h units
+    const end = () => { flush(); return main; };
+    return { begin, end };
   }
 
   // ---- pixel helpers --------------------------------------------------------
@@ -449,5 +477,5 @@ const Art = (() => {
     c.restore();
   }
 
-  return { rect, oval, emoji, label, bar, person, chicken, cow, bubble, paintGround, stations, scenery, plots, light, seeded, item, get ground() { return ground; } };
+  return { layered, rect, oval, emoji, label, bar, person, chicken, cow, bubble, paintGround, stations, scenery, plots, light, seeded, item, get ground() { return ground; } };
 })();

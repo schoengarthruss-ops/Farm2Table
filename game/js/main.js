@@ -84,8 +84,8 @@ const Game = (() => {
   addEventListener('blur', () => keys.clear());
   document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => { b.blur(); PANELS[b.dataset.panel](); }));
   $('h-sign').addEventListener('click', e => { e.currentTarget.blur(); Restaurant.toggle(); });
-  $('h-sound').addEventListener('click', e => { e.currentTarget.blur(); e.currentTarget.textContent = Sound.toggle() ? '🔊' : '🔇'; });
-  $('h-sound').textContent = Sound.on ? '🔊' : '🔇';
+  $('h-sound').addEventListener('click', e => { e.currentTarget.blur(); e.currentTarget.classList.toggle('off', !Sound.toggle()); });
+  $('h-sound').classList.toggle('off', !Sound.on);
   $('box-close').addEventListener('click', () => UI.close());
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !Mini.live) UI.close(); });
 

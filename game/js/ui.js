@@ -15,10 +15,18 @@ function el(tag, attrs = {}, ...kids) {
 
 const UI = (() => {
   let current = null;   // { pause, refresh, onClose }
+  // the colour of a window's title ribbon
+  const THEMES = [['pink', /market|upgrade|seed/i], ['gold', /leader|staff/i], ['green', /stove|counter|making|bake|make|chopping|butcher|fish|filleting|scaling|milking|coop|pasture/i]];
+  // a card's picture goes in its own framed slot above the name
+  function frameIcon(h3) {
+    const text = h3.textContent, m = text.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u);
+    if (m) h3.replaceChildren(el('span', { class: 'slot' }, m[1]), text.slice(m[0].length));
+  }
   function open(title, build, opts = {}) {
     close();
     current = { pause: !!opts.pause, slow: !!opts.slow, build, onClose: opts.onClose, live: !!opts.live, id: opts.id };
     $('box-title').textContent = title;
+    $('box').dataset.theme = THEMES.find(([, words]) => words.test(title))?.[0] || 'blue';
     $('modal').hidden = false;
     refresh();
   }
@@ -27,6 +35,7 @@ const UI = (() => {
     const body = $('box-body'), top = body.scrollTop;
     body.replaceChildren();
     current.build(body);
+    body.querySelectorAll('.card > h3').forEach(frameIcon);
     body.scrollTop = top;
   }
   function close() {

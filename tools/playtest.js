@@ -4,7 +4,7 @@ window.playtest = (async () => {
   const log = [], ok = (name, cond, extra = '') => log.push(`${cond ? 'ok  ' : 'FAIL'} ${name}${extra ? ' · ' + extra : ''}`);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const canvas = () => document.querySelector('#box-body canvas.mini');
-  const fire = (type, x, y) => { const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + x * r.width / 720, clientY: r.top + y * r.height / 440 })); };
+  const fire = (type, x, y) => { const c = canvas(); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: r.left + c.clientLeft + x * c.clientWidth / 720, clientY: r.top + c.clientTop + y * c.clientHeight / 440 })); };
   HTMLCanvasElement.prototype.setPointerCapture = function () { };
   const tap = (x, y) => { fire('pointermove', x, y); fire('pointerdown', x, y); fire('pointerup', x, y); };
   async function trace(line) {
