@@ -404,7 +404,10 @@ const People = (() => {
     beret: [-1, { A: '#6a1420', C: '#c02c30', E: '#f0605c', H: '#5a1018' }, ['.......AA.......', '.....CCCCCCC....', '...CEEECCCCCCA..', '..CEECCCCCCCCA..', '...HHHHHHHHHH...']],
     cowboy: [-3, { A: '#5a2c10', C: '#a86428', E: '#d8964c', H: '#4a200c' }, ['.....CC..CC.....', '....EECCCCCA....', '....EECCCCCA....', '....ECCCCCCA....', '....HHHHHGHH....', 'EECCCCCCCCCCCCAA', '.AAAAAAAAAAAAAA.']],
     tophat: [-7, { A: '#14101c', C: '#2e2a3c', E: '#5c5878', H: '#c8302c' }, ['....CCCCCCCC....', '....ECCCCCCA....', '....ECCCCCCA....', '....ECCCCCCA....', '....ECCCCCCA....', '....HHHHHHHH....', '....ECCCCCCA....', '..EECCCCCCCCAA..']],
-    crown: [-3, { A: '#a8700c', C: '#f4bc20', E: '#ffe870', H: '#d82038', J: '#3888e0' }, ['...E...EE...A...', '...EC.ECCA.CA...', '...ECCCCCCCCA...', '...CHCCJJCCHA...', '...AAAAAAAAAA...']]
+    crown: [-3, { A: '#a8700c', C: '#f4bc20', E: '#ffe870', H: '#d82038', J: '#3888e0' }, ['...E...EE...A...', '...EC.ECCA.CA...', '...ECCCCCCCCA...', '...CHCCJJCCHA...', '...AAAAAAAAAA...']],
+    // for supporters
+    goldtoque: [-5, { A: '#a8700c', C: '#f4bc20', E: '#ffe870', H: '#38c8f0', J: '#e8fcff' }, ['.....EEEEEC.....', '...EEEEEEEECC...', '...EEECEEECCA...', '....EECEECCA....', '....ECECECCA....', '....EEEJHCCA....', '....AAAHHAAA....']],
+    halo: [-5, { A: '#e09a10', C: '#ffd83c', E: '#fff6a8' }, ['....CEEEEEEC....', '...CA......AC...', '....ACCCCCCA....']]
   };
   const EXTRA = {
     down: {

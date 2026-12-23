@@ -501,7 +501,8 @@ const Mini = (() => {
   // ---- chopping trees and breaking rocks: hit the marked spots, in your own time
   function gather(kind, done) {
     // a tree is felled like a real one: every swing lands somewhere on the notch at its base
-    const tree = kind === 'tree', SPOTS = 6 - S.up[tree ? 'axe' : 'pick'], R = tree ? 26 : 36, CUT = 322;   // better tools, fewer swings
+    const tree = kind === 'tree', tool = tree ? 'axe' : 'pick', best = S.up[tool] >= UPGRADES[tool].costs.length;   // the finest tool: one swing, always gold
+    const SPOTS = best ? 1 : 6 - S.up[tool], R = tree ? 26 : 36, CUT = 322;   // better tools, fewer swings
     const depth = () => (marks.length ? 14 + 70 * marks.length / SPOTS : 0);
     const chips = [], marks = [];
     let spot = null, shown = 0, gold = 0, wobbly = 0, swing = 0, fall = 0, struck = [0, 0];
@@ -516,7 +517,7 @@ const Mini = (() => {
       let x, y;
       do { [x, y] = tree ? [rnd(338, 392), rnd(CUT - 48, CUT + 40)] : [rnd(232, 492), rnd(190, 352)]; }
       while (spot && Math.hypot(x - spot.x, y - spot.y) < (tree ? 45 : 90));
-      spot = { x, y, gold: Math.random() < 0.9 / SPOTS };   // so a quick tool finds as much gold as a slow one
+      spot = { x, y, gold: best || Math.random() < 0.9 / SPOTS };   // so a quicker tool finds as much gold as a slow one
       shown++;
     }
     function strike(x, y) {
@@ -608,7 +609,7 @@ const Mini = (() => {
           if (spot.gold) Art.emoji(c, '✨', x + 28, y - 30, 30);
           if (shown <= 2) { if (tree) tip(x + R + 26, y, Math.PI, 'Click!'); else tip(x - R - 26, y, 0, 'Click!'); }
         }
-        banner(c, g.over() ? (tree ? 'Timber!' : 'Cracked it!') : `Hit the spots · ${shown} of ${SPOTS}`);
+        banner(c, g.over() ? (tree ? 'Timber!' : 'Cracked it!') : best ? 'One golden swing does it' : `Hit the spots · ${shown} of ${SPOTS}`);
         if (gold) say(`Gold ${gold}`, 650, 410, 20);
       }
     };

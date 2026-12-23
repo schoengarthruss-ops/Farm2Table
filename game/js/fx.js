@@ -7,6 +7,7 @@ const FX = (() => {
 
   const KINDS = {
     dust: (x, y) => { for (let i = 0; i < 2; i++) add({ kind: 'puff', x: x + R(-6, 6), y: y + R(-2, 2), vx: R(-14, 14), vy: R(-16, -4), life: 0.45, size: R(3, 5), col: '196,160,112' }); },
+    twinkle: (x, y) => { add({ kind: 'star', x: x + R(-22, 22), y: y + R(-34, 34), vx: R(-6, 6), vy: R(-22, -6), life: R(0.6, 1), size: R(2.5, 5), col: ['#fff6a8', '#8fe8ff', '#ffb8f0', '#ffffff'][Math.random() * 4 | 0] }); },
     spark: (x, y) => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R(-0.3, 0.3), v = R(40, 95); add({ kind: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, g: 110, life: R(0.45, 0.8), size: R(3, 6), col: ['#fff6a8', '#ffd23f', '#ffffff'][i % 3] }); } },
     splash: (x, y) => { for (let i = 0; i < 12; i++) add({ kind: 'drop', x: x + R(-8, 8), y: y + R(-4, 4), vx: R(-55, 55), vy: R(-110, -40), g: 320, life: R(0.35, 0.6), size: R(2, 3.4), col: i % 3 ? '#6fc3f5' : '#d6f0ff' }); },
     soil: (x, y) => { for (let i = 0; i < 10; i++) add({ kind: 'chip', x: x + R(-10, 10), y: y + R(0, 8), vx: R(-45, 45), vy: R(-95, -35), g: 330, life: R(0.35, 0.6), size: R(3, 5), col: i % 2 ? '#8f5c32' : '#c99158' }); },

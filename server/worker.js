@@ -1,5 +1,7 @@
 // Farm2Table leaderboard: accounts (chef name + PIN), one cloud save each, and three boards.
 // Needs a D1 database bound as DB and a secret called PEPPER.
+import { discord, useCode } from './premium.js';
+
 const MIN_REVIEWS = 20;
 const MAX_SAVE = 64 * 1024;
 const BLOCKED = ['fuck', 'shit', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'hitler', 'penis', 'vagina', 'porn', 'retard', 'whore', 'slut'];
@@ -96,8 +98,17 @@ async function sync(env, request, body) {
 async function leaderboard(env, sort) {
   const by = { dishes: 'dishes DESC, coins DESC', coins: 'coins DESC, dishes DESC', rating: 'rating DESC, reviews DESC' }[sort] || 'dishes DESC, coins DESC';
   const where = sort === 'rating' ? `AND reviews >= ${MIN_REVIEWS}` : 'AND dishes > 0';
-  const { results } = await env.DB.prepare(`SELECT chef, restaurant, dishes, coins, rating, reviews, prestige FROM players WHERE hidden = 0 ${where} ORDER BY ${by} LIMIT 50`).all();
+  const { results } = await env.DB.prepare(`SELECT chef, restaurant, dishes, coins, rating, reviews, prestige, premium FROM players WHERE hidden = 0 ${where} ORDER BY ${by} LIMIT 50`).all();
   return json({ rows: results, minReviews: MIN_REVIEWS });
+}
+
+// a Premium code typed into the game, or re-checked when it starts
+async function premium(env, request, body, ip) {
+  await limit(env, 'code:' + ip, 60, 3600, 'Too many tries. Wait an hour.');
+  const signedIn = request.headers.get('authorization') ? await player(env, request).catch(() => null) : null;
+  const refusal = await useCode(env, body.code, body.device, signedIn?.id);
+  if (refusal) throw new Refused(refusal, 403);
+  return json({ premium: true });
 }
 
 export default {
@@ -108,6 +119,7 @@ export default {
       if (route === 'GET /') return json({ name: 'Farm2Table leaderboard', ok: true });
       if (route === 'GET /api/leaderboard') return await leaderboard(env, url.searchParams.get('sort'));
       if (route === 'GET /api/me') { const p = await player(env, request); return json({ chef: p.chef, restaurant: p.restaurant, rev: p.rev, save: p.save ? JSON.parse(p.save) : null }); }
+      if (route === 'POST /discord') return await discord(env, request);
       if (request.method === 'POST') {
         const text = await request.text();
         if (text.length > MAX_SAVE + 4096) throw new Refused('Too large.', 413);
@@ -117,6 +129,7 @@ export default {
         if (url.pathname === '/api/register') return await register(env, body, ip);
         if (url.pathname === '/api/login') return await login(env, body, ip);
         if (url.pathname === '/api/sync') return await sync(env, request, body);
+        if (url.pathname === '/api/premium') return await premium(env, request, body, ip);
       }
       return json({ error: 'Not found.' }, 404);
     } catch (e) {

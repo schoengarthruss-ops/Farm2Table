@@ -126,6 +126,10 @@ h3.sec { display: table; margin: 16px auto 9px; padding: 3px 22px; font: 700 13p
   background: linear-gradient(180deg, #ffd443 0 45%, #ec9a0c 45%); border: 2px solid #7a4300; border-radius: 4px; box-shadow: 0 3px 0 rgba(30,5,0,.45); }
 h3.sec:first-child { margin-top: 0; }
 .err { color: #ffd0c4; font-weight: 700; }
+.card.premium ul { margin: 0; padding: 6px 12px 6px 30px; text-align: left; background: var(--cream); border-radius: 6px; font-size: 13px; }
+.card.premium input { text-transform: uppercase; width: 270px; }
+#box .card.premium:hover { translate: none; filter: none; }
+.premium-mark { font-weight: 800; }
 .err:empty { display: none; }
 .card .err { color: #fff; background: var(--slot); border-radius: 6px; padding: 3px 8px; }
 table.lb { width: 100%; border-collapse: separate; border-spacing: 0 5px; }

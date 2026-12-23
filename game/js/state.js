@@ -46,7 +46,7 @@ const burnerCount = () => 1 + S.up.burners;
 const tableCount = () => 2 + S.up.tables * 2;
 const fridgeCap = () => [20, 40, 80, 150][S.up.fridge];
 const traySize = () => 1 + S.up.tray;
-const walkSpeed = () => 4.6 * (1 + 0.2 * S.up.shoes);   // tiles a second
+const walkSpeed = () => 4.6 * (1 + 0.2 * S.up.shoes) * Premium.speed;   // tiles a second
 const cap = kind => kind === 'chicken' ? [3, 5, 8][S.up.coop] : [1, 2, 4][S.up.barn];
 
 // ---- inventory: each stack keeps a count and an average quality 0..1 ------

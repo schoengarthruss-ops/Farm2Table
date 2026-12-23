@@ -15,6 +15,7 @@ const Title = (() => {
     const card = el('div', { class: 'title-card' },
       el('h1', {}, 'Farm', el('span', {}, '2'), 'Table'),
       el('p', {}, S.prestige ? `🏙️ City restaurant · moved ${S.prestige}×` : 'Grow it, catch it, cook it.'),
+      Premium.on && el('p', { class: 'premium-mark' }, '💎 Premium'),
       Wardrobe.picture(S.look, [['down', 26]], 52, 112, 72),
       el('button', { class: 'go big', id: 'title-play', onclick: play }, played ? '▶ Resume' : '▶ Play'),
       el('button', { id: 'title-settings', onclick: settings }, '⚙️ Settings'),
@@ -66,7 +67,8 @@ const Title = (() => {
         ...slider('music', 'Music', Music.levels.music, v => Music.set('music', v)),
         ...slider('ambience', 'Nature and city sounds', Music.levels.ambience, v => Music.set('ambience', v)),
         el('h3', { class: 'sec' }, 'Screen size'), sizes,
-        el('p', { class: 'mini-help' }, 'F11 also switches full screen on and off.'));
+        el('p', { class: 'mini-help' }, 'F11 also switches full screen on and off.'),
+        el('h3', { class: 'sec' }, 'Premium'), Premium.section());
       if (!open) body.append(el('div', { class: 'tabs' }, el('button', { onclick: () => { UI.close(); show(); } }, '🏠 Main menu')));
       screenButtons(sizes);
     }, { pause: true });

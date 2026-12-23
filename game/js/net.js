@@ -36,7 +36,7 @@ const Net = (() => {
   }
 
   function adopt(remote) {
-    S = loadState(remote); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.reset(); Delivery.reset(); buildMap(); Game.home(); save();
+    S = loadState(remote); Premium.tidy(); Art.paintGround(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Restaurant.reset(); Delivery.reset(); buildMap(); Game.home(); save();
   }
   async function loadCloud() {
     const r = await api('/api/me');
@@ -51,6 +51,7 @@ const Net = (() => {
     // signing in to an existing kitchen on a PC that has its own progress: let the player pick
     if (mode !== 'new' && r.hasSave) account.conflict = true;
     keep();
+    Premium.check();
     if (mode === 'new') await sync();
   }
 
@@ -96,10 +97,10 @@ const Net = (() => {
         if (!r.rows.length) { list.textContent = board === 'rating' ? `No restaurant has ${r.minReviews} reviews yet.` : 'Nobody yet. Be the first!'; return; }
         const val = row => board === 'dishes' ? row.dishes.toLocaleString() : board === 'coins' ? row.coins.toLocaleString() : `${row.rating.toFixed(2)} ★ (${row.reviews})`;
         list.replaceChildren(el('table', { class: 'lb' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Restaurant'), el('th', {}, 'Chef'), el('th', { class: 'n' }, board === 'dishes' ? 'Dishes' : board === 'coins' ? 'Coins' : 'Rating')),
-          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef, row.prestige ? el('span', { class: 'moved', title: `Moved to the city ${row.prestige}×` }, ` ⭐${row.prestige}`) : ''), el('td', { class: 'n' }, val(row))))));
+          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef, row.premium ? el('span', { title: 'Premium supporter' }, ' 💎') : '', row.prestige ? el('span', { class: 'moved', title: `Moved to the city ${row.prestige}×` }, ` ⭐${row.prestige}`) : ''), el('td', { class: 'n' }, val(row))))));
       }).catch(e => { list.textContent = e.message; });
     }, { pause: false, slow: true });
   }
 
-  return { panel, sync, get account() { return account; } };
+  return { panel, sync, api, get account() { return account; } };
 })();

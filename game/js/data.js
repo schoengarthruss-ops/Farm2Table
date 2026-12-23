@@ -73,8 +73,8 @@ const UPGRADES = {
   shoes:      { group: 'Chef', n: 'Running shoes', i: '👟', d: 'You walk 20% faster per level.', costs: [[110, 6, 4], [300, 16, 10], [750, 32, 24]] },
   burners:    { group: 'Kitchen', n: 'Extra burner', i: '🔥', d: 'Cook more dishes at once.', costs: [[120, 8, 6], [320, 16, 14], [700, 30, 26]] },
   stove:      { group: 'Kitchen', n: 'Better stove', i: '🍳', d: 'Cooks faster and is much harder to burn.', costs: [[180, 6, 10], [450, 14, 24], [950, 30, 45]] },
-  axe:        { group: 'Chef', n: 'Sharper axe', i: '🪓', d: 'One swing fewer to fell a tree, per level.', costs: [[80, 4, 6], [220, 10, 16], [550, 22, 34]] },
-  pick:       { group: 'Chef', n: 'Stronger pickaxe', i: '⛏️', d: 'One hit fewer to break a rock, per level.', costs: [[80, 6, 4], [220, 16, 10], [550, 34, 22]] },
+  axe:        { group: 'Chef', n: 'Sharper axe', i: '🪓', d: 'One swing fewer per level. The last level fells a tree in one swing, with gold every time.', costs: [[80, 4, 6], [220, 10, 16], [550, 22, 34]] },
+  pick:       { group: 'Chef', n: 'Stronger pickaxe', i: '⛏️', d: 'One hit fewer per level. The last level breaks a rock in one hit, with gold every time.', costs: [[80, 6, 4], [220, 16, 10], [550, 34, 22]] },
   knives:     { group: 'Kitchen', n: 'Sharper knives', i: '🔪', d: 'Cutting is more forgiving and scores higher.', costs: [[90, 4, 6], [260, 8, 14], [600, 16, 28]] },
   fridge:     { group: 'Kitchen', n: 'Bigger fridge', i: '🧊', d: 'Holds more of each ingredient (20 / 40 / 80 / 150).', costs: [[100, 10, 8], [300, 22, 18], [800, 45, 40]] },
   tables:     { group: 'Dining room', n: 'More tables', i: '🪑', d: 'Seat more guests (2 / 4 / 6 / 8 tables).', costs: [[150, 20, 4], [400, 40, 10], [900, 70, 20]] },
@@ -114,14 +114,15 @@ const VIPS = {
 const VIP = { after: 8, gap: 6, chance: 0.08, sure: 20 };
 
 // Cosmetics for your chef: id: [name, price in coins (0 = yours already), colour]. Looks only.
+const PREMIUM_ONLY = 'premium';   // in place of a price: for supporters, not for coins
 const STYLE = {
-  hat: { n: 'Hats', items: { chef: ['Chef hat', 0], none: ['No hat', 0], straw: ['Straw hat', 150], cap: ['Pink cap', 220], beret: ['Red beret', 350], cowboy: ['Cowboy hat', 600], tophat: ['Top hat', 1200], crown: ['Golden crown', 5000] } },
-  shirt: { n: 'Outfits', items: { white: ['Kitchen whites', 0, '#f4efe2'], red: ['Tomato red', 120, '#c4492f'], blue: ['Pond blue', 120, '#3b82b8'], green: ['Leaf green', 120, '#4d8f3a'], pink: ['Candy pink', 250, '#e46aa8'], purple: ['Plum', 250, '#7a3fb0'], black: ['Midnight', 500, '#3a3d4a'], gold: ['Solid gold', 2500, '#e8b429'] } },
-  apron: { n: 'Aprons', items: { none: ['No apron', 0], white: ['White apron', 0, '#f4efe2'], red: ['Red apron', 100, '#b5362a'], denim: ['Denim apron', 180, '#4a6a9a'], green: ['Garden apron', 180, '#3f7a34'], black: ['Black apron', 300, '#2b2b33'] } },
+  hat: { n: 'Hats', items: { chef: ['Chef hat', 0], none: ['No hat', 0], straw: ['Straw hat', 150], cap: ['Pink cap', 220], beret: ['Red beret', 350], cowboy: ['Cowboy hat', 600], tophat: ['Top hat', 1200], crown: ['Golden crown', 5000], goldtoque: ['Golden chef hat', PREMIUM_ONLY], halo: ['Halo', PREMIUM_ONLY] } },
+  shirt: { n: 'Outfits', items: { white: ['Kitchen whites', 0, '#f4efe2'], red: ['Tomato red', 120, '#c4492f'], blue: ['Pond blue', 120, '#3b82b8'], green: ['Leaf green', 120, '#4d8f3a'], pink: ['Candy pink', 250, '#e46aa8'], purple: ['Plum', 250, '#7a3fb0'], black: ['Midnight', 500, '#3a3d4a'], gold: ['Solid gold', 2500, '#e8b429'], velvet: ['Royal velvet', PREMIUM_ONLY, '#5a2090'] } },
+  apron: { n: 'Aprons', items: { none: ['No apron', 0], white: ['White apron', 0, '#f4efe2'], red: ['Red apron', 100, '#b5362a'], denim: ['Denim apron', 180, '#4a6a9a'], green: ['Garden apron', 180, '#3f7a34'], black: ['Black apron', 300, '#2b2b33'], gilded: ['Gilded apron', PREMIUM_ONLY, '#e8b429'] } },
   hairstyle: { n: 'Hair style', items: { short: ['Short', 0], long: ['Long', 100], ponytail: ['Ponytail', 100], spiky: ['Spiky', 180] } },
   hair: { n: 'Hair colour', items: { brown: ['Brown', 0, '#6b3d22'], black: ['Black', 0, '#2f2420'], ginger: ['Ginger', 0, '#c9732e'], blonde: ['Blonde', 0, '#e0b64a'], silver: ['Silver', 150, '#cfd2d6'], pink: ['Pink', 250, '#e86ab0'], blue: ['Blue', 250, '#3f7fd0'], green: ['Mint', 250, '#3fae7a'] } },
   skin: { n: 'Skin', items: { light: ['Light', 0, '#f2c196'], fair: ['Fair', 0, '#f6d3b0'], tan: ['Tan', 0, '#dca374'], brown: ['Brown', 0, '#a9724a'], deep: ['Deep', 0, '#75492e'] } },
-  extra: { n: 'Extras', items: { none: ['Nothing', 0], glasses: ['Glasses', 120], moustache: ['Moustache', 180], shades: ['Sunglasses', 300] } }
+  extra: { n: 'Extras', items: { none: ['Nothing', 0], glasses: ['Glasses', 120], moustache: ['Moustache', 180], shades: ['Sunglasses', 300], sparkle: ['Sparkle trail', PREMIUM_ONLY] } }
 };
 
 // How the restaurant looks. id: [name, price in coins (0 = yours already), how it is painted]. Looks only.
@@ -137,7 +138,8 @@ const DECOR = {
     parquet: ['Parquet', 800, { kind: 'parquet', a: '#d69a55', b: '#b87838', line: '#7a4a22' }],
     carpet: ['Royal carpet', 1100, { kind: 'carpet', a: '#4a3478', b: '#6a4aa0', hi: '#e8c158' }],
     marble: ['White marble', 2000, { kind: 'marble', a: '#e9e7e2', b: '#bdbac0', line: '#a9a6ae' }],
-    gold: ['Gold tiles', 6000, { kind: 'marble', a: '#e8bd4a', b: '#fbe58c', line: '#a87a1c' }]
+    gold: ['Gold tiles', 6000, { kind: 'marble', a: '#e8bd4a', b: '#fbe58c', line: '#a87a1c' }],
+    emerald: ['Emerald marble', PREMIUM_ONLY, { kind: 'marble', a: '#1f8a64', b: '#8fecc0', line: '#e8c158' }]
   } },
   kitchen: { n: 'Kitchen floor', items: {
     cream: ['Cream tiles', 0, tiles('#e6d6ae', '#d9c596', '#bfa878')],
@@ -155,7 +157,8 @@ const DECOR = {
     green: ['Green panels', 700, bricks('#e0a564', '#8a5428', '#1f4a24', '#3f7a34', '#bfe0a4', '#24521f', '#5a9446', '#3f7a34', '#7cb864', 'panel')],
     candy: ['Candy stripes', 900, bricks('#ffffff', '#c0849c', '#a8476e', '#e46aa8', '#fbd3e6', '#a8476e', '#f08cbc', '#d65c98', '#fbb8d8', 'stripes')],
     night: ['Midnight brick', 1200, bricks('#6a6f8c', '#2f3248', '#14151f', '#33364f', '#4a4e70', '#1c1e2e', '#3f4360', '#2f3248', '#575c80')],
-    gilded: ['Gilded', 5000, bricks('#fbe58c', '#a87a1c', '#5a1f34', '#8a2f4e', '#e8bd4a', '#c99a2e', '#e8bd4a', '#b8862a', '#fbe58c', 'panel')]
+    gilded: ['Gilded', 5000, bricks('#fbe58c', '#a87a1c', '#5a1f34', '#8a2f4e', '#e8bd4a', '#c99a2e', '#e8bd4a', '#b8862a', '#fbe58c', 'panel')],
+    velvet: ['Royal velvet', PREMIUM_ONLY, bricks('#fbe58c', '#a87a1c', '#2a1050', '#4a2080', '#e8bd4a', '#c99a2e', '#6a38a8', '#4a2080', '#9060d0', 'panel')]
   } },
   rug: { n: 'Rug', items: {
     red: ['Red rug', 0, { edge: '#8e2e1c', trim: '#e8c158', body: '#b04030' }],
@@ -163,6 +166,7 @@ const DECOR = {
     blue: ['Blue rug', 250, { edge: '#22496e', trim: '#e6eef6', body: '#3b72a8' }],
     green: ['Green rug', 250, { edge: '#24521f', trim: '#e8c158', body: '#4d8f3a' }],
     purple: ['Purple rug', 400, { edge: '#3c2266', trim: '#f4d06a', body: '#7a3fb0' }],
+    crest: ['Royal crest rug', PREMIUM_ONLY, { edge: '#2a0c40', trim: '#ffd84a', body: '#6a1e8e', check: '#8a32b0' }],
     picnic: ['Picnic rug', 500, { edge: '#8e2e1c', trim: '#f4efe2', body: '#f4efe2', check: '#c4492f' }]
   } }
 };

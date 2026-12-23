@@ -11,7 +11,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 - **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes and wheat.
 - **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
 - **Fish**: cast off the dock, fight the catch, then scale and fillet it by hand.
-- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades fell trees and break rocks in as few as three hits.
+- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades need fewer swings; the finest ones take a single swing and always strike gold.
 - **Cook**: chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze and toss. On the stove, swipe up to flip a pan and down to serve it.
 - **Serve**: keep guests happy to raise your star rating.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
@@ -37,6 +37,10 @@ The bank stands by the road between the coop and the cow pasture.
 - **Stock market**: four made-up companies, from steady to wild, whose prices change once a day. Some days one makes the news. You can hold up to 200 shares of each.
 
 Interest and share profits do not count towards the coins on the leaderboard. Moving to the city starts your savings and shares over.
+
+## Premium
+
+A thank-you for supporters, unlocked with a code under Settings: +25% coins from dishes and deliveries, +1 from every crop, tree and rock harvest, double output from the sawmill and stone crusher, guests who wait 25% longer, 25% quicker walking, exclusive style items, and a 💎 beside your name on the leaderboard. Each code works on up to three PCs.
 
 ## Prestige: the city
 
@@ -73,11 +77,23 @@ Scores are worked out on each player's own computer. The server caps impossible 
 | --- | --- |
 | `game/` | The whole game: plain HTML, CSS and JavaScript, all art drawn in code |
 | `electron/` | The desktop window |
-| `server/` | Leaderboard: a Cloudflare Worker with a D1 database |
+| `server/` | Leaderboard and Premium codes: a Cloudflare Worker with a D1 database |
 | `installer/` | `build-installer.ps1 -Version x.y.z` makes the setup program and `latest.json` |
 | `tools/` | Local test server, game playthrough, server tests, icon generator |
 
-Server: in `server/`, run `npx wrangler deploy`. A database made before 1.8.0 needs `npx wrangler d1 execute farm2table --remote --file migrate-prestige.sql` once, first. To take a name off the boards:
+Server: in `server/`, run `npx wrangler deploy`. A database made before 1.8.0 needs `npx wrangler d1 execute farm2table --remote --file migrate-prestige.sql` once, first. A database made before 2.1.0 needs `--file migrate-premium.sql` run the same way.
+
+### Premium codes from Discord
+
+The Worker answers four slash commands, for one person only: `/code`, `/codes`, `/revoke` and `/resetpcs`.
+
+1. Make an application at [discord.com/developers/applications](https://discord.com/developers/applications).
+2. Give the Worker its public key and your Discord user ID: `npx wrangler secret put DISCORD_PUBLIC_KEY` and `npx wrangler secret put DISCORD_OWNER_ID`.
+3. Run `Set up Discord commands.cmd` and paste the application ID and bot token.
+4. Set the application's Interactions Endpoint URL to the Worker's address followed by `/discord`.
+5. Add it to your server: `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=0`.
+
+Only a fingerprint of each code is stored. To take a name off the boards:
 
 ```
 npx wrangler d1 execute farm2table --remote --command "UPDATE players SET hidden = 1 WHERE chef_key = 'name in lower case'"

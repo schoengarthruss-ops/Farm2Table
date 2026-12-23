@@ -41,7 +41,7 @@ const Restaurant = (() => {
     Object.assign(g, { id: ++gid, table, state: 'coming', order, vip, name: v ? v.n : NAMES[Math.floor(Math.random() * NAMES.length)],
       shirt: v ? v.look.shirt : SHIRTS[gid % SHIRTS.length], skin: SKINS[Math.floor(Math.random() * SKINS.length)], patience: 0, max: 0, t: 0 });
     const [tx, ty] = TABLE_POS[table];
-    if (!sendTo(g, around({ x: tx, y: ty, w: 1, h: 1 }), () => { g.state = 'waiting'; g.max = g.patience = (120 + RECIPES[g.order].cook * 2) * (v?.patience || 1); Sound.play('bell'); })) return;
+    if (!sendTo(g, around({ x: tx, y: ty, w: 1, h: 1 }), () => { g.state = 'waiting'; g.max = g.patience = (120 + RECIPES[g.order].cook * 2) * (v?.patience || 1) * Premium.patience; Sound.play('bell'); })) return;
     guests.push(g);
     if (v) { S.sinceVip = 0; UI.toast(`${v.i} Special guest: ${v.n}, ${v.t.toLowerCase()}! ${v.d}`, 'vip'); Sound.play('fanfare'); }
     else S.sinceVip++;
@@ -94,7 +94,7 @@ const Restaurant = (() => {
     const r = RECIPES[g.order], waited = 1 - g.patience / g.max, age = S.t - plate.at;
     let score = 1.4 + plate.q * 3.4 + (waited < 0.4 ? 0.6 : waited < 0.7 ? 0.2 : -0.5) + S.up.decor * 0.18 - (age > 100 ? 0.7 : 0);
     const stars = clamp(Math.round(score), 1, 5), v = VIPS[g.vip];
-    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay());
+    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay() * Premium.pay);
     const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4)) : 0;
     earn(pay + tip);
     const words = stars === 5 ? ['Incredible!', 'Best meal in town.', 'Tastes like the farm.'] : stars === 4 ? ['Really good.', 'Would come back.'] : stars === 3 ? ['It was fine.', 'Decent enough.']

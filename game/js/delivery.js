@@ -102,7 +102,7 @@ const Delivery = (() => {
   function hand() {
     if (!order?.plate) return;
     const r = RECIPES[order.id], q = order.plate.q, spare = order.left / order.max;
-    const pay = Math.round(r.price * (0.7 + q * 0.5) * Prestige.pay() * PREMIUM), tip = Math.round(pay * 0.3 * spare);
+    const pay = Math.round(r.price * (0.7 + q * 0.5) * Prestige.pay() * PREMIUM * Premium.pay), tip = Math.round(pay * 0.3 * spare);
     earn(pay + tip);
     const stars = clamp(Math.round(1.4 + q * 3.4 + (spare > 0.4 ? 0.6 : 0.2) + S.up.decor * 0.18), 1, 5);
     Restaurant.review(stars, `${who()}: ${r.n} — delivered ${spare > 0.4 ? 'hot and fast' : 'just in time'}.`);

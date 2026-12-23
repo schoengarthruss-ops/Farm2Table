@@ -16,7 +16,7 @@ const Farm = (() => {
   function harvest(i, q = 0.8) {
     const p = S.plots[i];
     if (!p.crop || p.g < 1) return 0;
-    const got = give(p.crop, CROPS[p.crop].yield, p.water ? q : q - 0.2);
+    const got = give(p.crop, CROPS[p.crop].yield + Premium.extra, p.water ? q : q - 0.2);
     if (!got) return 0;
     S.plots[i] = { crop: null, g: 0, water: false, last: p.crop };
     FX.burst('spark', ...middle(i)); FX.burst('leaves', ...middle(i), 5);
@@ -99,7 +99,7 @@ const Farm = (() => {
     const mat = kind === 'tree' ? 'wood' : 'stone';
     if (nodes[kind][i] > S.t) { UI.toast(kind === 'tree' ? 'This tree is growing back.' : 'This rock is still rubble.'); return; }
     Mini.gather(kind, (good, gold) => {
-      const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2));
+      const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2)) + Premium.extra;
       give(mat, n, 1); nodes[kind][i] = S.t + 75;
       const [x, y] = (kind === 'tree' ? TREE_POS : ROCK_POS)[i];
       if (kind === 'tree') FX.burst('leaves', (x + 0.5) * TILE, (y - 0.6) * TILE, 26); else FX.burst('stones', (x + 0.5) * TILE, (y + 0.5) * TILE);
@@ -167,7 +167,7 @@ const Farm = (() => {
     for (const [up, mat, key] of [['sawmill', 'wood', 's'], ['crusher', 'stone', 'c']]) {
       if (!S.up[up]) continue;
       m[key] = (m[key] || 0) + dt;
-      if (m[key] >= 30 / S.up[up]) { m[key] = 0; give(mat, 2, 1); }
+      if (m[key] >= 30 / S.up[up]) { m[key] = 0; give(mat, 2 * Premium.machines, 1); }
     }
   }
 

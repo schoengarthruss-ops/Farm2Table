@@ -149,6 +149,7 @@ const Game = (() => {
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
         part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
+        part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
         part('The city', 'City restaurants can serve pizza and sushi (sushi rice is at the market). While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
@@ -213,6 +214,7 @@ const Game = (() => {
   };
   const STAFF_LOOK = { farmer: { outfit: 'overalls', hat: 'straw', pants: '#3a5a9a' }, rancher: { outfit: 'jacket', hat: 'cowboy', inner: '#f4efe2' }, fisher: { outfit: 'sweater', hat: 'cap', inner: '#f4efe2' },
     prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' } };
+  let nextSpark = 0;   // the Premium sparkle trail
   function draw() {
     const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
     camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
@@ -255,6 +257,7 @@ const Game = (() => {
     things.push([chef.y * TILE + 1, () => {
       Object.assign(me, { x: chef.x, y: chef.y, dir: chef.dir, step: chef.step, path: chef.path.length || (keys.size && !UI.current) ? [1] : [] });
       Art.chef(c, me, S.look, { carry: !!(Restaurant.carry.length || Delivery.carrying), work: clock < chef.busyUntil });
+      if (S.look.extra === 'sparkle' && Premium.on && clock > nextSpark) { nextSpark = clock + 0.16; FX.burst('twinkle', chef.x * TILE, chef.y * TILE - 34); }
       Restaurant.carry.forEach((p, i) => bubble(chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 56, chef.y * TILE - 102, 'd:' + p.id));
     }]);
     things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
@@ -326,7 +329,8 @@ const Game = (() => {
   // back to the kitchen, as at the very start (used when moving restaurant)
   function home() { Object.assign(chef, walker(19, 16, 4.6), { dir: 'down' }); keys.clear(); floats.length = 0; lastIndex = -1; lastGoal = null; }
 
-  buildMap(); Art.paintGround(); resize(); hud();
+  Premium.tidy(); buildMap(); Art.paintGround(); resize(); hud();
+  Premium.check();
   Music.start();
   $('h-served').addEventListener('click', () => Restaurant.milestones());
   requestAnimationFrame(frame);
