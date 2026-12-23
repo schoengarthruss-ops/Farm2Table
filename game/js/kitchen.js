@@ -38,7 +38,7 @@ const Kitchen = (() => {
     Object.keys(CHOPS), 'Nothing to chop. Harvest something from the farm first.', id => Mini.chop(id, q => { chopOut(id, q); if (count(id) > 0) chopBoard(); }), 'Chop');
   const cleanLabel = id => (FISH[id].shell ? 'Crack open' : 'Scale & fillet');
   const fishTable = () => chooser('Fish cleaning table', 'Scale fish, then fillet them. Crack crabs open for the meat inside.',
-    Object.keys(FISH), 'No fish yet. Try the dock on the pond, the river jetty or the sea pier.', id => Mini.clean(id, q => cleanOut(id, q)), cleanLabel);
+    Object.keys(FISH), inMountain() ? 'No fish yet. Try the dock on the waterfall pool or the stream jetty.' : 'No fish yet. Try the dock on the pond, the river jetty or the sea pier.', id => Mini.clean(id, q => cleanOut(id, q)), cleanLabel);
   const butcherBlock = () => chooser('Butcher block', 'Break a whole bird, or a side of beef or pork, down into cuts.',
     Object.keys(MEAT), 'Nothing to butcher. Send a grown animal from the coop, the pasture or the pig pen.', id => Mini.butcher(id, q => butcherOut(id, q)), 'Butcher');
 
@@ -122,7 +122,7 @@ const Kitchen = (() => {
     }
   }
 
-  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock && (!RECIPES[id].city || S.prestige > 0);
+  const unlocked = id => S.stats.dishes >= RECIPES[id].unlock && (!RECIPES[id].city || S.prestige > 0) && available(RECIPES[id]);
   function recipeCard(id, r, isPrep) {
     const can = hasAll(r.need);
     return el('div', { class: 'card' },
@@ -136,7 +136,7 @@ const Kitchen = (() => {
       body.append(Cook.stovetop());
       body.append(el('p', { class: 'sub' }, 'Swipe up on a pan to flip it while the marker is in the yellow band. Swipe down to serve it in the green band. Food keeps cooking while you are away.'));
       body.append(el('h3', { class: 'sec' }, 'Dishes'), el('div', { class: 'grid' }, Object.entries(RECIPES).filter(([id, r]) => r.cook && unlocked(id)).map(([id, r]) => recipeCard(id, r, false))));
-      body.append(el('h3', { class: 'sec' }, 'Ingredients'), el('div', { class: 'grid' }, Object.entries(PREPS).map(([id, r]) => recipeCard(id, r, true))));
+      body.append(el('h3', { class: 'sec' }, 'Ingredients'), el('div', { class: 'grid' }, Object.entries(PREPS).filter(([, r]) => available(r)).map(([id, r]) => recipeCard(id, r, true))));
     }, { live: true, id: 'stove', slow: true });
   }
   function liveStove() {
@@ -153,9 +153,9 @@ const Kitchen = (() => {
 
   function pantry() {
     UI.open('Pantry', body => {
-      const groups = [['Farm', [...Object.keys(CHOPS), 'rice', 'egg', 'milk', 'honey', 'feed']], ['Catch and whole animals', [...Object.keys(FISH), ...Object.keys(MEAT)]],
+      const groups = [['Farm', [...Object.keys(CHOPS), 'grape', 'rice', 'egg', 'milk', 'goat_milk', 'honey', 'feed']], ['Catch and whole animals', [...Object.keys(FISH), ...Object.keys(MEAT)]],
         ['Prepared', [...Object.values(CHOPS).map(c => c.out), ...Object.keys(PREPS)]],
-        ['Meat and fish cuts', [...new Set(Object.values(FISH).map(f => f.out)), ...Object.values(MEAT).flatMap(m => Object.keys(m.parts))]], ['Materials', ['wood', 'stone']]];
+        ['Meat and fish cuts', [...new Set(Object.values(FISH).map(f => f.out)), ...Object.values(MEAT).flatMap(m => Object.keys(m.parts))]], ['Materials', ['wood', 'stone', 'crystal']]];
       body.append(el('p', {}, `The fridge holds up to ${fridgeCap()} of each ingredient.`));
       for (const [name, ids] of groups) {
         const have = ids.filter(id => count(id) > 0);

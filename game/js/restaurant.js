@@ -93,7 +93,7 @@ const Restaurant = (() => {
     const r = RECIPES[g.order], waited = 1 - g.patience / g.max, age = S.t - plate.at;
     let score = 1.4 + plate.q * 3.4 + (waited < 0.4 ? 0.6 : waited < 0.7 ? 0.2 : -0.5) + S.up.decor * 0.18 - (age > 100 ? 0.7 : 0);
     const stars = clamp(Math.round(score), 1, 5), v = VIPS[g.vip];
-    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay() * Premium.pay * Extras.bonus(g.order));
+    const pay = Math.round(r.price * (0.7 + plate.q * 0.5) * (v?.pay || 1) * Prestige.pay() * Premium.pay * Extras.bonus(g.order) * (S.soaked === S.today.day ? 1.1 : 1));
     const tip = stars >= 4 ? Math.round(pay * (stars === 5 ? 0.25 : 0.1) * (S.rating / 4) * Home.tipBonus()) : 0;
     Extras.record(g.order);
     earn(pay + tip);
@@ -114,7 +114,7 @@ const Restaurant = (() => {
   function served() {
     S.stats.dishes++; S.today.dishes++;
     rewardMilestones();
-    for (const id in RECIPES) if (RECIPES[id].unlock === S.stats.dishes && !RECIPES[id].city) UI.toast(`📖 New recipe unlocked: ${RECIPES[id].n}! Add it in the Menu.`, 'good');
+    for (const id in RECIPES) if (RECIPES[id].unlock === S.stats.dishes && !RECIPES[id].city && !RECIPES[id].mountain) UI.toast(`📖 New recipe unlocked: ${RECIPES[id].n}! Add it in the Menu.`, 'good');
   }
 
   // pay out every dishes-served bonus that has been reached and not yet paid
@@ -198,7 +198,7 @@ const Restaurant = (() => {
           open && el('div', { class: 'sub mastery' }, el('span', { class: 'stars' }, '★'.repeat(m) + '☆'.repeat(5 - m)), goal ? ` ${Extras.made(id)}/${goal} to the next star` : ' Mastered'),
           el('div', { class: 'row' }, open
             ? el('button', { class: S.menu[id] ? 'go' : '', onclick: () => { S.menu[id] = !S.menu[id]; UI.refresh(); } }, S.menu[id] ? '✓ On the menu' : 'Add to menu')
-            : el('span', {}, r.city && !S.prestige ? '🔒 City restaurant only' : `🔒 Serve ${r.unlock} dishes`)));
+            : el('span', {}, r.city && !S.prestige ? '🔒 City restaurant only' : !available(r) ? '🔒 Mountain lodge only' : `🔒 Serve ${r.unlock} dishes`)));
       })));
       body.append(el('div', { class: 'row' }, el('button', { class: 'go', onclick: () => milestones() }, '🏆 Dishes served milestones')));
       body.append(el('h3', { class: 'sec' }, 'Rare guests'), el('p', {}, `After ${VIP.after} dishes, someone special drops by now and then. Look for the sparkles and the gold order.`),

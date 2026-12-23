@@ -9,6 +9,26 @@ const TownMap = (() => {
   function places() {
     const city = inCity(), at = k => [mid(STATIONS[k]), () => around(STATIONS[k])];
     const field = i => [[FIELDS[i].x + 3, FIELDS[i].y + (i ? 2 : 3.5)], () => [[FIELDS[i].x + 2, FIELDS[i].y + 1]]];
+    if (inMountain()) return [
+      ['Lodge', mid(HOUSE), () => around(STATIONS.counter)],
+      ['Your house', mid(COTTAGE), () => [[COTTAGE.x + 4, COTTAGE.y + 3]]],
+      ['Terrace garden', ...field(0)],
+      plotCount() > 24 && ['Upper garden', ...field(1)],
+      ['Chickens', mid(COOP), () => around(STATIONS.coop)],
+      ['Cows', mid(PASTURE), () => around(STATIONS.pasture)],
+      ['Pigs', mid(STY), () => around(STATIONS.sty)],
+      ['Goats', mid(GOATS), () => around(STATIONS.goats)],
+      ['Bees', middleOf(HIVE_POS), () => around(STATIONS.apiary)],
+      ['Market', ...at('market')],
+      ['Bank', ...at('bank')],
+      ['Pine grove', middleOf(TREE_POS), () => beside(TREE_POS[0])],
+      ['Cave mine', [41.5, 9.5], () => beside(ROCK_POS[4])],
+      ['Waterfall pool', mid(POND), () => around(STATIONS.dock)],
+      ['Stream', [STATIONS.river.x, STATIONS.river.y + 2.5], () => around(STATIONS.river)],
+      ['Hot spring', mid(Mountain.SPRING), () => [[43, 29], [44, 29]]],
+      ['Cable car', mid(STATIONS.cabletop), () => around(STATIONS.cabletop)],
+      ['Cable car (lower)', [STATIONS.cablebase.x + 1.5, STATIONS.cablebase.y + 0.4], () => around(STATIONS.cablebase)]
+    ].filter(Boolean);
     return [
       ['Restaurant', mid(HOUSE), () => around(STATIONS.counter)],
       ['Your house', mid(COTTAGE), () => [[COTTAGE.x + 4, COTTAGE.y + 3]]],
@@ -43,6 +63,7 @@ const TownMap = (() => {
     const things = Art.scenery(c, 0, { nodes: Farm.nodes, guests: [] });
     things.push(...Home.scenery(c, 0));
     things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+    if (inMountain()) Mountain.overhead(c, 0);
     cv.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * MW), y = Math.floor((e.clientY - r.top) / r.height * MH);
       // the nearest open tile to where you pointed

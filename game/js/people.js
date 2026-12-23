@@ -678,5 +678,33 @@ const People = (() => {
     c.save(); c.translate(snap(x), snap(y + 22)); if (flip < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, -h, w, h); c.restore();
   }
 
-  return { person, chef, chicken, cow, pig };
+  // frame: walking 0..3; head down to browse
+  const goatArt = (frame, graze, kid) => animal(`goat${frame}${graze}${kid}`, kid ? 30 : 42, kid ? 30 : 40, k => {
+    const s = kid ? 0.7 : 1, X = v => v * s + 0.5, Y = v => v * s + 0.5, p = k.p;
+    const oval = (x, y, rx, ry, col) => k.oval(X(x), Y(y), rx * s, ry * s, col), ball = (x, y, rx, ry, col, rough = 0.12) => k.ball(X(x), Y(y), rx * s, ry * s, col, rough);
+    const rect = (x, y, w, h, col) => p(X(x), Y(y), Math.max(1, w * s), Math.max(1, h * s), col), poly = (pts, col) => k.poly(pts.map(([x, y]) => [X(x), Y(y)]), col);
+    const step = [0, 2, 0, -2][frame], leg = (x, d, col) => { rect(x + d, 27, 3, 9, col); rect(x + d, 35, 3, 3, '#4a3a30'); };
+    leg(10, -step, '#c8c0b4'); leg(25, step, '#c8c0b4');
+    poly([[6, 20], [2, 13], [6, 14], [10, 19]], '#e8e2d8');   // a tail that sticks up
+    ball(18, 23, 13, 8.4, '#f2eee6');
+    oval(13, 20, 5, 3.6, '#a8825c'); oval(23, 26, 4, 3, '#a8825c');
+    leg(7, step, '#f2eee6'); leg(28, -step, '#f2eee6');
+    const hx = graze ? 35 : 33, hy = graze ? 29 : 14;
+    poly([[25, 20], [hx - 3, hy - 3], [hx + 2, hy + 3], [30, 28]], '#f2eee6');
+    for (const d of [-1, 1]) poly([[hx + d * 2 - 1, hy - 4], [hx + d * 2 - 6, hy - 11], [hx + d * 2 - 2, hy - 10], [hx + d * 2 + 2, hy - 5]], d < 0 ? '#b8a478' : '#d8c494');   // swept-back horns
+    poly([[hx - 4, hy - 3], [hx - 11, hy], [hx - 4, hy + 1]], '#d8cfc0');   // ear
+    ball(hx, hy - 1, 5.6, 5.2, '#f6f2ea');
+    ball(hx + 4, hy + 2, 4, 3.2, '#e8d8d0', 0.04); rect(hx + 6, hy + 1, 1, 1, '#6a3a40');
+    poly([[hx + 1, hy + 4], [hx + 4, hy + 4], [hx + 2, hy + 9]], '#d8d0c0');   // beard
+    rect(hx, hy - 3, 2, 2, '#241418'); rect(hx, hy - 3, 1, 1, '#ffffff'); rect(hx - 2, hy - 5, 4, 2, '#a8825c');
+  });
+  function goat(c, x, y, grown, flip, t = 0) {
+    const graze = Math.sin(t * 0.55 + y * 0.04 + x * 0.01) > 0.5 ? 1 : 0;
+    const img = goatArt(graze ? 0 : Math.floor(t * 3 + x * 0.05) % 4, graze, grown ? '' : 'kid');
+    const w = img.width * A, h = img.height * A;
+    Art.shadow(c, x, y + 20, w * 0.7);
+    c.save(); c.translate(snap(x), snap(y + 24)); if (flip < 0) c.scale(-1, 1); c.drawImage(img, -w / 2, -h, w, h); c.restore();
+  }
+
+  return { person, chef, chicken, cow, pig, goat };
 })();

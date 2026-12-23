@@ -13,14 +13,15 @@ const Game = (() => {
   // ---- things you can use ------------------------------------------------
   const USE = {
     fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
-    stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
+    stove: () => Kitchen.stove(), spring: () => Home.soak(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
     coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish('pond'), river: () => Farm.fish('river'), pier: () => Farm.fish('sea'), market: () => Farm.market(),
     harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter(), bank: () => Bank.panel(),
-    sty: () => Farm.yard('pig'), apiary: () => upgrades()
+    sty: () => Farm.yard('pig'), apiary: () => upgrades(), goats: () => Farm.yard('goat'),
+    cabletop: () => (inMountain() && Delivery.carrying ? Delivery.hand() : Mountain.ride('cabletop')), cablebase: () => Mountain.ride('cablebase')
   };
   function targets() {
     const list = [];
-    for (const k in STATIONS) if (!STATIONS[k].city || S.prestige) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
+    for (const k in STATIONS) if (standing(STATIONS[k])) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
     list.push(...Delivery.targets(), ...Home.targets());
     for (let i = 0; i < plotCount(); i++) {
       const p = S.plots[i], pos = plotPos(i);
@@ -29,6 +30,7 @@ const Game = (() => {
     }
     TREE_POS.forEach(([x, y], i) => list.push({ x, y, w: 1, h: 1, tall: true, name: 'Chop tree', use: () => Farm.useNode('tree', i) }));
     ROCK_POS.forEach(([x, y], i) => list.push({ x, y, w: 1, h: 1, name: 'Mine rock', use: () => Farm.useNode('rock', i) }));
+    if (inMountain()) Mountain.MUSHROOMS.forEach(([x, y], i) => list.push({ x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, stand: true, name: Farm.shroomReady(i) ? 'Pick mushrooms' : 'Mushrooms · growing', use: () => Farm.pickMushroom(i) }));
     TABLE_POS.slice(0, tableCount()).forEach(([x, y], i) => {
       const g = Restaurant.guests.find(g => g.table === i && g.state === 'waiting');
       list.push({ x, y, w: 1, h: 1, name: g ? `Serve ${g.name}: ${RECIPES[g.order].n}` : `Table ${i + 1}`, use: () => {
@@ -114,25 +116,26 @@ const Game = (() => {
   // ---- panels ------------------------------------------------------------
   function upgrades() {
     UI.open('Upgrades', body => {
-      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. ${inCity() ? 'Wood comes from the park and stone from the building site.' : 'Wood comes from the forest and stone from the quarry.'}`), Prestige.card());
+      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨${inMountain() ? ` · ${count('crystal')}💎` : ''}. ${{ farm: 'Wood comes from the forest and stone from the quarry.', city: 'Wood comes from the park and stone from the building site.', mountain: 'Wood comes from the pine grove and stone from the cave.' }[S.area]}`), Prestige.card());
       const groups = {};
-      for (const [id, u] of Object.entries(UPGRADES)) (groups[u.group] ||= []).push([id, u]);
+      for (const [id, u] of Object.entries(UPGRADES)) if (available(u)) (groups[u.group] ||= []).push([id, u]);
       for (const [name, list] of Object.entries(groups)) {
         body.append(el('h3', { class: 'sec' }, name), el('div', { class: 'grid' }, list.map(([id, u]) => {
           const lv = S.up[id], cost = u.costs[lv];
           return el('div', { class: 'card' },
             el('h3', {}, `${u.i} ${u.n}`),
-            el('div', { class: 'sub' }, u.d),
+            el('div', { class: 'sub' }, (inMountain() && u.peak) || u.d),
             el('div', { class: 'sub' }, `Level ${lv} of ${u.costs.length}`),
-            el('div', { class: 'row' }, cost ? el('button', { class: 'go', 'data-guide': 'up:' + id, disabled: S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2], onclick: () => buy(id) }, `${cost[0]}🪙${cost[1] ? ' ' + cost[1] + '🪵' : ''}${cost[2] ? ' ' + cost[2] + '🪨' : ''}`) : el('b', {}, '✓ Maxed')));
+            el('div', { class: 'row' }, cost ? el('button', { class: 'go', 'data-guide': 'up:' + id, disabled: !affords(cost), onclick: () => buy(id) }, `${cost[0]}🪙${cost[1] ? ' ' + cost[1] + '🪵' : ''}${cost[2] ? ' ' + cost[2] + '🪨' : ''}${cost[3] ? ' ' + cost[3] + '💎' : ''}`) : el('b', {}, '✓ Maxed')));
         })));
       }
     }, { pause: true });
   }
+  const affords = cost => S.coins >= cost[0] && count('wood') >= cost[1] && count('stone') >= cost[2] && count('crystal') >= (cost[3] || 0);
   function buy(id) {
     const cost = UPGRADES[id].costs[S.up[id]];
-    if (!cost || S.coins < cost[0] || count('wood') < cost[1] || count('stone') < cost[2]) return;
-    spend(cost[0]); take('wood', cost[1]); take('stone', cost[2]);
+    if (!cost || !affords(cost)) return;
+    spend(cost[0]); take('wood', cost[1]); take('stone', cost[2]); take('crystal', cost[3] || 0);
     S.up[id]++;
     if (id === 'sprinkler') Farm.waterAll();
     Sound.play('good'); UI.toast(`${UPGRADES[id].i} ${UPGRADES[id].n} upgraded!`, 'good'); UI.refresh(); save();
@@ -157,8 +160,9 @@ const Game = (() => {
         part('Keys', 'O open/close · M map · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
-        part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
+        part('Prestige', 'Max every upgrade and hire every worker, then move on from the Upgrades page: first to a city restaurant, then to a lodge in the mountains. You start again, but dishes pay more.'),
         part('The city', 'City restaurants can serve pizza, noodles, cheesecake and sushi (sushi rice is at the market). They can also hire a stock keeper, who buys, raises and sends off your livestock; with a butcher too, meat looks after itself. While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
+        part('The mountain', 'Your lodge sits on the top terrace, the fields and pens on the middle one and your house below. Take the stairs, or click a cable car station to ride. Stone comes from the cave and wood from the pine grove. Up here you can grow grapes and herbs, keep goats for goat cheese, pick mushrooms in the cave, and find crystals in its rocks. The waterfall pool has trout, char and crayfish, the stream perch, salmon and eel, and the village stall at the market sells apples and sea fish. Ten new dishes are waiting on your Menu page. Orders are boxed at the takeaway counter and sent down the cable car. A forager can be hired to work the cave, crystals buy three upgrades of the lodge’s own, and savings earn interest on up to 50,000.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
     }, { pause: true });
   }
@@ -223,14 +227,14 @@ const Game = (() => {
     return { skin: g.skin, outfit, style: outfit === 'dress' ? (g.id % 2 ? 'long' : 'ponytail') : CUTS[(g.id * 5 + 1) % CUTS.length], extra: g.id % 7 === 3 ? 'glasses' : g.id % 11 === 6 ? 'moustache' : null };
   };
   const STAFF_LOOK = { farmer: { outfit: 'overalls', hat: 'straw', pants: '#3a5a9a' }, rancher: { outfit: 'jacket', hat: 'cowboy', inner: '#f4efe2' }, fisher: { outfit: 'sweater', hat: 'cap', inner: '#f4efe2' },
-    prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' }, stock: { outfit: 'overalls', hat: 'cowboy', inner: '#c4492f', pants: '#4a5a70' } };
+    prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' }, forager: { outfit: 'jacket', hat: 'beret', inner: '#f4efe2', pants: '#5a4a3a' }, stock: { outfit: 'overalls', hat: 'cowboy', inner: '#c4492f', pants: '#4a5a70' } };
   let nextSpark = 0;   // the Premium sparkle trail
   function draw() {
     const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
     camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
     camY = px(vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh));
     const dt = clamp(clock - drawn, 0, 0.1), tod = (S.t % DAY_SECONDS) / DAY_SECONDS; drawn = clock;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = inCity() ? '#3f424c' : '#3f7a2e'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = { farm: '#3f7a2e', city: '#3f424c', mountain: '#2f5c3c' }[S.area]; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     c.imageSmoothingEnabled = false;
     c.drawImage(Art.ground, 0, 0, MW * TILE, MH * TILE);
@@ -246,6 +250,10 @@ const Game = (() => {
     Farm.herd('cow').forEach((a, i) => {
       const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 3.6 + Math.floor(i / 2) * 2.6 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
       things.push([y + 24, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1, clock + i * 2.3); if (a.ready) bubble(x, y - 56, 'milk'); else if (a.fed <= 0) bubble(x, y - 56, 'feed'); }]);
+    });
+    if (GOATS.w) Farm.herd('goat').forEach((a, i) => {
+      const x = (GOATS.x + 1.7 + (i % 2) * 2.6 + Math.sin(clock * 0.21 + i * 2.2) * 0.7) * TILE, y = (GOATS.y + 2.4 + Math.floor(i / 2) * 2 + Math.cos(clock * 0.16 + i) * 0.3) * TILE;
+      things.push([y + 20, () => { Art.goat(c, x, y, a.age >= 1, Math.cos(clock * 0.21 + i * 2.2) >= 0 ? 1 : -1, clock + i * 1.7); if (a.fed <= 0) bubble(x, y - 46, 'feed'); else if (a.ready) bubble(x, y - 46, 'goat_milk'); }]);
     });
     Farm.herd('pig').forEach((a, i) => {
       const x = (STY.x + 1.9 + (i % 3) * 2 + Math.sin(clock * 0.19 + i * 2.6) * 0.6) * TILE, y = (STY.y + 2.6 + Math.floor(i / 3) * 1.9 + Math.cos(clock * 0.14 + i) * 0.3) * TILE;
@@ -276,6 +284,7 @@ const Game = (() => {
       Restaurant.carry.forEach((p, i) => bubble(chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 56, chef.y * TILE - 102, 'd:' + p.id));
     }]);
     things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+    if (inMountain()) Mountain.overhead(c, clock);
     FX.draw(c, dt, clock, tod);
 
     const step = Guide.current();
@@ -292,6 +301,7 @@ const Game = (() => {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     Guide.drawEdge(c, clock, step, { camX, camY, zoom, width: innerWidth, height: innerHeight });
     Delivery.drawEdge(c, clock, { camX, camY, zoom, width: innerWidth, height: innerHeight });
+    Mountain.overlay(c, dt, innerWidth, innerHeight);
     Guide.paintButtons(step);
   }
 
@@ -312,7 +322,7 @@ const Game = (() => {
     const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}">${Dish.html('d:' + g.order, 'ico')}<div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
-    if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast('🏙️ You have it all! Open Upgrades to move to a city restaurant.', 'vip'); Sound.play('fanfare'); }
+    if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast(S.area === 'farm' ? '🏙️ You have it all! Open Upgrades to move to a city restaurant.' : '⛰️ You have it all! Open Upgrades to move to a mountain lodge.', 'vip'); Sound.play('fanfare'); }
     const n = Guide.goalIndex(), step = Guide.current();
     if (lastIndex >= 0 && (n > lastIndex || n < 0)) { UI.toast('✅ Goal complete!', 'good'); Sound.play('good'); }
     lastIndex = n;

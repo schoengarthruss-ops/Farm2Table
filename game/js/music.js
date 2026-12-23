@@ -1,6 +1,6 @@
 'use strict';
-// Background music and surroundings, all synthesized: an original tune for the farm and one for the city,
-// plus birds, crickets, animals, traffic and the sizzle from your stove. No audio files.
+// Background music and surroundings, all synthesized: an original tune each for the farm, the city and the mountain,
+// plus birds, crickets, animals, traffic, falling water and the sizzle from your stove. No audio files.
 const Music = (() => {
   const load = (key, fallback) => { const v = localStorage.getItem(key); return v == null ? fallback : clamp(Number(v) || 0, 0, 1); };
   const levels = { music: load('f2t.music', 0.6), ambience: load('f2t.ambience', 0.7) };
@@ -21,7 +21,12 @@ const Music = (() => {
       ['-:1 D5:.5 F5:.5 A5:1 G5:1', 'Bb3 D4 F4', 'G2 A2 Bb2 B2'], ['E5:1.5 C5:.5 -:2', 'Bb3 E4 G4', 'C3 Bb2 A2 G2'],
       ['-:1 A4:.5 C5:.5 E5:1.5 C5:.5', 'A3 C4 E4', 'F2 G2 A2 C3'], ['D5:2 -:2', 'A3 C4 F4', 'D3 C3 A2 F#2'],
       ['Bb4:.5 D5:.5 F5:1 -:.5 A5:.5 G5:1', 'Bb3 D4 F4', 'G2 Bb2 D3 Db3'], ['G5:1 E5:1 C5:1 Bb4:1', 'Bb3 E4 G4', 'C3 G2 A2 E2'],
-      ['A4:2 -:1 C5:1', 'A3 C4 E4', 'F2 A2 C3 D3'], ['F5:3 -:1', 'A3 C4 E4', 'C3 A2 F2 F#2']] }
+      ['A4:2 -:1 C5:1', 'A3 C4 E4', 'F2 A2 C3 D3'], ['F5:3 -:1', 'A3 C4 E4', 'C3 A2 F2 F#2']] },
+    mountain: { bpm: 72, bars: [
+      ['D5:1.5 G5:.5 B5:2', 'G3 B3 D4', 'G2 D3'], ['A5:1 G5:1 E5:2', 'C4 E4 G4', 'C3 G2'],
+      ['D5:1 E5:.5 G5:.5 A5:1 G5:1', 'E3 G3 B3', 'E2 B2'], ['F#5:3 -:1', 'D4 F#4 A4', 'D3 A2'],
+      ['B5:1.5 A5:.5 G5:2', 'G3 B3 D4', 'G2 D3'], ['E5:1 G5:1 C6:1 B5:1', 'C4 E4 G4', 'C3 G2'],
+      ['A5:1 F#5:1 D5:1 E5:1', 'D4 F#4 A4', 'D3 F#2'], ['G5:3 -:1', 'G3 B3 D4', 'G2 D3']] }
   };
 
   function tone(dest, f, at, dur, type, vol, attack = 0.012, to = null) {
@@ -47,13 +52,18 @@ const Music = (() => {
     for (const part of melody.split(' ')) {
       const [name, len] = part.split(':'), t = at + swing(b) * beat, dur = Number(len) * beat;
       if (name !== '-') {
-        if (kind === 'farm') { tone(bus.music, freq(name), t, dur + 0.25, 'triangle', 0.085); tone(bus.music, freq(name) * 2, t, 0.18, 'sine', 0.02); }
+        if (kind === 'mountain') { tone(bus.music, freq(name), t, dur + 0.5, 'sine', 0.082, 0.07); tone(bus.music, freq(name), t + beat * 0.75, dur, 'sine', 0.018, 0.1); }   // a flute, and its echo off the far side
+        else if (kind === 'farm') { tone(bus.music, freq(name), t, dur + 0.25, 'triangle', 0.085); tone(bus.music, freq(name) * 2, t, 0.18, 'sine', 0.02); }
         else { tone(bus.music, freq(name), t, dur + 0.4, 'sine', 0.09); tone(bus.music, freq(name) * 3, t, 0.3, 'sine', 0.012); }
       }
       b += Number(len);
     }
     const notes = chord.split(' '), low = bass.split(' ');
-    if (kind === 'farm') {
+    if (kind === 'mountain') {
+      for (const n of notes) tone(bus.music, freq(n), at, beat * 4.4, 'triangle', 0.015, 0.9);
+      [0, 1.5, 2.5, 3].forEach((b, k) => tone(bus.music, freq(notes[k % 3]) * 4, at + b * beat, 0.9, 'sine', 0.012, 0.005));   // small bells
+      low.forEach((n, k) => tone(bus.music, freq(n), at + k * 2 * beat, beat * 2.1, 'sine', 0.11, 0.12));
+    } else if (kind === 'farm') {
       for (const n of notes) tone(bus.music, freq(n), at, beat * 4.2, 'sine', 0.022, 0.5);
       for (let k = 0; k < 8; k++) tone(bus.music, freq(notes[[0, 1, 2, 1][k % 4]]) * 2, at + k * beat / 2, 0.22, 'triangle', 0.016);
       low.forEach((n, k) => tone(bus.music, freq(n), at + k * 2 * beat, beat * 1.7, 'sine', 0.12));
@@ -75,6 +85,8 @@ const Music = (() => {
     const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 520; soft.connect(panned(0.3));
     tone(soft, 118, now, 1.3, 'sawtooth', 0.09 * vol, 0.25, 86);
   }
+  function bleat(now, vol) { const out = panned(0.45); [520, 470, 505, 430].forEach((f, i) => tone(out, f, now + i * 0.11, 0.14, 'square', 0.012 * vol, 0.015, f * 0.93)); }
+  const plop = now => { const f = rnd(240, 420); tone(panned(rnd(-0.4, 0.4)), f, now, 0.09, 'sine', 0.03, 0.008, f * 2.1); };
   function car(now) {
     const out = ac.createStereoPanner(), side = Math.random() < 0.5 ? -1 : 1, dur = rnd(2.2, 3.4);
     out.pan.setValueAtTime(-side, now); out.pan.linearRampToValueAtTime(side, now + dur); out.connect(bus.ambience);
@@ -94,7 +106,10 @@ const Music = (() => {
   function update() {
     if (!ac || ac.state !== 'running') return;
     const now = ac.currentTime, city = inCity(), tod = (S.t % DAY_SECONDS) / DAY_SECONDS, night = tod > 0.78;
-    const kind = city ? 'city' : 'farm';
+    const high = inMountain(), kind = city ? 'city' : high ? 'mountain' : 'farm';
+    const chef = typeof Game !== 'undefined' ? Game.chef : null;
+    // how close you are to the waterfall or the stream it feeds, 0 to 1
+    const falls = high && chef ? Math.max(0, 1 - Math.min(Math.hypot(chef.x - 7, chef.y - 3), Math.max(0, 48 - chef.x) * 1.3) / 14) : 0;
     if (kind !== playing) { playing = kind; bar = 0; }
     if (nextBar < now) nextBar = now + 0.1;
     if (levels.music && nextBar < now + 0.35) { playBar(kind, bar++, nextBar); nextBar += 240 / TUNES[kind].bpm; }
@@ -102,7 +117,8 @@ const Music = (() => {
     const paused = Title.open || UI.current?.pause;
     const cooking = paused && UI.current?.id !== 'stove' ? 0 : Math.min(3, S.burners.filter(Boolean).length);
     const near = typeof Game !== 'undefined' && inRect(Game.chef.x, Game.chef.y, HOUSE) ? 1 : 0.15;
-    loops.wind.gain.setTargetAtTime(city ? 0.012 : 0.03 + Math.sin(now * 0.23) * 0.012, now, 0.5);
+    loops.wind.gain.setTargetAtTime(city ? 0.012 : (high ? 0.055 : 0.03) + Math.sin(now * 0.23) * (high ? 0.028 : 0.012), now, 0.5);
+    loops.water.gain.setTargetAtTime(falls * 0.11, now, 0.4);
     loops.traffic.gain.setTargetAtTime(city ? (night ? 0.07 : 0.13) : 0, now, 0.8);
     loops.sizzle.gain.setTargetAtTime(cooking / 3 * near * 0.09, now, 0.15);
     if (!levels.ambience) return;
@@ -111,6 +127,8 @@ const Music = (() => {
     else if (every('bird', now, city ? 7 : 1.5, city ? 16 : 6)) chirp(now);
     if (S.animals.some(a => a.kind === 'chicken') && every('cluck', now, 9, 22)) cluck(now, city ? 0.6 : 1);
     if (S.animals.some(a => a.kind === 'cow') && every('moo', now, 20, 45)) moo(now, city ? 0.6 : 1);
+    if (high && S.animals.some(a => a.kind === 'goat') && every('bleat', now, 14, 32)) bleat(now, 1);
+    if (high && chef && Math.hypot(chef.x - 44, chef.y - 32) < 8 && every('plop', now, 0.12, 0.5)) plop(now);
     if (city && every('car', now, night ? 7 : 3, night ? 16 : 9)) car(now);
     if (city && !night && every('horn', now, 22, 50)) horn(now);
   }
@@ -125,7 +143,7 @@ const Music = (() => {
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     hiss = buffer;
     loops = {};
-    for (const [name, type, f] of [['wind', 'lowpass', 420], ['traffic', 'lowpass', 190], ['sizzle', 'bandpass', 5200]]) {
+    for (const [name, type, f] of [['wind', 'lowpass', 420], ['traffic', 'lowpass', 190], ['sizzle', 'bandpass', 5200], ['water', 'lowpass', 1500]]) {
       const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), g = ac.createGain();
       src.buffer = hiss; src.loop = true; filter.type = type; filter.frequency.value = f; g.gain.value = 0;
       src.connect(filter).connect(g).connect(bus.ambience); src.start(0, Math.random() * 2);

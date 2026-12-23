@@ -15,7 +15,7 @@ const Title = (() => {
     desktop?.screen().then(i => { if (i?.version) version.textContent = 'Version ' + i.version; });
     const card = el('div', { class: 'title-card' },
       el('h1', {}, 'Farm', el('span', {}, '2'), 'Table'),
-      el('p', {}, S.prestige ? `🏙️ City restaurant · moved ${S.prestige}×` : 'Grow it, catch it, cook it.'),
+      el('p', {}, inMountain() ? `⛰️ Mountain lodge · moved ${S.prestige}×` : S.prestige ? `🏙️ City restaurant · moved ${S.prestige}×` : 'Grow it, catch it, cook it.'),
       Premium.on && el('p', { class: 'premium-mark' }, '💎 Premium'),
       Wardrobe.picture(S.look, [['down', 26]], 52, 112, 72),
       el('button', { class: 'go big', id: 'title-play', onclick: play }, played ? '▶ Resume' : '▶ Play'),

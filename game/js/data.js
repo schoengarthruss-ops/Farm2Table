@@ -25,7 +25,13 @@ const ITEMS = {
   steak: { n: 'Steak', i: '🥩', sell: 24 }, ribs: { n: 'Ribs', i: '🍖', sell: 26 }, ground_beef: { n: 'Ground beef', i: '🧆', sell: 16 },
   rice: { n: 'Rice', i: '🍚', sell: 2 },   // grown on the farm, and sold at the city market
   bun: { n: 'Bread bun', i: '🍞', sell: 8 }, cheese: { n: 'Cheese', i: '🧀', sell: 16 }, sponge: { n: 'Sponge cake', i: '🍰', sell: 14 },
-  wood: { n: 'Wood', i: '🪵', sell: 3, mat: true }, stone: { n: 'Stone', i: '🪨', sell: 4, mat: true }
+  // the mountain's own
+  grape: { n: 'Grapes', i: '🍇', sell: 5 }, herbs: { n: 'Herbs', i: '🌿', sell: 4 }, mushroom: { n: 'Wild mushroom', i: '🍄', sell: 8 },
+  goat_milk: { n: 'Goat milk', i: '🥛', sell: 8 }, goat_cheese: { n: 'Goat cheese', i: '🧀', sell: 18 },
+  chopped_herbs: { n: 'Chopped herbs', i: '🌿', sell: 6, cut: true }, chopped_mushroom: { n: 'Sliced mushroom', i: '🍄', sell: 10, cut: true },
+  char: { n: 'Arctic char', i: '🐟', sell: 22 }, eel: { n: 'Eel', i: '🐍', sell: 26 }, crayfish: { n: 'Crayfish', i: '🦞', sell: 18 },
+  char_fillet: { n: 'Char fillet', i: '🍣', sell: 19 }, eel_fillet: { n: 'Eel fillet', i: '🍱', sell: 22 }, crayfish_tail: { n: 'Crayfish tail', i: '🦞', sell: 16 },
+  wood: { n: 'Wood', i: '🪵', sell: 3, mat: true }, stone: { n: 'Stone', i: '🪨', sell: 4, mat: true }, crystal: { n: 'Crystal', i: '💎', sell: 15, mat: true }
 };
 
 // What the chopping board can do: raw -> prepared. `cuts` is how many guide lines you chop.
@@ -35,12 +41,13 @@ const CHOPS = {
   potato: { out: 'chopped_potato', cuts: 6, shape: 'potato' }, wheat: { out: 'flour', cuts: 6, shape: 'wheat' },
   strawberry: { out: 'chopped_strawberry', cuts: 5, shape: 'strawberry' },
   corn: { out: 'chopped_corn', cuts: 6, shape: 'corn' }, pumpkin: { out: 'chopped_pumpkin', cuts: 6, shape: 'pumpkin' }, pepper: { out: 'chopped_pepper', cuts: 6, shape: 'pepper' },
-  garlic: { out: 'chopped_garlic', cuts: 8, shape: 'garlic' }, cucumber: { out: 'chopped_cucumber', cuts: 8, shape: 'cucumber' }, apple: { out: 'chopped_apple', cuts: 5, shape: 'apple' }
+  garlic: { out: 'chopped_garlic', cuts: 8, shape: 'garlic' }, cucumber: { out: 'chopped_cucumber', cuts: 8, shape: 'cucumber' }, apple: { out: 'chopped_apple', cuts: 5, shape: 'apple' },
+  herbs: { out: 'chopped_herbs', cuts: 8, shape: 'herbs' }, mushroom: { out: 'chopped_mushroom', cuts: 5, shape: 'mushroom' }
 };
-// Where to fish. Each water has its own catch.
+// Where to fish. Each water has its own catch. On the mountain the pond is a waterfall pool and the river a stream.
 const WATERS = {
-  pond:  { station: 'dock', n: 'Pond fishing', at: 'the dock on the pond' },
-  river: { station: 'river', n: 'River fishing', at: 'the river jetty' },
+  pond:  { station: 'dock', n: 'Pond fishing', at: 'the dock on the pond', peak: { n: 'Pool fishing', at: 'the dock on the waterfall pool' } },
+  river: { station: 'river', n: 'River fishing', at: 'the river jetty', peak: { n: 'Stream fishing', at: 'the stream jetty' } },
   sea:   { station: 'pier', n: 'Sea fishing', at: 'the sea pier' }
 };
 const FISH = {
@@ -52,9 +59,17 @@ const FISH = {
   mackerel: { out: 'fish_fillet', n: 2, at: ['sea'], rod: 0, speed: 1.15, weight: 42, color: '#5f9fb0' },
   crab:     { out: 'crab_meat', n: 2, at: ['sea'], rod: 0, speed: 0.75, weight: 30, color: '#e8502c', shell: true },
   bass:     { out: 'bass_fillet', n: 2, at: ['sea'], rod: 1, speed: 1.4, weight: 24, color: '#93a3ad' },
-  tuna:     { out: 'tuna_steak', n: 3, at: ['sea'], rod: 2, speed: 1.7, weight: 14, color: '#566f9e' }
+  tuna:     { out: 'tuna_steak', n: 3, at: ['sea'], rod: 2, speed: 1.7, weight: 14, color: '#566f9e' },
+  char:     { out: 'char_fillet', n: 2, at: [], rod: 0, speed: 1.15, weight: 30, color: '#5f877a' },
+  crayfish: { out: 'crayfish_tail', n: 2, at: [], rod: 0, speed: 0.7, weight: 28, color: '#9a5434', shell: true },
+  eel:      { out: 'eel_fillet', n: 2, at: [], rod: 1, speed: 1.45, weight: 22, color: '#6a6a42' }
 };
-const catchAt = water => Object.entries(FISH).filter(([, f]) => f.at.includes(water) && f.rod <= S.up.rod);
+// what swims where up the mountain; there is no sea, so the village stall sells what came from it
+const PEAK_WATERS = { pond: ['trout', 'char', 'crayfish'], river: ['perch', 'salmon', 'eel'] };
+const VILLAGE = { mackerel: 22, crab: 44, bass: 52, tuna: 70 };
+const watersOf = k => Object.keys(WATERS).filter(w => (inMountain() ? !!PEAK_WATERS[w]?.includes(k) : FISH[k].at.includes(w)));
+const waterText = w => (inMountain() && WATERS[w].peak) || WATERS[w];
+const catchAt = water => Object.entries(FISH).filter(([k, f]) => watersOf(k).includes(water) && f.rod <= S.up.rod);
 function rollCatch(water) {
   const pool = catchAt(water);
   let roll = Math.random() * pool.reduce((s, [, f]) => s + f.weight, 0);
@@ -110,25 +125,39 @@ const RECIPES = {
   sushi:        { n: 'Sushi Rolls',      i: '🍙', price: 88,  cook: 0,  unlock: 0, city: true, need: { rice: 2, fish_fillet: 1, chopped_carrot: 1 } },
   pizza:        { n: 'City Pizza',       i: '🍕', price: 108, cook: 24, unlock: 0, city: true, need: { flour: 2, chopped_tomato: 2, cheese: 1 } },
   noodles:      { n: 'Pulled Noodles',   i: '🍜', price: 98,  cook: 18, unlock: 0, city: true, need: { flour: 2, egg: 1, chicken_breast: 1, chopped_carrot: 1 } },
-  cheesecake:   { n: 'Baked Cheesecake', i: '🍰', price: 112, cook: 22, unlock: 0, city: true, need: { cheese: 2, egg: 1, flour: 1, chopped_strawberry: 1 } }
+  cheesecake:   { n: 'Baked Cheesecake', i: '🍰', price: 112, cook: 22, unlock: 0, city: true, need: { cheese: 2, egg: 1, flour: 1, chopped_strawberry: 1 } },
+  // only mountain lodges serve these
+  grape_juice:  { n: 'Grape Juice',      i: '🍇', price: 40,  cook: 0,  unlock: 0, mountain: true, need: { grape: 3 } },
+  goat_salad:   { n: 'Goat Cheese Salad', i: '🥗', price: 84, cook: 0,  unlock: 0, mountain: true, need: { chopped_lettuce: 1, goat_cheese: 1, grape: 1, chopped_herbs: 1 } },
+  mushroom_soup: { n: 'Wild Mushroom Soup', i: '🍲', price: 92, cook: 20, unlock: 0, mountain: true, need: { chopped_mushroom: 2, chopped_onion: 1, milk: 1 } },
+  herb_char:    { n: 'Herb Char',        i: '🐟', price: 100, cook: 18, unlock: 0, mountain: true, need: { char_fillet: 1, chopped_herbs: 1, chopped_potato: 1 } },
+  risotto:      { n: 'Mushroom Risotto', i: '🍚', price: 104, cook: 24, unlock: 0, mountain: true, need: { rice: 2, chopped_mushroom: 2, cheese: 1 } },
+  grape_tart:   { n: 'Grape Tart',       i: '🥧', price: 110, cook: 26, unlock: 0, mountain: true, need: { flour: 2, grape: 2, egg: 1 } },
+  crayfish_boil: { n: 'Crayfish Boil',   i: '🦞', price: 112, cook: 22, unlock: 0, mountain: true, need: { crayfish_tail: 2, corn: 1, chopped_potato: 1, chopped_garlic: 1 } },
+  grilled_eel:  { n: 'Grilled Eel',      i: '🍱', price: 118, cook: 20, unlock: 0, mountain: true, need: { eel_fillet: 1, rice: 2 } },
+  fondue:       { n: 'Cheese Fondue',    i: '🫕', price: 128, cook: 22, unlock: 0, mountain: true, need: { cheese: 2, goat_cheese: 1, bun: 1, chopped_garlic: 1 } },
+  herb_ribs:    { n: 'Herb Roast Ribs',  i: '🍖', price: 130, cook: 28, unlock: 0, mountain: true, need: { ribs: 1, chopped_herbs: 1, chopped_potato: 1 } }
 };
 // Things you cook that are ingredients rather than dishes.
 const PREPS = {
   bun:    { n: 'Bake bread bun', i: '🍞', cook: 16, need: { flour: 2, egg: 1 }, gives: { bun: 2 } },
   cheese: { n: 'Make cheese',    i: '🧀', cook: 16, need: { milk: 2 }, gives: { cheese: 2 } },
-  sponge: { n: 'Bake sponge cake', i: '🍰', cook: 18, need: { flour: 2, egg: 2 }, gives: { sponge: 2 } }
+  sponge: { n: 'Bake sponge cake', i: '🍰', cook: 18, need: { flour: 2, egg: 2 }, gives: { sponge: 2 } },
+  goat_cheese: { n: 'Make goat cheese', i: '🧀', cook: 16, need: { goat_milk: 2 }, gives: { goat_cheese: 2 }, mountain: true }
 };
 
 const CROPS = {
   tomato: { seed: 2, grow: 55, yield: 3 }, lettuce: { seed: 2, grow: 45, yield: 2 }, onion: { seed: 3, grow: 70, yield: 3 },
   carrot: { seed: 3, grow: 65, yield: 3 }, potato: { seed: 3, grow: 80, yield: 4 }, wheat: { seed: 2, grow: 50, yield: 4 },
   strawberry: { seed: 4, grow: 75, yield: 4 }, corn: { seed: 3, grow: 85, yield: 3 }, pumpkin: { seed: 5, grow: 120, yield: 2 }, pepper: { seed: 3, grow: 70, yield: 3 },
-  garlic: { seed: 3, grow: 75, yield: 3 }, cucumber: { seed: 3, grow: 60, yield: 3 }, rice: { seed: 2, grow: 65, yield: 4 }
+  garlic: { seed: 3, grow: 75, yield: 3 }, cucumber: { seed: 3, grow: 60, yield: 3 }, rice: { seed: 2, grow: 65, yield: 4 },
+  grape: { seed: 4, grow: 90, yield: 4, mountain: true }, herbs: { seed: 3, grow: 55, yield: 3, mountain: true }
 };
 const ANIMALS = {
   chicken: { n: 'Chick', cost: 18, grow: 150, every: 55, product: 'egg', meat: 'chicken_whole' },
   cow:     { n: 'Calf',  cost: 95, grow: 300, every: 100, product: 'milk', meat: 'beef_side' },
-  pig:     { n: 'Piglet', cost: 60, grow: 240, every: 0, product: null, meat: 'pork_side' }   // pigs are raised for meat only
+  pig:     { n: 'Piglet', cost: 60, grow: 240, every: 0, product: null, meat: 'pork_side' },   // pigs are raised for meat only
+  goat:    { n: 'Kid',   cost: 75, grow: 260, every: 90, product: 'goat_milk', meat: null, mountain: true }   // and goats for their milk
 };
 // What a carcass breaks down into, and the extra for a clean job by hand.
 const MEAT = {
@@ -159,11 +188,16 @@ const UPGRADES = {
   fertilizer: { group: 'Farm', n: 'Rich soil', i: '🪱', d: 'Crops grow 20% faster per level.', costs: [[130, 6, 6], [350, 14, 14], [800, 28, 28]] },
   coop:       { group: 'Farm', n: 'Bigger coop', i: '🐔', d: 'Room for 3 / 5 / 8 chickens.', costs: [[140, 18, 4], [400, 36, 12]] },
   barn:       { group: 'Farm', n: 'Bigger pasture', i: '🐄', d: 'Room for 1 / 2 / 4 cows.', costs: [[260, 25, 10], [650, 50, 24]] },
-  rod:        { group: 'Fishing & gathering', n: 'Better rod', i: '🎣', d: 'Easier catches. Level 1 finds carp, salmon and sea bass; level 2 finds tuna.', costs: [[140, 10, 2], [450, 24, 10], [900, 40, 20]] },
+  goatpen:    { group: 'Farm', n: 'Bigger goat pen', i: '🐐', d: 'Room for 2 / 3 / 4 goats.', need: 0, mountain: true, costs: [[240, 22, 8], [600, 44, 22]] },
+  rod:        { group: 'Fishing & gathering', n: 'Better rod', i: '🎣', d: 'Easier catches. Level 1 finds carp, salmon and sea bass; level 2 finds tuna.', peak: 'Easier catches. Level 1 finds salmon and eel.', costs: [[140, 10, 2], [450, 24, 10], [900, 40, 20]] },
   tools:      { group: 'Fishing & gathering', n: 'Axe and pick', i: '⛏️', d: 'More wood and stone from every swing.', costs: [[110, 6, 6], [380, 18, 18]] },
   harvester:  { group: 'Harvesters', n: 'Crop harvester', i: '🚜', d: 'Picks ripe crops and replants them for you. Higher levels work faster.', costs: [[500, 30, 25], [900, 45, 40], [1600, 70, 60]] },
   sawmill:    { group: 'Harvesters', n: 'Sawmill', i: '🪚', d: 'Makes wood on its own.', costs: [[220, 10, 15], [500, 20, 35], [1100, 35, 60]] },
-  crusher:    { group: 'Harvesters', n: 'Stone crusher', i: '⚙️', d: 'Makes stone on its own.', costs: [[220, 15, 10], [500, 35, 20], [1100, 60, 35]] }
+  crusher:    { group: 'Harvesters', n: 'Stone crusher', i: '⚙️', d: 'Makes stone on its own.', costs: [[220, 15, 10], [500, 35, 20], [1100, 60, 35]] },
+  // the lodge's own, paid partly in crystals from the cave: costs[level] = [coins, wood, stone, crystals]
+  snowcellar: { group: 'Mountain', n: 'Snow cellar', i: '❄️', d: 'A larder packed with snow: the fridge holds half as much again per level.', need: 0, mountain: true, costs: [[400, 10, 30, 3], [900, 20, 60, 7]] },
+  lantern:    { group: 'Mountain', n: 'Cave lantern', i: '🏮', d: 'Lights the seams: rocks often give a second crystal, and mushrooms come back sooner.', need: 0, mountain: true, costs: [[300, 16, 12, 2], [700, 30, 26, 5]] },
+  hotspring:  { group: 'Mountain', n: 'Hot spring deck', i: '♨️', d: 'A deck by the hot spring. One soak a day: walk 30% faster and earn 10% more a dish until tomorrow.', need: 0, mountain: true, costs: [[600, 40, 40, 5]] }
 };
 
 const STAFF = {
@@ -175,7 +209,9 @@ const STAFF = {
   waiter:  { n: 'Waiter',    i: '🤵', d: 'Carries finished plates to the tables.', hire: 300, wage: 40, unlock: 20, color: '#333a46' },
   chef:    { n: 'Line chef', i: '👨‍🍳', d: 'Cooks and plates whatever guests have ordered.', hire: 600, wage: 75, unlock: 30, color: '#d98a1f' },
   // only city restaurants can hire this one
-  stock:   { n: 'Stock keeper', i: '🐮', d: 'Runs your livestock: buys chicks, calves and feed, raises them, and sends grown animals to the butcher when meat runs low. Always keeps some for eggs and milk.', hire: 800, wage: 70, unlock: 0, city: true, color: '#7d5a3c' }
+  stock:   { n: 'Stock keeper', i: '🐮', d: 'Runs your livestock: buys chicks, calves and feed, raises them, and sends grown animals to the butcher when meat runs low. Always keeps some for eggs and milk.', hire: 800, wage: 70, unlock: 0, city: true, color: '#7d5a3c' },
+  // and only the mountain lodge this one
+  forager: { n: 'Forager',   i: '🍄', d: 'Picks mushrooms in the cave and breaks its rocks for stone, turning up the odd crystal.', hire: 500, wage: 55, unlock: 0, mountain: true, color: '#6a5a8a' }
 };
 
 // Rare visitors. `pay` multiplies the price, `patience` how long they wait, `weight` how much their review counts.

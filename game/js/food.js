@@ -126,6 +126,68 @@ const Food = (() => {
     else { gloss(c, -11, -6, 9, 3.6, 0.45, -0.3); specks(c, 16, 23, 0, 6, 20, 13, 'rgba(255,190,150,.7)', 1.3); stroke(c, edge, 1.8, () => { c.moveTo(-9, 15); c.quadraticCurveTo(0, 20, 9, 15); }); }
   }
 
+  // a crayfish from above, about 100 units across: like the crab, but long, with a tail that fans out
+  const CRAY = { clawL: [-24, -31], clawR: [24, -31], back: [0, -6], tail: [0, 16], fan: [0, 34] };
+  function crayfish(c, open = {}, bare = {}, color = '#9a5434') {
+    const edge = tone(color, -0.5), flesh = (x, y, rx, ry, id) => { ball(c, x, y, rx, ry, bare[id] ? '#c49a80' : '#fff0e4', '#c9785c', 1); if (!bare[id]) for (let i = -1; i < 2; i++) stroke(c, 'rgba(235,110,80,.65)', 1, () => { c.moveTo(x - rx * 0.6, y + i * ry * 0.45); c.quadraticCurveTo(x, y + i * ry * 0.45 + 2, x + rx * 0.6, y + i * ry * 0.45); }); };
+    for (const d of [-1, 1]) {
+      // feelers, walking legs, then an arm with its pincer
+      stroke(c, edge, 1.2, () => { c.moveTo(d * 4, -24); c.quadraticCurveTo(d * 14, -52, d * 38, -46); });
+      for (let i = 0; i < 4; i++) for (const [lw, col] of [[5, edge], [3, tone(color, 0.08)]]) stroke(c, col, lw, () => { c.moveTo(d * 9, -10 + i * 6); c.lineTo(d * (23 - i), -12 + i * 8); c.lineTo(d * (29 - i * 2), -4 + i * 9); });
+      for (const [lw, col] of [[8, edge], [5.4, color]]) stroke(c, col, lw, () => { c.moveTo(d * 9, -15); c.quadraticCurveTo(d * 24, -14, d * 23, -26); });
+      c.save(); c.translate(d * 24, -34); c.scale(d, 1);
+      c.beginPath(); c.moveTo(-6, 10); c.bezierCurveTo(-11, -4, -7, -17, 1, -20); c.quadraticCurveTo(-1, -10, 2, -5); c.quadraticCurveTo(5, -11, 8, -17); c.bezierCurveTo(13, -5, 9, 10, 0, 12); c.closePath(); paint(c, shade(c, 0, -3, 11, 15, color), edge, 2.2);
+      c.restore();
+      const id = 'claw' + (d < 0 ? 'L' : 'R');
+      if (open[id]) flesh(d * 24, -30, 6, 8, id); else gloss(c, d * 24 - 3, -36, 2.2, 5, 0.45, 0.3);
+      oval(c, d * 6, -23, 2.8, 3, '#1c1014'); oval(c, d * 6 - 0.8, -24, 0.9, 0.9, '#fff');
+    }
+    // the tail: overlapping plates that narrow, then the fan
+    for (const [a, len] of [[-0.75, 13], [-0.38, 15], [0, 16], [0.38, 15], [0.75, 13]]) ball(c, Math.sin(a) * 9, 34 + Math.cos(a) * 5, 5.4, len * 0.55, color, edge, 1.4, -a);
+    for (let i = 4; i >= 0; i--) ball(c, 0, 6 + i * 6, 13 - i * 1.3, 5.6, tone(color, i % 2 ? 0.05 : -0.04), edge, 1.5);
+    if (open.tail) flesh(0, 17, 7.5, 12, 'tail');
+    if (open.fan) flesh(0, 34, 6, 6, 'fan');
+    c.beginPath(); c.moveTo(0, -30); c.bezierCurveTo(13, -24, 15, -6, 12, 6); c.quadraticCurveTo(0, 12, -12, 6); c.bezierCurveTo(-15, -6, -13, -24, 0, -30); c.closePath(); paint(c, shade(c, 0, -8, 15, 20, color), edge, 2.2);
+    if (open.back) flesh(0, -7, 8, 10, 'back');
+    else { stroke(c, edge, 1.4, () => { c.moveTo(-10, -9); c.quadraticCurveTo(0, -3, 10, -9); }); gloss(c, -5, -18, 4, 7, 0.4, 0.4); specks(c, 10, 33, 0, -5, 9, 12, 'rgba(255,200,160,.55)', 1); }
+  }
+
+  // a porcini-like mushroom: fat cream stalk, brown cap
+  function shroom(c, x, y, s, turn = 0) {
+    c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s);
+    smooth(c, [[-7, 2], [-10, 17], [0, 24], [10, 17], [7, 2]]); paint(c, shade(c, 0, 12, 11, 14, '#f2e6cc'), '#a48a64', 1.6);
+    c.beginPath(); c.moveTo(-22, 4); c.bezierCurveTo(-20, -21, 20, -21, 22, 4); c.quadraticCurveTo(0, 12, -22, 4); c.closePath(); paint(c, shade(c, 0, -6, 23, 15, '#b06a34'), '#6a3a14', 1.8);
+    gloss(c, -9, -8, 6, 3, 0.45);
+    c.restore();
+  }
+  // and one cut lengthways
+  function shroomSlice(c, x, y, s, turn) {
+    c.save(); c.translate(x, y); c.rotate(turn); c.scale(s, s);
+    c.beginPath(); c.moveTo(-15, 1); c.bezierCurveTo(-13, -16, 13, -16, 15, 1); c.quadraticCurveTo(10, 5, 5, 3); c.bezierCurveTo(5, 9, 8, 15, 4, 17); c.lineTo(-4, 17); c.bezierCurveTo(-8, 15, -5, 9, -5, 3); c.quadraticCurveTo(-10, 5, -15, 1); c.closePath();
+    paint(c, '#f8eed8', '#8a5428', 2.4);
+    for (let i = -3; i <= 3; i++) stroke(c, 'rgba(176,130,86,.7)', 0.9, () => { c.moveTo(i * 2.2, -1); c.lineTo(i * 3.6, 3); });
+    c.restore();
+  }
+  // a little bunch of grapes, the stalk at the top
+  function grapes(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    stroke(c, '#6a4a1c', 3.5, () => { c.moveTo(0, -14); c.quadraticCurveTo(1, -24, 7, -28); });
+    leaf(c, 14, -19, 13, 9, '#5a9a30', -0.35, 4);
+    for (const [gx, gy] of [[-14, -10], [-3, -13], [9, -12], [17, -6], [-19, -1], [-8, -2], [3, -3], [13, 4], [-12, 8], [-1, 7], [7, 13], [-5, 17], [2, 24]]) { ball(c, gx, gy, 7.6, 7.8, '#8a4ab4', '#3f1a5c', 1.3); oval(c, gx - 2.6, gy - 2.8, 2, 1.6, 'rgba(255,255,255,.6)'); }
+    c.restore();
+  }
+  // a tied bunch of herbs
+  function herbBunch(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    for (const [tx, ty] of [[-22, -20], [-9, -28], [7, -27], [21, -17]]) {
+      stroke(c, '#3f7a24', 3, () => { c.moveTo(tx * -0.12, 24); c.quadraticCurveTo(tx * 0.25, 4, tx, ty); });
+      for (let k = 0; k < 4; k++) { const t = 0.32 + k * 0.18, px = tx * t * 0.8, py = 24 + (ty - 24) * t; leaf(c, px - 6, py, 7, 4, '#5a9a30', -0.6, k + 3); leaf(c, px + 6, py - 3, 7, 4, '#74b444', 0.6, k + 9); }
+      leaf(c, tx, ty, 8, 5, '#86c44c', tx * 0.03, 12);
+    }
+    c.beginPath(); c.roundRect(-9, 12, 18, 7, 2); paint(c, '#c8955a', '#6a3c14', 1.3);
+    c.restore();
+  }
+
   // ---- one helping of an ingredient, about 70 units across at s = 1 ---------
   const DRAW = {
     chopped_tomato(c) { for (const [x, y] of [[-14, -9], [13, -11], [-9, 10], [15, 8]]) tomatoSlice(c, x, y, 14); },
@@ -315,6 +377,46 @@ const Food = (() => {
         oval(c, x - 2.5, y - 3, 5, 3.6, '#f4a989', '#b0603f', 0.8); oval(c, x + 4, y - 1, 3.4, 2.8, '#f5912a', '#a5540d', 0.8);
       }
     },
+    herbs(c) { herbBunch(c, 0, 2, 1.1); },
+    chopped_herbs(c) { for (let i = 0; i < 34; i++) { const a = i * 2.39, d = Math.sqrt(i / 34); leaf(c, Math.cos(a) * 25 * d, Math.sin(a) * 15 * d + 3 - (1 - d) * 6, 6.6, 4, i % 3 ? '#5a9a30' : '#86c44c', a * 1.7, i + 2); } },
+    mushroom(c) { shroom(c, -13, -2, 1.05, -0.22); shroom(c, 16, 5, 0.82, 0.28); },
+    chopped_mushroom(c) { for (const [x, y, a] of [[-17, -6, -0.6], [8, -11, 0.3], [18, 6, 0.9], [-9, 9, -0.15], [3, 1, 0.2]]) shroomSlice(c, x, y, 0.95, a); },
+    grape(c) { grapes(c, 0, 2, 1.1); },
+    goat_cheese(c) {
+      c.beginPath(); c.roundRect(-34, -16, 40, 26, 12); paint(c, shade(c, -14, -3, 22, 14, '#fbf6ea'), '#b8a47c', 1.7);
+      oval(c, 6, -3, 6.5, 13, '#fffdf6', '#b8a47c', 1.5);
+      for (const [x, y] of [[14, 7], [23, 15]]) { ball(c, x, y + 3, 13, 8.5, '#e8dcc0'); oval(c, x, y, 13, 8.5, '#fffdf6', '#b8a47c', 1.6); }
+      specks(c, 16, 41, -14, -4, 17, 9, '#5a9a30', 1.3); gloss(c, -22, -11, 9, 3, 0.7);
+    },
+    char_fillet(c) { DRAW.fish_fillet(c, '#f7a283', '#a9502e', '#ffe4d6'); stroke(c, '#48665a', 3.8, () => { c.moveTo(-29, 13); c.quadraticCurveTo(0, 21, 30, 8); }); specks(c, 10, 43, -2, 14, 24, 3, '#d8ecd8', 1.1); },
+    eel_fillet(c) {
+      for (const [y, a] of [[-10, -0.07], [10, 0.05]]) {
+        c.save(); c.translate(0, y); c.rotate(a);
+        smooth(c, [[-38, -2], [-26, -9], [10, -8], [38, -3], [38, 3], [10, 8], [-26, 9], [-38, 2]]); paint(c, shade(c, 0, 0, 39, 10, '#f4e4c8'), '#4c4c2c', 2.8);
+        stroke(c, '#c49a70', 1.4, () => { c.moveTo(-31, 0); c.lineTo(32, 0); }); for (let i = 0; i < 6; i++) stroke(c, 'rgba(196,154,112,.75)', 1, () => { c.moveTo(-22 + i * 9, -5); c.lineTo(-18 + i * 9, 0); c.lineTo(-22 + i * 9, 5); });
+        gloss(c, -13, -5, 12, 2, 0.55, 0);
+        c.restore();
+      }
+    },
+    crayfish_tail(c) {
+      // two peeled tails, curled, with the fan left on
+      const tail = (x, y, turn) => {
+        c.save(); c.translate(x, y); c.rotate(turn);
+        for (const [a, len] of [[-0.6, 8], [0, 10], [0.6, 8]]) ball(c, 12 + Math.sin(a) * 4, -1 + Math.cos(a) * 4, 3.6, len * 0.6, '#e8704c', '#a03c20', 1.2, -a);
+        for (let i = 5; i >= 0; i--) { const a = 2.9 + i * 0.6, px = Math.cos(a) * 12, py = Math.sin(a) * 11, r = 10.5 - i * 0.7; ball(c, px, py, r, r * 0.86, '#ffdccb', '#c8603c', 1.3); stroke(c, '#e8603c', 2.2, () => c.arc(px, py, r * 0.62, a - 1.6, a + 0.2)); }
+        c.restore();
+      };
+      tail(-14, -6, -0.2); tail(14, 7, 0.35);
+    },
+    goat_milk(c) {
+      const drop = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.8); c.bezierCurveTo(x + r * 0.5, y - r, x + r, y - r * 0.4, x + r, y + r * 0.15); c.arc(x, y + r * 0.15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.5, y - r, x, y - r * 1.8); paint(c, shade(c, x, y, r, r, '#fbf0d4'), '#b8a470', 1.4); gloss(c, x - r * 0.35, y - r * 0.2, r * 0.22, r * 0.38, 0.9, 0.3); };
+      drop(-13, 3, 9); drop(10, -5, 11); drop(8, 17, 6);
+    },
+    grape_tart(c) {
+      ball(c, 0, 6, 37, 24, '#c98a3c', '#80501a', 1.8); ball(c, 0, 0, 37, 23, '#eec173', '#a9702a', 1.6); oval(c, 0, -1, 29, 17, '#f8e09a', '#c99a44', 1.2);
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; ball(c, Math.cos(a) * 33, Math.sin(a) * 20, 4.2, 3, '#eebb6c', '#a26a26', 0.9); }
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const x = -22 + i * 9 + (j % 2) * 4.5, y = -11 + j * 7; if ((x / 27) ** 2 + (y / 15) ** 2 > 1) continue; ball(c, x, y, 4.8, 4.4, '#8a4ab4', '#3f1a5c', 0.9); oval(c, x - 1.5, y - 1.5, 1.2, 1, 'rgba(255,255,255,.65)'); }
+    },
     milk(c) {
       const drop = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.8); c.bezierCurveTo(x + r * 0.5, y - r, x + r, y - r * 0.4, x + r, y + r * 0.15); c.arc(x, y + r * 0.15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.5, y - r, x, y - r * 1.8); paint(c, shade(c, x, y, r, r, '#f4f2ea'), '#9fb3c4', 1.4); gloss(c, x - r * 0.35, y - r * 0.2, r * 0.22, r * 0.38, 0.9, 0.3); };
       drop(-13, 3, 9); drop(10, -5, 11); drop(8, 17, 6);
@@ -427,6 +529,16 @@ const Food = (() => {
       gloss(c, 280, 185, 44, 22, 0.28);
     },
     strawberry(c) { berry(c, 262, 262, 74, -0.25); berry(c, 458, 262, 74, 0.25); berry(c, 360, 230, 92, 0.04); },
+    mushroom(c) { shroom(c, 250, 248, 4, -0.16); shroom(c, 474, 256, 3.7, 0.18); shroom(c, 364, 226, 4.6, 0.02); },
+    herbs(c) {
+      // sprigs laid across the board
+      for (let i = 0; i < 9; i++) {
+        const y = 168 + i * 18 + (rand(i, 61) - 0.5) * 16, x0 = 172 + rand(i, 62) * 40, x1 = 548 - rand(i, 63) * 40, bend = (rand(i, 64) - 0.5) * 60;
+        stroke(c, '#3f7a24', 7, () => { c.moveTo(x0, y); c.quadraticCurveTo(360, y + bend, x1, y - bend * 0.3); });
+        for (let k = 1; k < 9; k++) { const t = k / 9, u = 1 - t, px = u * u * x0 + 2 * u * t * 360 + t * t * x1, py = u * u * y + 2 * u * t * (y + bend) + t * t * (y - bend * 0.3); for (const s of [-1, 1]) leaf(c, px + 8, py + s * 14, 20, 10, (i + k) % 3 ? '#5a9a30' : '#86c44c', s * 0.7, i * 9 + k); }
+      }
+      c.beginPath(); c.roundRect(186, 176, 24, 138, 10); paint(c, shade(c, 198, 245, 14, 70, '#c8955a'), '#6a3c14', 3);
+    },
     wheat(c) {
       for (let i = 0; i < 11; i++) {
         const x = 190 + i * 34;
@@ -444,5 +556,5 @@ const Food = (() => {
   };
   const veg = (c, shape) => VEG[shape in VEG ? shape : 'wheat'](c);
 
-  return { berry, berrySlice, CRAB, crab, item, sharp, veg, egg, yolk, leaf, ball, gloss, smooth, shade, tone, specks, stroke };
+  return { berry, berrySlice, CRAB, crab, CRAY, crayfish, shroom, grapes, item, sharp, veg, egg, yolk, leaf, ball, gloss, smooth, shade, tone, specks, stroke };
 })();

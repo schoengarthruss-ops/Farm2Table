@@ -239,6 +239,17 @@ const Art = (() => {
       if (s === 2) for (const [x, y] of [[8, 11], [16, 18], [11, 23]]) { k.p(x - 1, y, 3, 1, '#ffd23f'); k.p(x, y - 1, 1, 3, '#ffd23f'); k.dot(x, y, '#c98a10'); }
       if (s === 3) for (const [x, y] of [[8, 17], [16, 14], [12, 23]]) { k.ball(x, y + 2, 2.2, 5, '#2f8a34', 0.15); k.p(x - 1, y, 1, 5, '#9ad870'); k.dot(x + 1, y + 1, '#c8f0a0'); k.dot(x, y + 4, '#c8f0a0'); }
     },
+    grape(k, s) {
+      if (s > 1) { k.p(11, 6, 2, 22, '#8a5a2a'); k.p(4, 9, 16, 2, '#a87840'); }
+      foliage(k, s === 1 ? [[9, 23, 3.4], [15, 23, 3.4], [12, 20, 3]] : [[6, 11, 4.6], [18, 10, 4.6], [12, 8, 4.8], [7, 20, 4], [17, 21, 4]], '#57a034', 37);
+      if (s === 2) for (const [x, y] of [[6, 15], [17, 15]]) for (const [dx, dy] of [[0, 0], [2, 1], [1, 3]]) k.p(x + dx - 1, y + dy, 2, 2, '#b4d860');
+      if (s === 3) for (const [x, y] of [[6, 14], [18, 13], [11, 19]]) { k.p(x, y - 2, 1, 2, '#6a4a1c'); for (const [dx, dy] of [[-2, 0], [2, 0], [0, 0], [-1, 3], [1, 3], [0, 6]]) { k.ball(x + dx, y + dy + 1, 1.9, 1.9, '#8a4ab4', 0); k.dot(x + dx - 1, y + dy, '#d8b0f0'); } }
+    },
+    herbs(k, s) {
+      foliage(k, s === 1 ? [[9, 23, 3], [15, 23, 3]] : s === 2 ? [[8, 21, 4], [16, 21, 4], [12, 17, 4]] : [[6, 21, 4.6], [18, 21, 4.6], [12, 16, 5], [12, 23, 4.6]], '#6aac3c', 41);
+      if (s > 1) for (const [x, y] of [[6, 17], [10, 12], [15, 13], [18, 17]]) { k.p(x, y, 1, 5, '#3f7a24'); k.p(x - 1, y, 1, 2, '#a6de62'); k.p(x + 1, y + 2, 1, 2, '#86ca4b'); }
+      if (s === 3) for (const [x, y] of [[10, 11], [15, 12], [6, 16]]) { k.p(x - 1, y, 3, 1, '#d8b8f4'); k.p(x, y - 1, 1, 3, '#d8b8f4'); k.dot(x, y, '#ffffff'); }
+    },
     rice(k, s) {
       const gold = s === 3, h = s === 1 ? 8 : s === 2 ? 15 : 18;
       k.oval(12, 27, 10, 3, '#4a7a9a'); k.p(5, 26, 5, 1, '#9fd0e8'); k.p(15, 28, 4, 1, '#9fd0e8');
@@ -567,22 +578,22 @@ const Art = (() => {
   function paintGround() {
     ground = canvas(MW * N, MH * N);
     const g = ground.getContext('2d', { willReadFrequently: true }), k = kit(g), p = k.p;
-    const W = MW * N, H = MH * N, city = inCity();
+    const W = MW * N, H = MH * N, city = inCity(), peak = inMountain(), farm = !city && !peak;
     const r = (x, y, n = 0) => seeded(x + n * 17, y - n * 31);
     const img = g.createImageData(W, H), d = new Uint32Array(img.data.buffer);
     const set = (x, y, col) => { d[y * W + x] = rgb32(col); };
 
     // the ground itself: grass in soft patches, or whatever the city has laid there
     const GRASS = ['#5da23c', '#66ac41', '#6fb546', '#79bd4a', '#84c550'];
-    if (!city) {
+    if (farm) {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const v = cloud(x, y, 40) * 0.62 + cloud(x + 900, y, 13) * 0.3 + seeded(x, y) * 0.14;
         set(x, y, GRASS[v > 0.68 ? 4 : v > 0.58 ? 3 : v > 0.42 ? 2 : v > 0.32 ? 1 : 0]);
       }
-    } else City.ground(set);
+    } else (city ? City : Mountain).ground(set);
 
     // dirt paths (or tarmac) with soft ragged edges
-    const rects = (city ? City.ROADS : [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 17], [2, 28, 38, 1.15], [17, 28.6, 2, 0.6], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1], [31, 19.4, 11.6, 1.2], [39.2, 4.2, 1.2, 15.6], [41.4, 15.2, 1.2, 5.4], [41.4, 15.2, 4, 1.6]]).map(q => q.map(v => v * N));
+    const rects = (city ? City.ROADS : peak ? Mountain.PATHS : [[1, 11, 32, 2], [20, 10, 2, 3], [11, 3, 1.5, 9], [11, 12, 1.5, 17], [2, 28, 38, 1.15], [17, 28.6, 2, 0.6], [12, 19.5, 1, 2], [30, 12, 2, 15], [26, 27, 2, 1], [31, 19.4, 11.6, 1.2], [39.2, 4.2, 1.2, 15.6], [41.4, 15.2, 1.2, 5.4], [41.4, 15.2, 4, 1.6]]).map(q => q.map(v => v * N));
     const mask = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const wx = x + (city ? 0 : (cloud(x, y, 10) - 0.5) * 8), wy = y + (city ? 0 : (cloud(x + 500, y + 300, 10) - 0.5) * 8);
@@ -602,7 +613,7 @@ const Art = (() => {
     }
     g.putImageData(img, 0, 0);
 
-    if (!city) {
+    if (farm) {
       // tufts, clover, flowers, pebbles and the odd mushroom
       for (let i = 0; i < 2400; i++) {
         const x = r(i, 1) * W | 0, y = r(i, 2) * H | 0;
@@ -615,7 +626,7 @@ const Art = (() => {
         else { p(x + 2, y + 2, 2, 4, '#f4e8ce'); k.oval(x + 3, y + 2, 4, 2.6, '#d8483a'); p(x + 1, y + 1, 1, 1, '#ffffff'); p(x + 4, y + 2, 1, 1, '#ffffff'); }
       }
       for (let i = 0; i < 420; i++) { const x = r(i, 11) * W | 0, y = r(i, 12) * H | 0; if (on(x, y) && on(x + 5, y + 4) && on(x - 3, y - 3)) { p(x, y + 1, 4, 2, '#a5743c'); p(x, y, 3, 2, i % 3 ? '#ecca90' : '#c9b49a'); } }
-    } else City.marks(k);
+    } else if (city) City.marks(k); else Mountain.marks(k);
 
     // the pond (a boating lake in town): sandy bank, then water that deepens away from the edge
     const px = POND.x * N, py = POND.y * N, pw = POND.w * N, ph = POND.h * N, cx = px + pw / 2, cy = py + ph / 2, rad = 34;
@@ -652,24 +663,24 @@ const Art = (() => {
       // reeds and stones round the bank
       for (let i = 0; i < 46; i++) {
         const left = r(i, 41) < 0.5, x = (left ? px + 1 + r(i, 42) * 7 : px + pw - 9 + r(i, 42) * 7) | 0, y = py + 16 + r(i, 43) * (ph - 32) | 0;
-        if (left && y > 9.6 * N && y < 12.6 * N) continue;
+        if (left === DOCK.x < POND.x && y > (DOCK.y - 0.4) * N && y < (DOCK.y + DOCK.h + 0.6) * N) continue;   // not across the dock
         if (i % 4 === 0) { k.ball(x + (left ? -4 : 8), y, 5, 3.8, '#8f8da0', 0.3); continue; }
         for (const [a, h] of [[0, 12], [3, 9], [-3, 8]]) { p(x + a, y - h, 1, h, '#3f7e28'); p(x + a + 1, y - h + 2, 1, h - 2, '#6aab40'); }
         if (i % 3 === 0) { p(x - 1, y - 15, 3, 6, '#8a5428'); p(x - 1, y - 15, 1, 5, '#b47c42'); p(x, y - 17, 1, 2, '#3f7e28'); }
       }
     }
     shore.push(...Shore.paint(g, k, rgb32, (x, y, n) => { g.drawImage(tree(alt, n), x - 28 | 0, y - 60 | 0); }));
-    if (!city) quarry(k);
-    for (const q of [DOCK, JETTY, PIER]) planks(k, q);
+    if (farm) quarry(k);
+    for (const q of [DOCK, JETTY, PIER]) if (q.w) planks(k, q);
 
     // flowers in the bee meadow
     for (let i = 0; i < (city ? 90 : 260); i++) {
-      const x = (23.4 + r(i, 81) * 7.4) * N | 0, y = (29.8 + r(i, 82) * 5.6) * N | 0, col = ['#fff3a3', '#f7b6da', '#ffffff', '#b9a4ff', '#ffc23f'][i % 5];
+      const x = (HIVE_POS[0][0] - 1.6 + r(i, 81) * 7.4) * N | 0, y = (HIVE_POS[0][1] - 1.2 + r(i, 82) * 5.6) * N | 0, col = ['#fff3a3', '#f7b6da', '#ffffff', '#b9a4ff', '#ffc23f'][i % 5];
       p(x + 2, y + 3, 1, 3, '#3f7e28'); p(x + 1, y, 3, 5, col); p(x, y + 1, 5, 3, col); p(x + 2, y + 2, 1, 1, '#d9741a');
     }
 
     // yards: straw for the coop, meadow for the cows, mud for the pigs, post-and-rail fences
-    for (const yard of [COOP, PASTURE, STY]) {
+    for (const yard of [COOP, PASTURE, STY, ...(GOATS.w ? [GOATS] : [])]) {
       const x = yard.x * N, y = yard.y * N, w = yard.w * N, h = yard.h * N;
       if (yard === STY) {
         for (let j = 8; j < h - 8; j++) for (let i = 8; i < w - 8; i++) { const e = Math.min(i - 8, j - 8, w - 9 - i, h - 9 - j) + (cloud(x + i, y + j, 9) - 0.5) * 16, wet = cloud(x + i + 300, y + j, 17); if (e > 0) p(x + i, y + j, 1, 1, e < 2 ? '#8a5c38' : wet > 0.66 ? '#6e4830' : seeded(x + i, y + j) < 0.05 ? '#7c5234' : wet < 0.36 ? '#b07c50' : '#976642'); }
@@ -738,8 +749,14 @@ const Art = (() => {
     for (const [x, y] of [[HOUSE.x + 7, HOUSE.y + 1.02], [HOUSE.x + 13, HOUSE.y + 12.1]]) { const X = x * N + 5, Y = y * N | 0; p(X, Y, 2 * N - 10, 12, '#6a2a18'); p(X + 2, Y + 2, 2 * N - 14, 8, '#c4603a'); for (let i = 5; i < 2 * N - 16; i += 6) p(X + i, Y + 4, 3, 4, '#e8a05a'); }
 
     if (city) return City.edge(g, k);
-    // woods around the edge of the farm, two deep, and a few bushes; the river and the sea are left open
     const wood = (img_, x, y, dim) => { g.drawImage(img_, x, y); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(14,40,30,.3)'; g.fillRect(x, y, img_.width, img_.height); g.globalCompositeOperation = 'source-over'; } };
+    if (peak) {   // crags along the top, pines down the west side and along the bottom
+      Mountain.ridge(k);
+      for (let y = 2; y < MH - 1; y++) wood(PINE, -30, y * N - 44, false);
+      for (let x = 0; x < 47; x++) { wood(PINE, x * N - 28, H - 40, false); wood(PINE, x * N - 14, H - 26, false); }
+      return;
+    }
+    // woods around the edge of the farm, two deep, and a few bushes; the river and the sea are left open
     const open = x => x > 40.6 && x < 44.4, EAST = 45;
     for (let x = 0; x <= MW; x++) if (!open(x)) wood(tree(alt, x + 1), x * N - 28, -52, false);
     for (let x = 0; x < MW; x++) if (!open(x + 0.5)) wood(tree(alt, x), x * N - 16, -40, false);
@@ -769,14 +786,14 @@ const Art = (() => {
     // fish shadows cruising, one of them leaping now and then
     for (let i = 0; i < 3; i++) {
       const a = t * (0.22 + i * 0.05) + i * 2.2;
-      const x = (POND.x + POND.w / 2 + Math.cos(a) * 1.9) * T, y = (POND.y + 3 + i * 4.3 + Math.sin(a * 2) * 0.8) * T;
+      const x = (POND.x + POND.w / 2 + Math.cos(a) * 1.9) * T, y = (POND.y + 3 + i * (POND.h > 12 ? 4.3 : (POND.h - 5) / 2) + Math.sin(a * 2) * 0.8) * T;
       if (inRect(x / T, y / T, DOCK)) continue;
       const face = -Math.sin(a) > 0 ? 1 : -1;
       oval(c, x, y, 11, 4.5, 'rgba(14,50,86,.34)');
       c.fillStyle = 'rgba(14,50,86,.34)'; c.beginPath(); c.moveTo(x - face * 9, y); c.lineTo(x - face * 17, y - 5 + Math.sin(t * 9 + i) * 2); c.lineTo(x - face * 17, y + 5 + Math.sin(t * 9 + i) * 2); c.fill();
     }
     const cycle = (t % 6.5) / 0.9, n = Math.floor(t / 6.5);
-    const jx = (POND.x + 1.5 + seeded(n, 5) * (POND.w - 3)) * T, jy = (POND.y + 9 + seeded(n, 6) * 4.5) * T;
+    const jx = (POND.x + 1.5 + seeded(n, 5) * (POND.w - 3)) * T, jy = (POND.y + (POND.h > 12 ? 9 + seeded(n, 6) * 4.5 : 2 + seeded(n, 6) * (POND.h - 4))) * T;
     if (cycle < 1) {
       const up = Math.sin(cycle * Math.PI) * 30, turn = (cycle - 0.5) * 2.4;
       c.save(); c.translate(jx + (cycle - 0.5) * 36, jy - up); c.rotate(turn);
@@ -826,8 +843,9 @@ const Art = (() => {
     put(c, furniture.barn, (PASTURE.x + 0.45) * T, (PASTURE.y + 0.15) * T);
     put(c, furniture.door, s.coop.x * T - 2, s.coop.y * T - 6);
     put(c, furniture.door, s.pasture.x * T - 2, (s.pasture.y - 1) * T + 6);
+    if (standing(s.goats)) put(c, furniture.door, s.goats.x * T - 2, (s.goats.y + 1) * T - 6);
     Shore.animate(c, t);
-    for (const k of ['dock', 'river', 'pier']) put(c, furniture.sign, s[k].x * T - 2, (s[k].y + 0.4) * T);
+    for (const k of ['dock', 'river', 'pier']) if (standing(s[k])) put(c, furniture.sign, s[k].x * T - 2, (s[k].y + 0.4) * T);
     for (let i = 0; i < S.up.decor; i++) {
       const x = (HOUSE.x + 10 + i * 1.7) * T, y = (HOUSE.y + 0.4) * T;
       put(c, decor[i], x, y);
@@ -844,12 +862,12 @@ const Art = (() => {
 
   // things with height: returned as [baseline, draw] so people can walk behind them
   function scenery(c, t, game) {
-    const list = [...Shore.scenery(c, t), ...(inCity() ? City.scenery(c, t) : [])], s = STATIONS;
+    const list = [...Shore.scenery(c, t), ...(inCity() ? City.scenery(c, t) : inMountain() ? Mountain.scenery(c, t) : [])], s = STATIONS;
     TREE_POS.forEach(([x, y], i) => list.push([(y + 0.9) * T, () => {
       if (game.nodes.tree[i] > S.t) { put(c, stump, x * T - 2, y * T); return; }
       const X = x * T - 32, Y = y * T - 94, sway = snap(Math.sin(t * 1.1 + i * 1.7) * 2.2);
       shadow(c, x * T + 24, y * T + 42, 78);
-      if (i % 3) { put(c, OAK_TRUNK, X, Y); put(c, OAKS[i % OAKS.length], X + sway, Y + Math.abs(sway) / 2); }
+      if (i % 3 && !inMountain()) { put(c, OAK_TRUNK, X, Y); put(c, OAKS[i % OAKS.length], X + sway, Y + Math.abs(sway) / 2); }
       else put(c, PINE, X, Y);
     }]));
     ROCK_POS.forEach(([x, y], i) => list.push([(y + 0.8) * T, () => {
@@ -995,8 +1013,9 @@ const Art = (() => {
     const col = tod < 0.15 ? mix_(morning, noon, tod / 0.15) : tod < 0.55 ? noon : tod < 0.75 ? mix_(noon, dusk, (tod - 0.55) / 0.2) : tod < 0.9 ? mix_(dusk, night, (tod - 0.75) / 0.15) : night;
     if (col[3] <= 0.005) return;
     const lamp = clamp((tod - 0.68) / 0.15, 0, 1);
-    const street = [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(inCity() ? City.lamps : [])];
-    const lamps = !lamp ? [] : [...street, ...[[4, 4, 4.2], [4, 10, 4.2], [12.5, 4, 4.2], [12.5, 10, 4.2], [2.6, 0.6, 2], [6.2, 0.6, 2]].map(([x, y, r]) => [HOUSE.x + x, HOUSE.y + y, r]), [16, 32, 3.4], [20, 32, 3.4], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
+    const outdoor = inMountain() ? Mountain.lamps
+      : [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(inCity() ? City.lamps : []), [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
+    const lamps = !lamp ? [] : [...outdoor, ...[[4, 4, 4.2], [4, 10, 4.2], [12.5, 4, 4.2], [12.5, 10, 4.2], [2.6, 0.6, 2], [6.2, 0.6, 2]].map(([x, y, r]) => [HOUSE.x + x, HOUSE.y + y, r]), [16, 32, 3.4], [20, 32, 3.4]];
     // darkness on a small sheet of its own, with holes cut for every lamp
     const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
     if (dim.width !== w || dim.height !== h) { dim.width = w; dim.height = h; }
@@ -1023,7 +1042,7 @@ const Art = (() => {
 
   return {
     layered, rect, oval, emoji, label, bar, room, bubble, sparkle, twinkle, shadow, paintGround, stations, scenery, plots, light, item,
-    seeded, person: People.person, chef: People.chef, chicken: People.chicken, cow: People.cow, pig: People.pig,
+    seeded, person: People.person, chef: People.chef, chicken: People.chicken, cow: People.cow, pig: People.pig, goat: People.goat,
     get ground() { return ground; }
   };
 })();

@@ -50,7 +50,7 @@ const FX = (() => {
       }
     }
     if (day) for (let i = 0; i < 7; i++) {   // butterflies
-      const home = [[6, 8], [11, 17], [19, 11], [31, 20], [3, 25], [30, 9], [12, 7]][i];
+      const home = (inMountain() ? [[5, 15], [12, 22], [27, 22], [36, 32], [9, 34], [34, 10], [14, 5]] : [[6, 8], [11, 17], [19, 11], [31, 20], [3, 25], [30, 9], [12, 7]])[i];
       const x = (home[0] + Math.sin(t * 0.33 + i * 2) * 2.2 + Math.sin(t * 1.3 + i) * 0.35) * TILE, y = (home[1] + Math.cos(t * 0.27 + i) * 1.5 + Math.sin(t * 2.1 + i * 3) * 0.2) * TILE;
       const flap = Math.abs(Math.sin(t * 14 + i)) * 0.85 + 0.15, col = ['#ffd23f', '#ff8ac8', '#7fc4ff', '#ffffff', '#ffa04a'][i % 5];
       Art.shadow(c, x, y + 26, 9);
@@ -67,7 +67,7 @@ const FX = (() => {
   function draw(c, dt, t, tod) {
     ambient(c, t, tod);
     // a leaf drifting off one of the trees now and then
-    if (!inCity() && (drip -= dt) <= 0) {
+    if (S.area === 'farm' && (drip -= dt) <= 0) {
       drip = R(0.5, 1.4);
       const [x, y] = TREE_POS[Math.random() * TREE_POS.length | 0];
       if (!(Farm.nodes.tree[TREE_POS.findIndex(q => q[0] === x && q[1] === y)] > S.t)) add({ kind: 'leaf', x: (x + 0.5 + R(-0.8, 0.8)) * TILE, y: (y - 0.9) * TILE, vx: R(4, 22), vy: R(18, 30), life: R(2.4, 3.4), size: R(4, 5.5), col: Math.random() < 0.5 ? '#7cc444' : '#c8d850' });

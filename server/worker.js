@@ -83,11 +83,12 @@ async function sync(env, request, body) {
   const elapsed = Math.max(0, t - p.updated), first = p.rev === 0, played = whole(s.playtime, 3600 * 2000);
   const dishCap = first ? Math.min(100000, Math.floor(played / 3) + 30) : p.dishes + Math.floor(elapsed / 2) + 30;
   const dishes = Math.max(p.dishes, Math.min(whole(s.dishes, 1e7), dishCap));
-  const coinCap = (first ? 0 : p.coins) + (dishes - p.dishes) * 400 + (first ? played : elapsed) * 40 + 2000;
+  const prestige = Math.max(p.prestige || 0, whole(s.prestige, 99));   // times moved on; never goes back
+  // every move makes dishes pay half as much again, so the allowance for each dish grows with it
+  const coinCap = (first ? 0 : p.coins) + (dishes - p.dishes) * (400 + 200 * prestige) + (first ? played : elapsed) * 40 + 2000;
   const coins = Math.max(p.coins, Math.min(whole(s.coins, 1e10), coinCap));
   const rating = Math.max(1, Math.min(5, Number(s.rating) || 3));
   const reviews = Math.min(whole(s.reviews, 1e7), dishes * 2 + 20);
-  const prestige = Math.max(p.prestige || 0, whole(s.prestige, 99));   // times moved to the city; never goes back
 
   const row = await env.DB.prepare('UPDATE players SET save = ?, dishes = ?, coins = ?, rating = ?, reviews = ?, prestige = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ? RETURNING rev')
     .bind(save, dishes, coins, Math.round(rating * 100) / 100, reviews, prestige, t, p.id, p.rev).first();

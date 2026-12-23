@@ -1,5 +1,6 @@
 'use strict';
 // The east side of the map: the river, the sea and the beach on the farm; a canal and the harbour in the city.
+// On the mountain the water is all Mountain's, and the calls here are handed on to it.
 const Shore = (() => {
   const N = 24, A = 2, TAU = Math.PI * 2, INKY = '#2b2e38';
   const { make, noise, cloud } = Pix;
@@ -22,6 +23,7 @@ const Shore = (() => {
 
   // ---- the parts that never move ------------------------------------------------
   function paint(g, k, rgb32, woods) {
+    if (inMountain()) return Mountain.stream(g, k, rgb32);
     const city = inCity(), w = W - X0, img = g.getImageData(X0, 0, w, H), d = new Uint32Array(img.data.buffer), foam = [];
     for (let y = 0; y < H; y++) for (let x = X0; x < W; x++) {
       const s = depth(x, y), v = noise(x, y), salt = !city && noise(y, x) < clamp((x - 44.8 * N) / (2.6 * N), 0, 1) * clamp((y + (cloud(x, y, 20) - 0.5) * 40 - 6.4 * N) / (2.6 * N), 0, 1);   // river water turning to sea
@@ -101,6 +103,7 @@ const Shore = (() => {
 
   // waves, boats and the waterfall: drawn fresh each frame
   function animate(c, t) {
+    if (inMountain()) return Mountain.animate(c, t);
     const city = inCity();
     for (let i = 0; i < 34; i++) {   // glints on the open water
       const phase = (t * 0.4 + noise(i, 3)) % 1, x = (46.9 + noise(i, 1) * 4.6) * TILE, y = (9.3 + noise(i, 2) * 18) * TILE, a = Math.sin(phase * Math.PI);
@@ -130,12 +133,12 @@ const Shore = (() => {
     Art.oval(c, cx, cy, 8, 6, '#e8502c', '#8e2414', 1.6); for (const d of [-1, 1]) { Art.oval(c, cx + d * 9, cy - 5, 3.6, 3, '#f07048', '#8e2414', 1.4); Art.oval(c, cx + d * 3, cy - 7, 1.6, 2, '#1c1418'); }
   }
   function scenery(c) {
-    if (inCity()) return [];
+    if (S.area !== 'farm') return [];
     return [[23.7 * TILE, () => { Art.shadow(c, 44.6 * TILE, 23.6 * TILE, 90); put(c, parasol, 43.4 * TILE, 21.3 * TILE); }]];
   }
-  const solids = () => inCity() ? [] : [[44, 23]];
+  const solids = () => S.area === 'farm' ? [[44, 23]] : [];
   // people can walk everywhere but the water and the far bank
-  const wet = (x, y) => (x >= 41 && x <= 43 && y <= 8) || (x >= 41 && y >= 6 && y <= 8) || x >= 46 || (x >= 44 && y <= 8);
+  const wet = (x, y) => inMountain() ? Mountain.wet(x) : (x >= 41 && x <= 43 && y <= 8) || (x >= 41 && y >= 6 && y <= 8) || x >= 46 || (x >= 44 && y <= 8);
 
   return { paint, animate, scenery, solids, wet, depth };
 })();

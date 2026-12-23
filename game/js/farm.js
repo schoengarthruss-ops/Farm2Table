@@ -1,7 +1,7 @@
 'use strict';
 // Outdoors: crops, animals, fishing, gathering, harvester machines and the market stall.
 const Farm = (() => {
-  const nodes = { tree: [], rock: [] };   // game time at which each one grows back
+  const nodes = { tree: [], rock: [], shroom: [] };   // game time at which each one grows back
   const middle = i => { const p = plotPos(i); return [(p.x + 0.5) * TILE, (p.y + 0.5) * TILE]; };
   const growRate = p => (1 + S.up.fertilizer * 0.2) * (p.water || S.up.sprinkler ? 1 : 0.35);
 
@@ -38,7 +38,7 @@ const Farm = (() => {
   function seedMenu(i) {
     UI.open('Plant a seed', body => {
       const empty = S.plots.slice(0, plotCount()).map((p, k) => p.crop ? -1 : k).filter(k => k >= 0);
-      body.append(el('div', { class: 'grid' }, Object.entries(CROPS).map(([id, c]) => el('div', { class: 'card' },
+      body.append(el('div', { class: 'grid' }, Object.entries(CROPS).filter(([, c]) => available(c)).map(([id, c]) => el('div', { class: 'card' },
         el('h3', {}, `${ITEMS[id].i} ${ITEMS[id].n}`),
         el('div', { class: 'sub' }, `${c.seed}🪙 a seed · ${c.grow}s · gives ${c.yield}`),
         el('div', { class: 'row' },
@@ -61,7 +61,7 @@ const Farm = (() => {
   }
   function collect(a, q) {
     const spec = ANIMALS[a.kind];
-    if (!spec.product || !a.ready || !S.animals.includes(a) || !give(spec.product, a.kind === 'cow' ? 3 : 1, q)) return false;
+    if (!spec.product || !a.ready || !S.animals.includes(a) || !give(spec.product, a.kind === 'cow' ? 3 : a.kind === 'goat' ? 2 : 1, q)) return false;
     a.ready = false; a.timer = 0; return true;
   }
   // livestock, one step at a time: used by the windows below and by the stock keeper. Each says whether it worked.
@@ -72,7 +72,7 @@ const Farm = (() => {
   }
   const buyFeed = () => count('feed') + FEED.n <= fridgeCap() && spend(FEED.cost) && give('feed', FEED.n, 1) > 0;
   function toButcher(a) {
-    if (!S.animals.includes(a) || !give(ANIMALS[a.kind].meat, 1, 0.8)) return false;
+    if (!ANIMALS[a.kind].meat || !S.animals.includes(a) || !give(ANIMALS[a.kind].meat, 1, 0.8)) return false;
     S.animals.splice(S.animals.indexOf(a), 1); return true;
   }
   function sendToButcher(a) {
@@ -81,10 +81,10 @@ const Farm = (() => {
     UI.toast(`${ITEMS[spec.meat].i} ${ITEMS[spec.meat].n} sent to the kitchen. Cut it up at the butcher block.`, 'good');
     UI.refresh();
   }
-  const YARD = { chicken: ['Chicken coop', 'chickens', 'Hen', '🐔', '🐣'], cow: ['Cow pasture', 'cows', 'Cow', '🐄', '🐄'], pig: ['Pig pen', 'pigs', 'Pig', '🐖', '🐷'] };
+  const YARD = { chicken: ['Chicken coop', 'chickens', 'Hen', '🐔', '🐣'], cow: ['Cow pasture', 'cows', 'Cow', '🐄', '🐄'], pig: ['Pig pen', 'pigs', 'Pig', '🐖', '🐷'], goat: ['Goat pen', 'goats', 'Goat', '🐐', '🐐'] };
   const feedStock = () => count('feed') + count('wheat') + count('corn');
   function yard(kind) {
-    const spec = ANIMALS[kind], cow = kind === 'cow', [title, plural, grownName, icon] = YARD[kind];
+    const spec = ANIMALS[kind], milked = kind === 'cow' || kind === 'goat', [title, plural, grownName, icon] = YARD[kind];
     UI.open(title, body => {
       const list = herd(kind);
       body.append(el('div', { class: 'row' },
@@ -97,11 +97,11 @@ const Farm = (() => {
         const grown = a.age >= 1;
         return el('div', { class: 'card' },
           el('h3', {}, `${icon} ${grown ? grownName : spec.n}`),
-          el('div', { class: 'sub' }, grown ? (!spec.product ? 'Fully grown' : a.ready ? `${ITEMS[spec.product].i} ready` : a.fed > 0 ? `Making ${spec.product}…` : 'Hungry') : `${Math.floor(a.age * 100)}% grown${a.fed > 0 ? '' : ' · hungry'}`),
+          el('div', { class: 'sub' }, grown ? (!spec.product ? 'Fully grown' : a.ready ? `${ITEMS[spec.product].i} ready` : a.fed > 0 ? `Making ${ITEMS[spec.product].n.toLowerCase()}…` : 'Hungry') : `${Math.floor(a.age * 100)}% grown${a.fed > 0 ? '' : ' · hungry'}`),
           el('div', { class: 'row' },
             el('button', { disabled: a.fed > 90 || !feedStock(), onclick: () => { feed(a); UI.refresh(); } }, a.fed > 90 ? 'Full' : 'Feed'),
-            grown && cow && el('button', { class: 'go', 'data-guide': a.ready && 'milk', disabled: !a.ready, onclick: () => Mini.milk(q => { collect(a, q); UI.toast(`${UI.grade(q)}! +3 milk`, 'good'); }) }, 'Milk'),
-            grown && el('button', { class: 'warn', 'data-guide': 'butcher:' + kind, onclick: () => sendToButcher(a) }, 'Send to butcher')));
+            grown && milked && el('button', { class: 'go', 'data-guide': a.ready && (kind === 'goat' ? 'milk:goat' : 'milk'), disabled: !a.ready, onclick: () => Mini.milk(q => { if (collect(a, q)) UI.toast(`${UI.grade(q)}! +${kind === 'goat' ? '2 goat milk' : '3 milk'}`, 'good'); else UI.toast('The fridge is full of that.', 'bad'); }, kind === 'goat') }, 'Milk'),
+            grown && spec.meat && el('button', { class: 'warn', 'data-guide': 'butcher:' + kind, onclick: () => sendToButcher(a) }, 'Send to butcher')));
       })));
     }, { pause: true });
   }
@@ -128,11 +128,29 @@ const Farm = (() => {
     Mini.gather(kind, (good, gold) => {
       const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2)) + Premium.extra;
       give(mat, n, 1); nodes[kind][i] = S.t + 75;
-      const apples = kind === 'tree' ? give('apple', 1 + Math.min(2, gold) + Premium.extra, 0.9) : 0;   // shaken loose as the tree comes down
+      // shaken loose as the tree comes down (not out of a pine), and now and then a crystal in the cave rock
+      const apples = kind === 'tree' && !inMountain() ? give('apple', 1 + Math.min(2, gold) + Premium.extra, 0.9) : 0;
+      const gems = kind === 'rock' && inMountain() ? give('crystal', (gold > 0 || Math.random() < 0.3 ? 1 : 0) + (Math.random() < 0.35 * S.up.lantern ? 1 : 0), 1) : 0;
       const [x, y] = (kind === 'tree' ? TREE_POS : ROCK_POS)[i];
       if (kind === 'tree') FX.burst('leaves', (x + 0.5) * TILE, (y - 0.6) * TILE, 26); else FX.burst('stones', (x + 0.5) * TILE, (y + 0.5) * TILE);
-      UI.toast(`+${n} ${ITEMS[mat].i} ${ITEMS[mat].n}${apples ? `  +${apples} 🍎 Apple${apples > 1 ? 's' : ''}` : ''}`, 'good');
+      UI.toast(`+${n} ${ITEMS[mat].i} ${ITEMS[mat].n}${apples ? `  +${apples} 🍎 Apple${apples > 1 ? 's' : ''}` : ''}${gems ? `  +${gems} 💎 Crystal${gems > 1 ? 's' : ''}` : ''}`, 'good');
     });
+  }
+  // wild mushrooms in the cave: picked by hand, back after a while
+  const shroomReady = i => !(nodes.shroom[i] > S.t);
+  function pickMushroom(i) {
+    if (!shroomReady(i)) { UI.toast('Picked clean. More will come up soon.'); return; }
+    const got = give('mushroom', 2 + Premium.extra, 0.85);
+    if (!got) { UI.toast('The fridge is full of mushrooms.', 'bad'); return; }
+    nodes.shroom[i] = S.t + 60 - 15 * S.up.lantern;
+    const [x, y] = Mountain.MUSHROOMS[i];
+    Sound.play('good'); Game.float({ x: x - 0.5, y: y - 0.5 }, `+${got} 🍄`);
+  }
+  // the forager at a rock: no minigame, a bit less from it
+  function quarry(i, level) {
+    if (nodes.rock[i] > S.t) return;
+    give('stone', 2 + level + S.up.tools, 1); nodes.rock[i] = S.t + 75;
+    if (Math.random() < 0.15 + 0.15 * S.up.lantern) give('crystal', 1, 1);
   }
   function fish(water) {
     Mini.fishing(water, (kind, q) => {
@@ -148,15 +166,23 @@ const Farm = (() => {
       const buy = (kind) => {
         const spec = ANIMALS[kind], full = herd(kind).length >= cap(kind);
         return el('div', { class: 'card' }, el('h3', {}, `${YARD[kind][4]} ${spec.n}`),
-          el('div', { class: 'sub' }, `Grows in ${Math.round(spec.grow / 60 * 10) / 10} min when fed, then ${spec.product ? 'gives ' + spec.product : 'it is ready for the butcher: bacon, sausages and chops'}.`),
+          el('div', { class: 'sub' }, `Grows in ${Math.round(spec.grow / 60 * 10) / 10} min when fed, then ${spec.product ? 'gives ' + ITEMS[spec.product].n.toLowerCase() : 'it is ready for the butcher: bacon, sausages and chops'}.`),
           el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:' + kind, disabled: full || S.coins < spec.cost, onclick: () => { if (buyAnimal(kind)) { Sound.play('coin'); UI.refresh(); } } }, full ? 'No room' : `Buy ${spec.cost}🪙`)));
       };
-      body.append(el('h3', { class: 'sec' }, 'Buy'), el('div', { class: 'grid' }, buy('chicken'), buy('cow'), buy('pig'),
+      body.append(el('h3', { class: 'sec' }, 'Buy'), el('div', { class: 'grid' }, buy('chicken'), buy('cow'), buy('pig'), inMountain() && buy('goat'),
         el('div', { class: 'card' }, el('h3', {}, `🥣 Animal feed ×${FEED.n}`), el('div', { class: 'sub' }, `You have ${count('feed')}. Wheat and corn work too.`),
           el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:feed', disabled: S.coins < FEED.cost || count('feed') + FEED.n > fridgeCap(), onclick: () => { if (buyFeed()) { Sound.play('coin'); UI.refresh(); } } }, `Buy ${FEED.cost}🪙`)))));
       if (S.prestige) body.lastChild.append(el('div', { class: 'card' }, el('h3', {}, '🍚 Sushi rice ×6'), el('div', { class: 'sub' }, `You have ${count('rice')}. For sushi rolls.`),
         el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:rice', disabled: S.coins < 20 || count('rice') + 6 > fridgeCap(), onclick: () => { if (spend(20)) { give('rice', 6, 1); Sound.play('coin'); UI.refresh(); } } }, 'Buy 20🪙'))));
       body.lastChild.append(Home.marketCard());
+      if (inMountain()) {
+        // carried up from the coast and the valley: what the mountain cannot grow or catch
+        const stall = (id, n, cost, note) => el('div', { class: 'card' }, el('h3', {}, `${ITEMS[id].i} ${ITEMS[id].n}${n > 1 ? ' ×' + n : ''}`), el('div', { class: 'sub' }, `You have ${count(id)}. ${note}`),
+          el('div', { class: 'row' }, el('button', { class: 'go', 'data-guide': 'buy:' + id, disabled: S.coins < cost || count(id) + n > fridgeCap(), onclick: () => { if (spend(cost)) { give(id, n, 0.75); Sound.play('coin'); UI.refresh(); } } }, `Buy ${cost}🪙`)));
+        body.append(el('h3', { class: 'sec' }, 'Village stall'), el('div', { class: 'grid' },
+          stall('apple', 4, 24, 'From the orchards down the valley.'),
+          Object.entries(VILLAGE).map(([id, cost]) => stall(id, 1, cost, 'Fresh off the morning cart.'))));
+      }
       const sellable = Object.keys(S.inv).filter(id => id !== 'feed');
       body.append(el('h3', { class: 'sec' }, 'Sell spare goods'));
       if (!sellable.length) body.append(el('p', {}, 'Nothing to sell yet. Cooked dishes earn far more than raw goods.'));
@@ -201,5 +227,5 @@ const Farm = (() => {
     }
   }
 
-  return { nodes, tick, usePlot, plant, harvest, waterAll, yard, market, useNode, fish, feed, collect, herd, seedMenu, buyAnimal, buyFeed, toButcher, FEED, feedStock, hiveReady, takeHoney, useHive, HONEY };
+  return { nodes, shroomReady, pickMushroom, quarry, tick, usePlot, plant, harvest, waterAll, yard, market, useNode, fish, feed, collect, herd, seedMenu, buyAnimal, buyFeed, toButcher, FEED, feedStock, hiveReady, takeHoney, useHive, HONEY };
 })();

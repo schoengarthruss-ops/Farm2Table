@@ -1,10 +1,12 @@
 'use strict';
-// City only: phone orders that you cook, box at the takeaway counter and run across the street before time is up.
+// City and mountain: phone orders that you cook and box at the takeaway counter. In town you run them across the
+// street before time is up; on the mountain they go down as hampers from the cable car.
 const Delivery = (() => {
   const TIME = 150, PREMIUM = 1.5;   // seconds to deliver (plus cooking time), and what delivery pays over the table
   let order = null, next = 25;
 
-  const door = () => ADDRESSES[order.door];
+  const HAMPERS = ['the shepherd’s hut', 'the lookout', 'the ski chalet', 'the picnic meadow', 'the birdwatchers'];
+  const door = () => (inMountain() ? { x: STATIONS.cabletop.x + 1, y: STATIONS.cabletop.y, n: HAMPERS[order.door % HAMPERS.length] } : ADDRESSES[order.door]);
   const who = () => door().n.replace(/^./, m => m.toUpperCase());
   const reset = () => { order = null; next = 25; };
   const finish = () => { order = null; next = rnd(45, 75); };
@@ -20,7 +22,7 @@ const Delivery = (() => {
     const id = pool[Math.floor(Math.random() * pool.length)], max = TIME + RECIPES[id].cook * 2;
     order = { id, door: Math.floor(Math.random() * ADDRESSES.length), max, left: max, plate: null };
     Sound.play('bell');
-    UI.toast(`🛵 Delivery order: ${RECIPES[id].i} ${RECIPES[id].n} for ${door().n}. Cook it, box it at the takeaway counter, run it over.`, 'vip');
+    UI.toast(`🛵 Delivery order: ${RECIPES[id].i} ${RECIPES[id].n} for ${door().n}. Cook it, box it at the takeaway counter, ${inMountain() ? 'send it down the cable car' : 'run it over'}.`, 'vip');
     return order;
   }
 
@@ -84,10 +86,11 @@ const Delivery = (() => {
     Mini.run('Boxing the order', 'Drag each flap in to the middle, then press the seal on.', g);
   }
 
+  const take_ = () => (inMountain() ? `Send it to ${door().n} from the cable car.` : `Run it to ${door().n}.`);
   // the takeaway counter
   function counter() {
     if (!order) return UI.toast('No delivery order right now. They come in while you are open.');
-    if (order.plate) return UI.toast(`📦 Already boxed. Run it to ${door().n}.`);
+    if (order.plate) return UI.toast(`📦 Already boxed. ${take_()}`);
     let from = S.pass, k = from.findIndex(p => p.id === order.id);
     if (k < 0) { from = Restaurant.carry; k = from.findIndex(p => p.id === order.id); }
     if (k < 0) return UI.toast(`Cook ${RECIPES[order.id].n} first, then box it here.`);
@@ -95,7 +98,7 @@ const Delivery = (() => {
     box(plate.id, q => {
       if (order !== mine) { S.pass.push(plate); return; }   // the order ran out while you were boxing
       order.plate = { ...plate, q: clamp(plate.q * 0.8 + q * 0.2, 0, 1) };
-      UI.toast(`📦 Boxed! Run it to ${door().n}.`, 'good');
+      UI.toast(`📦 Boxed! ${take_()}`, 'good');
     }, () => S.pass.push(plate));
   }
 
@@ -106,22 +109,22 @@ const Delivery = (() => {
     earn(pay + tip);
     const stars = clamp(Math.round(1.4 + q * 3.4 + (spare > 0.4 ? 0.6 : 0.2) + S.up.decor * 0.18), 1, 5);
     Restaurant.review(stars, `${who()}: ${r.n} — delivered ${spare > 0.4 ? 'hot and fast' : 'just in time'}.`);
-    Game.float({ x: door().x, y: 1.8 }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
+    Game.float({ x: door().x, y: (door().y || 0) + 1.8 }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
     Sound.play('coin');
     finish();
     Restaurant.served();
   }
 
   // the door to run to, while you are carrying a box
-  const targets = () => order?.plate ? [{ x: door().x, y: 0, w: 1, h: 2, name: `Deliver to ${door().n}`, use: hand }] : [];
+  const targets = () => order?.plate && !inMountain() ? [{ x: door().x, y: 0, w: 1, h: 2, name: `Deliver to ${door().n}`, use: hand }] : [];
 
   function drawWorld(c, t) {
     if (!order) return;
     const bob = Math.abs(Math.sin(t * 4)) * 8, share = order.left / order.max;
     if (order.plate) {
-      const x = door().x * TILE;
-      Art.rect(c, x - 2, 2, TILE + 4, TILE * 2 - 8, 'rgba(255,230,60,.22)', 8, '#ffd21f', 4);
-      Art.bubble(c, x + TILE / 2, TILE * 1.15 - bob, 'd:' + order.id, share, '#ffd443');
+      const x = door().x * TILE, y = (door().y || 0) * TILE;
+      Art.rect(c, x - 2, y + 2, TILE + 4, TILE * 2 - 8, 'rgba(255,230,60,.22)', 8, '#ffd21f', 4);
+      Art.bubble(c, x + TILE / 2, y + TILE * 1.15 - bob, 'd:' + order.id, share, '#ffd443');
     } else if (S.pass.some(p => p.id === order.id)) {
       const s = STATIONS.takeaway;
       Art.bubble(c, (s.x + 0.5) * TILE, s.y * TILE - 16 - bob, 'd:' + order.id, share, '#ffd443');
@@ -130,7 +133,7 @@ const Delivery = (() => {
   // an arrow at the edge of the screen when the door is out of sight
   function drawEdge(c, t, view) {
     if (!order?.plate) return;
-    const x = ((door().x + 0.5) * TILE - view.camX) * view.zoom, y = (TILE - view.camY) * view.zoom;
+    const x = ((door().x + 0.5) * TILE - view.camX) * view.zoom, y = (((door().y || 0) + 1) * TILE - view.camY) * view.zoom;
     if (x > 30 && x < view.width - 30 && y > 40 && y < view.height - 30) return;
     const ex = clamp(x, 60, view.width - 60), ey = clamp(y, 100, view.height - 60);
     Guide.arrow(c, ex, ey, Math.atan2(y - ey, x - ex), 1.3);

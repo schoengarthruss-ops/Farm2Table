@@ -210,6 +210,15 @@ const Home = (() => {
     UI.toast('😌 Rested: you walk faster until tomorrow.', 'good');
   }
 
+  // the hot spring up at the lodge: better than a lie down, once there is a deck to get in from
+  function soak() {
+    if (!S.up.hotspring) { UI.toast('A hot spring. Build a deck here from Upgrades and you can have a proper soak.'); return; }
+    if (S.soaked === S.today.day) { UI.toast('You have had your soak today.'); return; }
+    S.soaked = S.rested = S.today.day; save(); Sound.play('splash');
+    FX.burst('hearts', Game.chef.x * TILE, (Game.chef.y - 1.4) * TILE, 6);
+    UI.toast('♨️ A long soak: you walk much faster and dishes earn 10% more until tomorrow.', 'good');
+  }
+
   // ---- the pet ----------------------------------------------------------------
   const PETS = { dog: { n: 'Puppy', i: '🐶', cost: 300, names: 'Biscuit' }, cat: { n: 'Kitten', i: '🐱', cost: 300, names: 'Mittens' }, bunny: { n: 'Bunny', i: '🐰', cost: 250, names: 'Clover' } };
   const petCache = new Map();
@@ -298,6 +307,7 @@ const Home = (() => {
   const mailbox = make(20, 34, k => { k.p(8, 16, 4, 17, '#8a5428'); k.p(8, 16, 1, 17, '#c8894a'); k.p(2, 6, 16, 12, '#c4302a'); k.oval(10, 7, 8, 5, '#d8483f'); k.p(2, 8, 3, 10, '#e8605a'); k.p(6, 10, 8, 6, '#fbf3e2'); k.p(16, 2, 2, 8, '#8d929d'); k.p(14, 2, 4, 3, '#f0c02c'); });
   const signpost = make(28, 34, k => { k.p(12, 14, 4, 19, '#8a5428'); k.p(12, 14, 1, 19, '#c8894a'); slab(k, 2, 4, 24, 14, '#c8894a'); k.ball(14, 11, 4, 3.4, '#f0b42c', 0); k.p(12, 9, 1, 5, '#2a1a20'); k.p(15, 9, 1, 5, '#2a1a20'); k.oval(11, 7, 3, 2, '#e8f4fc'); k.oval(17, 7, 3, 2, '#e8f4fc'); });
   const pigSign = make(28, 34, k => { k.p(12, 14, 4, 19, '#8a5428'); k.p(12, 14, 1, 19, '#c8894a'); slab(k, 2, 2, 24, 16, '#c8894a'); for (const x of [9, 19]) k.poly([[x - 3, 8], [x, 3], [x + 3, 8]], '#e8909c'); k.ball(14, 10, 7, 5.4, '#f4a8b0', 0); k.oval(14, 12, 3.6, 2.6, '#e8909c'); k.p(12, 11, 1, 2, '#6a2a3a'); k.p(15, 11, 1, 2, '#6a2a3a'); k.p(10, 7, 2, 2, '#2a1a20'); k.p(16, 7, 2, 2, '#2a1a20'); });
+  const goatSign = make(28, 34, k => { k.p(12, 14, 4, 19, '#8a5428'); k.p(12, 14, 1, 19, '#c8894a'); slab(k, 2, 2, 24, 16, '#c8894a'); for (const d of [-1, 1]) { k.poly([[14 + d * 3, 7], [14 + d * 8, 2], [14 + d * 6, 8]], '#d8c8a0'); k.poly([[14 + d * 5, 8], [14 + d * 11, 10], [14 + d * 5, 12]], '#d8d4cc'); } k.ball(14, 10, 5.6, 5.4, '#f0ece4', 0); k.oval(14, 13, 3, 2.4, '#d8c8c0'); k.p(11, 8, 2, 2, '#2a1a20'); k.p(15, 8, 1, 2, '#2a1a20'); k.p(13, 15, 2, 3, '#d8d4cc'); });
   const put = (c, img, x, y, flip) => {
     x = Math.round(x / A) * A; y = Math.round(y / A) * A;
     if (!flip) c.drawImage(img, x, y, img.width * A, img.height * A);
@@ -320,7 +330,7 @@ const Home = (() => {
       list.push([depth, () => { put(c, img, x, y); if (f.fx) effects[f.fx](c, x, y, t); }]);
     }
     list.push([(MAILBOX.y + 1) * TILE - 6, () => { Art.shadow(c, (MAILBOX.x + 0.5) * TILE, (MAILBOX.y + 1) * TILE - 4, 34); put(c, mailbox, MAILBOX.x * TILE + 4, (MAILBOX.y + 1) * TILE - 70); }]);
-    for (const [sign, img] of [[STATIONS.apiary, signpost], [STATIONS.sty, pigSign]]) list.push([(sign.y + 1) * TILE - 6, () => { put(c, img, sign.x * TILE - 4, (sign.y + 1) * TILE - 70); }]);
+    for (const [sign, img] of [[STATIONS.apiary, signpost], [STATIONS.sty, pigSign], ...(standing(STATIONS.goats) ? [[STATIONS.goats, goatSign]] : [])]) list.push([(sign.y + 1) * TILE - 6, () => { put(c, img, sign.x * TILE - 4, (sign.y + 1) * TILE - 70); }]);
     for (let i = 0; i < S.up.hives; i++) {
       const [hx, hy] = HIVE_POS[i], cx = (hx + 0.5) * TILE, foot = (hy + 1) * TILE - 4;
       list.push([foot - 4, () => {
@@ -349,5 +359,5 @@ const Home = (() => {
     return list;
   }
 
-  return { FURN, PETS, IN, pet, fits, place, pickUp, buy, comfort, tipBonus, inside, solids, panel, rest, adopt, cuddle, marketCard, follow, scenery, targets };
+  return { FURN, PETS, IN, pet, fits, place, pickUp, buy, comfort, tipBonus, inside, solids, panel, rest, soak, adopt, cuddle, marketCard, follow, scenery, targets };
 })();

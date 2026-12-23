@@ -97,7 +97,7 @@ const Net = (() => {
         if (!r.rows.length) { list.textContent = board === 'rating' ? `No restaurant has ${r.minReviews} reviews yet.` : 'Nobody yet. Be the first!'; return; }
         const val = row => board === 'dishes' ? row.dishes.toLocaleString() : board === 'coins' ? row.coins.toLocaleString() : `${row.rating.toFixed(2)} ★ (${row.reviews})`;
         list.replaceChildren(el('table', { class: 'lb' }, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Restaurant'), el('th', {}, 'Chef'), el('th', { class: 'n' }, board === 'dishes' ? 'Dishes' : board === 'coins' ? 'Coins' : 'Rating')),
-          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef, row.premium ? el('span', { title: 'Premium supporter' }, ' 💎') : '', row.prestige ? el('span', { class: 'moved', title: `Moved to the city ${row.prestige}×` }, ` ⭐${row.prestige}`) : ''), el('td', { class: 'n' }, val(row))))));
+          r.rows.map((row, i) => el('tr', { class: account && row.chef === account.chef ? 'me' : '' }, el('td', {}, ['🥇', '🥈', '🥉'][i] || i + 1), el('td', {}, row.restaurant), el('td', {}, row.chef, row.premium ? el('span', { title: 'Premium supporter' }, ' 💎') : '', row.prestige ? el('span', { class: 'moved', title: `Moved ${row.prestige}×: dishes pay ${1 + 0.5 * row.prestige}× as much` }, ` ⭐${row.prestige}`) : ''), el('td', { class: 'n' }, val(row))))));
       }).catch(e => { list.textContent = e.message; });
     }, { pause: false, slow: true });
   }

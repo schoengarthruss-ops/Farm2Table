@@ -2,7 +2,8 @@
 // The bank: savings that earn interest, and a small stock market that moves once a day.
 // Money moved or made here never goes through earn(), so it does not count on the leaderboard.
 const Bank = (() => {
-  const RATE = 0.02, CAP = 25000;   // interest each day, paid on up to this much
+  const RATE = 0.02, CAP = 25000, PEAK_CAP = 50000;   // interest each day, paid on up to this much (more at the mountain lodge)
+  const limit = () => (inMountain() ? PEAK_CAP : CAP);
   const MOST = 200;                 // shares you can hold in one company
   const KEEP = 14;                  // days of prices remembered
   const COMPANIES = [
@@ -39,7 +40,7 @@ const Bank = (() => {
     return b;
   }
   const price = id => data().price[id].at(-1);
-  const interest = () => Math.floor(Math.min(data().saved, CAP) * RATE);
+  const interest = () => Math.floor(Math.min(data().saved, limit()) * RATE);
 
   // called as each new day starts
   function newDay() {
@@ -93,7 +94,7 @@ const Bank = (() => {
       el('div', { class: 'grid two' },
         el('div', { class: 'card' }, el('h3', {}, '👛 In your pocket'), el('div', { class: 'big', id: 'bank-pocket' }, money(coins)), amounts('Deposit', coins, deposit)),
         el('div', { class: 'card' }, el('h3', {}, '🏦 In the bank'), el('div', { class: 'big', id: 'bank-saved' }, money(b.saved)), amounts('Take', b.saved, withdraw))),
-      el('p', {}, `Savings earn ${RATE * 100}% at the end of each day, on up to ${money(CAP)}. At the end of today: `, el('b', {}, '+' + money(interest())), '.'),
+      el('p', {}, `Savings earn ${RATE * 100}% at the end of each day, on up to ${money(limit())}. At the end of today: `, el('b', {}, '+' + money(interest())), '.'),
       el('p', {}, 'If your pocket cannot cover wages, the bank pays the rest from your savings.'));
   }
 
@@ -128,5 +129,5 @@ const Bank = (() => {
     }, { pause: true });
   }
 
-  return { panel, data, newDay, interest, deposit, withdraw, cover, buy, sell, price, COMPANIES, RATE, CAP, MOST };
+  return { panel, data, newDay, interest, deposit, withdraw, cover, buy, sell, price, COMPANIES, RATE, CAP, PEAK_CAP, limit, MOST };
 })();

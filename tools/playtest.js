@@ -125,12 +125,12 @@ window.playtest = (async () => {
 
   // upgrades and every panel
   S.coins = 100000; S.inv.wood = { n: 999, q: 1 }; S.inv.stone = { n: 999, q: 1 };
-  for (const k in UPGRADES) { let n = 0; while (S.up[k] < UPGRADES[k].costs.length && n++ < 20) { S.inv.wood.n = 999; S.inv.stone.n = 999; Game.upgrades(); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES[k].n)); card.querySelector('button').click(); } }
-  ok('all upgrades buyable', Object.entries(UPGRADES).every(([k, u]) => S.up[k] === u.costs.length), JSON.stringify(S.up)); UI.close();
+  for (const k in UPGRADES) { if (!available(UPGRADES[k])) continue; let n = 0; while (S.up[k] < UPGRADES[k].costs.length && n++ < 20) { S.inv.wood.n = 999; S.inv.stone.n = 999; Game.upgrades(); const card = [...document.querySelectorAll('#box-body .card')].find(c => c.querySelector('h3').textContent.endsWith(UPGRADES[k].n)); card.querySelector('button').click(); } }
+  ok('all upgrades buyable', Object.entries(UPGRADES).every(([k, u]) => !available(u) || S.up[k] === u.costs.length), JSON.stringify(S.up)); UI.close();
   for (const p of ['pantry', 'menu', 'staff', 'help']) { document.querySelector(`[data-panel=${p}]`).click(); ok(`${p} panel`, !!UI.current && $('box-body').children.length > 0); UI.close(); }
 
   // staff run the whole place
-  S.stats.dishes = 70; for (const r in STAFF) S.staff[r] = { level: 3, unpaid: false };
+  S.stats.dishes = 70; for (const r in STAFF) if (available(STAFF[r])) S.staff[r] = { level: 3, unpaid: false };
   S.menu = Object.fromEntries(Object.keys(RECIPES).map(k => [k, true])); S.open = true;
   const d0 = S.stats.dishes, t0 = S.t;
   for (let i = 0; i < 5; i++) Farm.herd('chicken').length < 8 && S.animals.push({ kind: 'chicken', age: 1, fed: 240, timer: 0, ready: false });

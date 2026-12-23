@@ -466,18 +466,31 @@ const Cook = (() => {
     pumpkin_pie: () => [rollOut('Roll out the pastry'), stir('#f8b050', '#e87a1c', 4, 'Whisk the filling', ['chopped_pumpkin', 'yolk']), pour('#e87a1c', 0.7, 'Measure the filling', 'Filling'), crimp('Crimp the edge')],
     honey_wings: () => [shake(['chicken_wings', 'chopped_garlic'], null, 'Coat the wings in garlic'), add('fryer', ['chicken_wings'], 'Into the fryer'), brush('chicken_wings', '#f0a81e', 'Brush on the honey')],
     honey_cake: () => [crack(2, 'Crack the eggs'), stir('#fff1c2', '#f0b83c', 4, 'Beat in the honey', ['flour', 'honey']), pour('#f0b83c', 0.6, 'Measure the batter', 'Batter')],
-    bacon_burger: () => [pound('ground_beef', 'Shape the patty', true), add('pan', ['ground_beef', 'bacon', 'bacon'], 'Grill the patty and bacon'), add('plate', ['bun', 'cheese'], 'Build the burger')]
+    bacon_burger: () => [pound('ground_beef', 'Shape the patty', true), add('pan', ['ground_beef', 'bacon', 'bacon'], 'Grill the patty and bacon'), add('plate', ['bun', 'cheese'], 'Build the burger')],
+    // the mountain lodge's
+    goat_cheese: () => [pour('#fbf0d4', 0.75, 'Pour the goat milk', 'Milk'), stir('#fbf0d4', '#fffdf4', 5, 'Stir until it curdles')],
+    grape_juice: () => [press('grape', '#7a2a90', 'Press the grapes'), pour('#7a2a90', 0.8, 'Fill the glass', 'Juice')],
+    goat_salad: () => [add('bowl', ['chopped_lettuce', 'grape', 'chopped_herbs'], 'Greens, grapes and herbs'), add('plate', ['goat_cheese'], 'Crown it with goat cheese', { spots: [[0, -8]] })],
+    mushroom_soup: () => [add('pot', ['chopped_mushroom', 'chopped_mushroom', 'chopped_onion'], 'Into the pot'), pour('#fbf7ea', 0.6, 'Pour in the milk', 'Milk'), stir('#fbf7ea', '#dcc09a', 4, 'Stir the soup', ['chopped_mushroom', 'chopped_onion', 'chopped_mushroom'])],
+    herb_char: () => [season('char_fillet', 'Season the char'), add('pan', ['char_fillet', 'chopped_potato', 'chopped_herbs'], 'Into the pan')],
+    risotto: () => [add('pan', ['rice', 'rice', 'chopped_mushroom'], 'Toast the rice'), pour('#e8a23a', 0.5, 'Add the stock', 'Stock'), stir('#e8b860', '#f4e2ac', 4, 'Stir until creamy', ['chopped_mushroom', 'rice', 'chopped_mushroom']), grate('cheese', 'Grate the cheese over', 'rice')],
+    grape_tart: () => [rollOut('Roll out the pastry'), add('tin', ['grape', 'grape', 'grape'], 'Fill the tart', { inside: '#f8e09a', spots: [[-62, 4], [58, 8], [-2, -20]] }), brush('grape_tart', '#f0b83c', 'Glaze it with honey')],
+    crayfish_boil: () => [add('pot', ['chopped_potato', 'corn'], 'Potatoes and corn first'), pour('#b8dce8', 0.75, 'Fill with water', 'Water'), add('pot', ['crayfish_tail', 'chopped_garlic'], 'Then crayfish and garlic', { inside: '#b8dce8' }), stir('#b8dce8', '#e8803c', 3, 'Give it a stir', ['crayfish_tail', 'corn', 'chopped_potato'])],
+    grilled_eel: () => [brush('eel_fillet', '#8a3a10', 'Brush on the glaze'), add('pan', ['eel_fillet', 'rice'], 'On the grill, rice alongside')],
+    fondue: () => [add('pot', ['cheese', 'goat_cheese', 'chopped_garlic'], 'Cheese into the pot'), stir('#fff1c2', '#f6cf55', 5, 'Stir until smooth', ['cheese', 'goat_cheese', 'cheese']), add('plate', ['bun'], 'Bread for dipping', { spots: [[0, 0]] })],
+    herb_ribs: () => [season('ribs', 'Rub in the salt and pepper'), add('tray', ['ribs', 'chopped_herbs', 'chopped_potato'], 'Into the roasting tray')]
   };
   // what is in the pan while these cook, where it is not simply the ingredients: [drawing, x, y, size]
   const IN_PAN = {
     pizza: [['pizza', 0, 0, 1.45]], bun: [['bun', -24, 0, 0.9], ['bun', 24, 2, 0.9]], pancakes: [['pancake', 0, 0, 1.25]], omelette: [['omelette', 0, 0, 1.2]], crab_cakes: [['crab_cake', -23, -2, 0.85], ['crab_cake', 23, 3, 0.85]],
     tacos: [['tortilla', -17, -3, 0.95], ['fish_fillet', 18, 4, 0.8]], pie: [['pie', 0, 0, 1.25]], noodles: [['noodles', 0, 0, 1.25], ['chopped_carrot', 24, -2, 0.55]], cheesecake: [['cheesecake', 0, 0, 1.2]], sponge: [['sponge', 0, 0, 1.2]],
     garlic_bread: [['bun', -24, 0, 0.9], ['bun', 24, 2, 0.9], ['chopped_garlic', 0, -4, 0.5]], apple_pie: [['apple_pie', 0, 0, 1.25]], pumpkin_pie: [['pumpkin_pie', 0, 0, 1.25]], honey_cake: [['sponge', 0, 0, 1.2], ['honey', 0, -10, 0.4]],
-    bacon_eggs: [['bacon', -18, 2, 0.8], ['yolk', 16, -4, 0.9], ['yolk', 30, 8, 0.9]], bacon_burger: [['ground_beef', -16, 0, 0.9], ['bacon', 18, 2, 0.75], ['bun', 2, 12, 0.55]]
+    bacon_eggs: [['bacon', -18, 2, 0.8], ['yolk', 16, -4, 0.9], ['yolk', 30, 8, 0.9]], goat_cheese: [['goat_cheese', 0, 0, 1.1]], grape_tart: [['grape_tart', 0, 0, 1.2]], risotto: [['rice', 0, 0, 1.35], ['chopped_mushroom', 0, -4, 0.6]], grilled_eel: [['rice', -4, 6, 0.9], ['eel_fillet', 2, -2, 0.85]], bacon_burger: [['ground_beef', -16, 0, 0.9], ['bacon', 18, 2, 0.75], ['bun', 2, 12, 0.55]]
   };
 
   // what bubbles in the pot: [liquid, edge, lumps, lump edge]
-  const SOUPS = { soup: ['#d8402c', '#8e1f14', '#f08a66', '#a8321f'], cheese: ['#f4dc7e', '#c9a63a', '#fff6d8', '#d9bd55'], chowder: ['#f8e6ac', '#c0983c', '#ffd23f', '#a8760a'], pumpkin_soup: ['#f08a1e', '#a8500a', '#ffc060', '#c8700e'], popcorn: ['#c8942c', '#7a5410', '#fff6d8', '#c4a050'] };
+  const SOUPS = { soup: ['#d8402c', '#8e1f14', '#f08a66', '#a8321f'], cheese: ['#f4dc7e', '#c9a63a', '#fff6d8', '#d9bd55'], chowder: ['#f8e6ac', '#c0983c', '#ffd23f', '#a8760a'], pumpkin_soup: ['#f08a1e', '#a8500a', '#ffc060', '#c8700e'], popcorn: ['#c8942c', '#7a5410', '#fff6d8', '#c4a050'],
+    mushroom_soup: ['#dcc09a', '#9a7c54', '#b06a34', '#6a3a14'], crayfish_boil: ['#d8682c', '#8e3a10', '#f4502c', '#8e1f14'], fondue: ['#f6cf55', '#c99a2a', '#fff2c0', '#d9bd55'] };
 
   function headChef(c, mood, t) {   // that is you, at work   // that is you, at work
     c.save(); c.translate(652, 124 - (mood > 0 ? Math.abs(Math.sin(t * 9)) * 10 : 0)); c.scale(1.35, 1.35);
@@ -596,7 +609,7 @@ const Cook = (() => {
       Art.rect(s, scale(b.p) - 3, 158, 7, 30, '#c4321f', 2);
       Art.oval(s, cx, 226, 60, 22, '#fbf8f0', '#a99c86', 4);
       words.push([(b.prep ? PREPS[b.id].n.replace(/^\w+ /, '') : RECIPES[b.id].n).replace(/^./, m => m.toUpperCase()), cx, 27, 15, '#fff']);
-      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? (['pizza', 'pie', 'cheesecake', 'sponge', 'noodles', 'apple_pie', 'pumpkin_pie', 'honey_cake', 'garlic_bread'].includes(b.id) ? 'Swipe ↑ TURN!' : 'Swipe ↑ FLIP!') : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
+      words.push([burnt ? 'Burnt! Swipe ↓' : ready ? 'Swipe ↓ to serve' : b.flipped != null ? 'Flipped ✓' : b.p >= 0.4 && b.p <= 0.65 ? (['pizza', 'pie', 'cheesecake', 'sponge', 'noodles', 'apple_pie', 'pumpkin_pie', 'honey_cake', 'garlic_bread', 'grape_tart', 'risotto'].includes(b.id) ? 'Swipe ↑ TURN!' : 'Swipe ↑ FLIP!') : 'Cooking…', cx, 256, 15, burnt ? '#ff9c86' : ready ? '#a6f07e' : '#ffe066']);
       if (Guide.on() && Guide.current()) {
         const bounce = Math.abs(Math.sin(t * 5)) * 10;
         if (ready) arrows.push([cx + 62, 205 + bounce, Math.PI / 2]);

@@ -30,17 +30,24 @@ const Guide = (() => {
   }
 
   function animal(kind, want) {
-    const cow = kind === 'cow', yard = { cow: 'pasture', chicken: 'coop', pig: 'sty' }[kind], herd = Farm.herd(kind), young = { cow: 'calf', chicken: 'chick', pig: 'piglet' }[kind], place = { cow: 'pasture', chicken: 'coop', pig: 'pig pen' }[kind];
+    const cow = kind === 'cow', goat = kind === 'goat', yard = { cow: 'pasture', chicken: 'coop', pig: 'sty', goat: 'goats' }[kind], herd = Farm.herd(kind), young = { cow: 'calf', chicken: 'chick', pig: 'piglet', goat: 'kid' }[kind], place = { cow: 'pasture', chicken: 'coop', pig: 'pig pen', goat: 'goat pen' }[kind];
     if (want === 'meat' && herd.some(a => a.age >= 1)) return at(yard, `Open the ${place} and press “Send to butcher”.`, 'butcher:' + kind);
+    if (want === 'product' && goat && herd.some(a => a.ready)) return at(yard, 'Open the goat pen and press “Milk”.', 'milk:goat');
     if (want === 'product' && herd.some(a => a.ready)) return cow ? at(yard, 'Open the pasture and press “Milk”.', 'milk') : at(yard, 'Open the coop and press “Gather eggs”.', 'eggs');
     if (!herd.length) return at('market', `Buy a ${young} at the market stall.`, 'buy:' + kind);
     if (herd.some(a => a.fed <= 0)) return Farm.feedStock() ? at(yard, 'Your animals are hungry: press “Feed all”.', 'feedall') : at('market', 'Buy animal feed at the market.', 'buy:feed');
-    return at(yard, `Give your ${{ cow: 'cows', chicken: 'chickens', pig: 'pigs' }[kind]} a little time.`, null, { stay: true });
+    return at(yard, `Give your ${{ cow: 'cows', chicken: 'chickens', pig: 'pigs', goat: 'goats' }[kind]} a little time.`, null, { stay: true });
   }
 
   // how to get one more of something
   function obtain(id) {
     if (CROPS[id]) return crop(id);
+    if (id === 'apple' && inMountain()) return at('market', 'Buy apples at the village stall, at the market.', 'buy:apple');
+    if (id === 'mushroom') {
+      const k = Mountain.MUSHROOMS.findIndex((m, i) => Farm.shroomReady(i)), [x, y] = Mountain.MUSHROOMS[Math.max(0, k)];
+      return { text: k < 0 ? 'Wait for more mushrooms to come up in the cave.' : 'Pick mushrooms in the cave.', world: { x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, label: 'Mushrooms' }, stay: k < 0 };
+    }
+    if (id === 'goat_milk') return animal('goat', 'product');
     if (id === 'apple') {
       const tree = nearest(TREE_POS.map(([x, y], i) => ({ x, y, i })).filter(o => !(Farm.nodes.tree[o.i] > S.t)));
       return tree ? { text: 'Chop down a tree to shake some apples loose.', world: { x: tree.x, y: tree.y, w: 1, h: 1, tall: true, label: 'Chop a tree' } } : { text: 'Wait for a tree to grow back, then chop it for apples.', stay: true };
@@ -58,8 +65,10 @@ const Guide = (() => {
     if (fishKinds.length) {
       const have = fishKinds.find(k => count(k));
       if (have) return at('fish', `Clean the ${name(have)}: press “${Kitchen.cleanLabel(have)}”.`, 'pick:' + have);
-      const water = WATERS[(fishKinds.map(k => FISH[k]).find(f => f.rod <= S.up.rod) || FISH[fishKinds[0]]).at[0]];
-      return at(water.station, `Catch a fish at ${water.at}.`);
+      const swimming = fishKinds.filter(k => watersOf(k).length), pick = swimming.find(k => FISH[k].rod <= S.up.rod) || swimming[0];
+      if (!pick) return at('market', `Buy a ${name(fishKinds[0])} at the village stall, at the market.`, 'buy:' + fishKinds[0]);
+      const way = watersOf(pick)[0];
+      return at(WATERS[way].station, `Catch a fish at ${waterText(way).at}.`);
     }
     for (const [carcass, kind, cuts] of [['chicken_whole', 'chicken', ['chicken_breast', 'chicken_wings', 'drumsticks']], ['beef_side', 'cow', ['steak', 'ribs', 'ground_beef']], ['pork_side', 'pig', ['bacon', 'sausage', 'pork_chop']]])
       if (cuts.includes(id)) return count(carcass) ? at('butcher', `At the butcher block, press “Butcher” under ${name(carcass)}.`, 'pick:' + carcass) : animal(kind, 'meat');
@@ -131,7 +140,7 @@ const Guide = (() => {
       return carcass ? at('butcher', 'At the butcher block, press “Butcher”.', 'pick:' + carcass) : animal('chicken', 'meat');
     }
     if (n === 7) {
-      const can = Object.entries(UPGRADES).find(([id, u]) => { const c = u.costs[S.up[id]]; return c && S.coins >= c[0] && count('wood') >= c[1] && count('stone') >= c[2]; });
+      const can = Object.entries(UPGRADES).find(([id, u]) => { const c = u.costs[S.up[id]]; return c && S.coins >= c[0] && count('wood') >= c[1] && count('stone') >= c[2] && count('crystal') >= (c[3] || 0); });
       if (can) return { text: `You can afford an upgrade: open Upgrades and buy “${can[1].n}”.`, hud: '[data-panel=upgrades]', button: btn('up:' + can[0]) };
       const [coins, wood, stone] = UPGRADES.knives.costs[0];
       for (const [kind, list, mat, need, verb] of [['tree', TREE_POS, 'wood', wood, 'Chop a tree'], ['rock', ROCK_POS, 'stone', stone, 'Mine a rock']]) {
