@@ -16,11 +16,13 @@ function el(tag, attrs = {}, ...kids) {
 const UI = (() => {
   let current = null;   // { pause, refresh, onClose }
   // the colour of a window's title ribbon
-  const THEMES = [['pink', /market|upgrade|seed|style shop/i], ['gold', /leader|staff|milestone|settings/i], ['green', /stove|counter|making|bake|make|chopping|butcher|fish|filleting|scaling|milking|coop|pasture/i]];
+  const THEMES = [['pink', /market|upgrade|seed|style shop/i], ['gold', /leader|staff|milestone|settings|bank/i], ['green', /stove|counter|making|bake|make|chopping|butcher|fish|filleting|scaling|milking|coop|pasture/i]];
   // a card's picture goes in its own framed slot above the name
   function frameIcon(h3) {
     const text = h3.textContent, m = text.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u);
-    if (m) h3.replaceChildren(el('span', { class: 'slot' }, m[1]), text.slice(m[0].length));
+    if (!m) return;
+    const rest = text.slice(m[0].length), key = Dish.named(rest);
+    h3.replaceChildren(el('span', { class: 'slot' }, key ? Dish.img(key, 'art') : m[1]), rest);
   }
   function open(title, build, opts = {}) {
     close();
@@ -52,7 +54,7 @@ const UI = (() => {
   }
   const stars = r => '★★★★★'.slice(0, Math.round(r)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(r));
   const needList = need => el('div', { class: 'row' }, Object.entries(need).map(([id, n]) =>
-    el('span', { class: 'need' + (count(id) < n ? ' no' : '') }, `${ITEMS[id].i} ${ITEMS[id].n} ${count(id)}/${n}`)));
+    el('span', { class: 'need' + (count(id) < n ? ' no' : '') }, Dish.img(id, 'mini-dish'), `${ITEMS[id].n} ${count(id)}/${n}`)));
   const grade = q => q >= 0.9 ? 'Perfect' : q >= 0.75 ? 'Great' : q >= 0.55 ? 'Good' : q >= 0.35 ? 'Rough' : 'Poor';
   return { open, close, refresh, toast, stars, needList, grade, get current() { return current; } };
 })();

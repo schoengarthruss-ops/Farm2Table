@@ -194,6 +194,41 @@ canvas.look { display: block; box-sizing: content-box; margin: 0 auto; image-ren
 #guide-arrow { position: fixed; z-index: 40; transform: translateX(-50%); font: 40px/1 "Segoe UI Symbol", sans-serif; color: #ffd21f; -webkit-text-stroke: 2px #6b3d00; pointer-events: none; animation: guide-bob .5s ease-in-out infinite alternate; }
 @keyframes guide-bob { from { margin-top: -4px; } to { margin-top: 5px; } }
 
+/* movement in the menus */
+#h-coins { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  #h-coins.bump { animation: bump .45s ease-out; }
+  @keyframes bump { 40% { transform: translateY(-4px) scale(1.14); color: #fff; } }
+  #box { animation: box-in .22s cubic-bezier(.2, 1.5, .5, 1); }
+  @keyframes box-in { from { translate: 0 26px; opacity: 0; } }
+  #modal { animation: fade-in .18s ease-out; }
+  @keyframes fade-in { from { opacity: 0; } }
+  .card { transition: translate .12s ease-out, filter .12s; }
+  .card:has(button:not(:disabled)):hover { translate: 0 -3px; filter: brightness(1.07); }
+  .toast { animation: toast-in .28s cubic-bezier(.2, 1.6, .5, 1); }
+  @keyframes toast-in { from { translate: 60px 0; opacity: 0; } }
+  #goal h4 { animation: goal-in .4s cubic-bezier(.2, 1.8, .5, 1); }
+  @keyframes goal-in { from { translate: -40px 0; opacity: 0; } }
+  .title-card { animation: box-in .35s cubic-bezier(.2, 1.4, .5, 1); }
+  .title-card h1 { animation: float 3s ease-in-out infinite alternate; }
+  @keyframes float { to { translate: 0 -5px; } }
+  .slot img.art { transition: scale .15s; }
+  .card:hover .slot img.art { scale: 1.12; }
+}
+
+/* drawn dishes and ingredients */
+.slot img.art { width: 58px; height: 58px; }
+.item img.art { width: 46px; height: 46px; }
+.item .ico { display: flex; justify-content: center; align-items: center; height: 46px; }
+img.mini-dish { width: 20px; height: 20px; vertical-align: -5px; margin-right: 3px; }
+.order img.ico { width: 36px; height: 36px; flex: none; }
+
 /* the prestige card at the top of Upgrades */
 .card.city { margin-bottom: 6px; }
+.card .big { font: 700 24px var(--chunky); }
+.card .sub b.up, .card b.up { color: #2f7d12; }
+.card .sub b.down, .card b.down { color: #b3261a; }
+canvas.spark { width: 160px; height: 46px; background: var(--slot); border-radius: 6px; }
+p.news { text-align: center; font-weight: 700; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card.city > div.progress:not(.row) { align-self: stretch; margin: 2px 0; padding: 0; background: #00000055; }

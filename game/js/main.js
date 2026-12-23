@@ -5,7 +5,8 @@ const Game = (() => {
   const chef = walker(19, 16, 4.6);
   Guide.follow(chef);
   const keys = new Set(), floats = [];
-  let zoom = 1, camX = 0, camY = 0, hover = null, hudAt = 0, saveAt = 0, syncAt = 30, clock = 0;
+  let zoom = 1, camX = 0, camY = 0, hover = null, hudAt = 0, saveAt = 0, syncAt = 30, clock = 0, drawn = 0;
+  const me = {};   // the chef as drawn, kept between frames so footsteps are counted once
 
   const float = (pos, text) => floats.push({ x: pos.x + 0.5, y: pos.y, text, t: 1.8 });
 
@@ -14,7 +15,7 @@ const Game = (() => {
     fridge: () => Kitchen.pantry(), chop: () => Kitchen.chopBoard(), fish: () => Kitchen.fishTable(), butcher: () => Kitchen.butcherBlock(),
     stove: () => Kitchen.stove(), counter: () => Kitchen.counter(), pass: () => Restaurant.pickUp(),
     coop: () => Farm.yard('chicken'), pasture: () => Farm.yard('cow'), dock: () => Farm.fish(), market: () => Farm.market(),
-    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter()
+    harvester: () => upgrades(), sawmill: () => upgrades(), crusher: () => upgrades(), takeaway: () => Delivery.counter(), bank: () => Bank.panel()
   };
   function targets() {
     const list = [];
@@ -54,9 +55,11 @@ const Game = (() => {
     sendTo(chef, goals, () => {
       const dx = t.x + t.w / 2 - chef.x, dy = t.y + t.h / 2 - chef.y;
       chef.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
-      t.use();
+      use(t);
     });
   }
+  // a quick reach for the things done on the spot
+  function use(t) { if (t.stand) chef.busyUntil = clock + 0.55; t.use(); }
 
   // ---- input -------------------------------------------------------------
   const world = e => [(e.clientX / zoom + camX) / TILE, (e.clientY / zoom + camY) / TILE];
@@ -78,7 +81,7 @@ const Game = (() => {
     if (Mini.key(e, true)) return;
     if (UI.current) return;
     if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); }
-    else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); const t = nearest(); if (t) t.use(); }
+    else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); const t = nearest(); if (t) use(t); }
     else if (e.code === 'KeyO') Restaurant.toggle();
     else if (SHORT[e.code]) PANELS[SHORT[e.code]]();
   });
@@ -130,6 +133,7 @@ const Game = (() => {
     S.up[id]++;
     if (id === 'sprinkler') Farm.waterAll();
     Sound.play('good'); UI.toast(`${UPGRADES[id].i} ${UPGRADES[id].n} upgraded!`, 'good'); UI.refresh(); save();
+    FX.burst('spark', chef.x * TILE, chef.y * TILE - 40);
   }
   function help() {
     UI.open('How to play', body => {
@@ -144,6 +148,7 @@ const Game = (() => {
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
         part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · Esc close, or main menu'),
+        part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
         part('The city', 'City restaurants can serve pizza and sushi (sushi rice is at the market). While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
@@ -177,10 +182,13 @@ const Game = (() => {
     if ((syncAt += dt) > 60) { syncAt = 0; Net.sync(); }
   }
   function endDay() {
-    const day = S.today.day, { paid, missed } = Workers.payWages();
-    UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}.`, 'good');
+    const day = S.today.day, { paid, missed, fromBank } = Workers.payWages();
+    UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}${fromBank ? ` (${fromBank}🪙 from the bank)` : ''}.`, 'good');
     if (missed) UI.toast(`⚠️ Not enough coins to pay ${missed} worker${missed > 1 ? 's' : ''}. Open Staff to pay them.`, 'bad');
     S.today = { day: day + 1, dishes: 0, earned: 0 };
+    const bank = Bank.newDay();
+    if (bank.paid) UI.toast(`🏦 Your savings earned ${bank.paid}🪙 interest.`, 'good');
+    if (bank.news) UI.toast('📰 ' + bank.news, 'vip');
     save(); Net.sync();
   }
 
@@ -189,16 +197,28 @@ const Game = (() => {
     const dpr = devicePixelRatio || 1;
     canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
     const fit = clamp(Math.min(innerWidth / 1150, innerHeight / 700), 0.75, 1.5);
-    zoom = Math.max(2, Math.round(fit * 3 * dpr)) / (3 * dpr);
+    zoom = Math.max(2, Math.round(fit * 2 * dpr)) / (2 * dpr);
   }
   addEventListener('resize', resize);
 
   const bubble = (x, y, text, p, paper) => Art.bubble(c, x, y, text, p, paper);
+  // guests come dressed all sorts of ways
+  const OUTFITS = ['jacket', 'shirt', 'dress', 'sweater', 'overalls', 'jacket'], CUTS = ['short', 'short', 'long', 'ponytail', 'spiky', 'short'];
+  const VIP_LOOK = { critic: { outfit: 'jacket', inner: '#f4efe2', extra: 'glasses', style: 'short' }, royal: { outfit: 'dress', inner: '#f0c02c', style: 'long' }, blogger: { outfit: 'dress', inner: '#ffffff', style: 'ponytail' }, gardener: { outfit: 'overalls', pants: '#3a5a9a', extra: 'moustache', style: 'short' } };
+  const guestLook = g => {
+    const v = VIPS[g.vip];
+    if (v) return { skin: g.skin, hair: v.look.hair, hat: v.look.hat, ...VIP_LOOK[g.vip] };
+    const outfit = OUTFITS[g.id % OUTFITS.length];
+    return { skin: g.skin, outfit, style: outfit === 'dress' ? (g.id % 2 ? 'long' : 'ponytail') : CUTS[(g.id * 5 + 1) % CUTS.length], extra: g.id % 7 === 3 ? 'glasses' : g.id % 11 === 6 ? 'moustache' : null };
+  };
+  const STAFF_LOOK = { farmer: { outfit: 'overalls', hat: 'straw', pants: '#3a5a9a' }, rancher: { outfit: 'jacket', hat: 'cowboy', inner: '#f4efe2' }, fisher: { outfit: 'sweater', hat: 'cap', inner: '#f4efe2' },
+    prep: { outfit: 'chefcoat', apron: true }, butcher: { outfit: 'shirt', apron: true }, waiter: { outfit: 'jacket', inner: '#f4efe2', pants: '#2c2e3c' }, chef: { outfit: 'chefcoat', hat: 'chef' } };
   function draw() {
     const dpr = devicePixelRatio || 1, vw = innerWidth / zoom, vh = innerHeight / zoom, px = v => Math.round(v * zoom * dpr) / (zoom * dpr);
     camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
     camY = px(vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh));
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = S.prestige ? '#3f424c' : '#4c8c2e'; c.fillRect(0, 0, canvas.width, canvas.height);
+    const dt = clamp(clock - drawn, 0, 0.1), tod = (S.t % DAY_SECONDS) / DAY_SECONDS; drawn = clock;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = S.prestige ? '#3f424c' : '#3f7a2e'; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     c.imageSmoothingEnabled = false;
     c.drawImage(Art.ground, 0, 0, MW * TILE, MH * TILE);
@@ -209,34 +229,36 @@ const Game = (() => {
     const things = Art.scenery(c, clock, { nodes: Farm.nodes, guests: Restaurant.guests });
     Farm.herd('chicken').forEach((a, i) => {
       const x = (COOP.x + 2.4 + Math.sin(clock * 0.3 + i * 2.1) * 1.3 + (i % 3) * 0.2) * TILE, y = (COOP.y + 2.6 + (i % 4) * 0.7 + Math.cos(clock * 0.23 + i) * 0.25) * TILE;
-      things.push([y + 16, () => { Art.chicken(c, x, y, a.age >= 1, Math.cos(clock * 0.3 + i * 2.1) >= 0 ? 1 : -1, clock + i); if (a.ready) bubble(x, y - 30, '🥚'); else if (a.fed <= 0) bubble(x, y - 30, '🌽'); }]);
+      things.push([y + 16, () => { Art.chicken(c, x, y, a.age >= 1, Math.cos(clock * 0.3 + i * 2.1) >= 0 ? 1 : -1, clock + i); if (a.ready) bubble(x, y - 40, 'egg'); else if (a.fed <= 0) bubble(x, y - 40, 'feed'); }]);
     });
     Farm.herd('cow').forEach((a, i) => {
       const x = (PASTURE.x + 2.5 + (i % 2) * 4 + Math.sin(clock * 0.15 + i * 3) * 0.8) * TILE, y = (PASTURE.y + 3.6 + Math.floor(i / 2) * 2.6 + Math.cos(clock * 0.1 + i) * 0.3) * TILE;
-      things.push([y + 24, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1); if (a.ready) bubble(x, y - 40, '🥛'); else if (a.fed <= 0) bubble(x, y - 40, '🌽'); }]);
+      things.push([y + 24, () => { Art.cow(c, x, y, a.age >= 1, Math.cos(clock * 0.15 + i * 3) >= 0 ? 1 : -1, clock + i * 2.3); if (a.ready) bubble(x, y - 56, 'milk'); else if (a.fed <= 0) bubble(x, y - 56, 'feed'); }]);
     });
     for (const g of Restaurant.guests) things.push([g.y * TILE, () => {
       const v = VIPS[g.vip];
-      Art.person(c, g, g.shirt, v ? { skin: g.skin, hair: v.look.hair, hat: v.look.hat } : { skin: g.skin });
+      Art.person(c, g, g.shirt, { ...guestLook(g), eat: g.state === 'eating' });
       if (v) { Art.sparkle(c, g.x * TILE, g.y * TILE, clock); Art.label(c, v.n, g.x * TILE, g.y * TILE + 26, 10); }
-      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - (v ? 78 : 66), RECIPES[g.order].i, g.patience / g.max, v && '#ffd443');   // higher, so their hat shows
+      if (g.state === 'waiting') bubble(g.x * TILE, g.y * TILE - (v ? 104 : 90), 'd:' + g.order, g.patience / g.max, v && '#ffd443');   // higher, so their hat shows
     }]);
     for (const role in Workers.bodies) {
       if (!S.staff[role]) continue;
       const w = Workers.bodies[role], s = STAFF[role];
       things.push([w.y * TILE, () => {
-        Art.person(c, w, s.color, { apron: role === 'prep' || role === 'butcher', hat: role === 'chef' ? 'chef' : role === 'farmer' || role === 'fisher' || role === 'rancher' ? 'straw' : null });
-        if (S.staff[role].unpaid) bubble(w.x * TILE, w.y * TILE - 66, '💸');
-        else if (w.busy > 0 && w.job) bubble(w.x * TILE, w.y * TILE - 66, w.job.say);
-        else if (w.holding) bubble(w.x * TILE, w.y * TILE - 66, w.holding.i);
+        Art.person(c, w, s.color, { ...STAFF_LOOK[role], work: w.busy > 0 && !w.path.length, carry: !!w.holding });
+        if (S.staff[role].unpaid) bubble(w.x * TILE, w.y * TILE - 92, '💸');
+        else if (w.busy > 0 && w.job) bubble(w.x * TILE, w.y * TILE - 92, w.job.say);
+        else if (w.holding) bubble(w.x * TILE, w.y * TILE - 92, 'd:' + w.holding.id);
         Art.label(c, s.n, w.x * TILE, w.y * TILE + 26, 10);
       }]);
     }
     things.push([chef.y * TILE + 1, () => {
-      Art.chef(c, { x: chef.x, y: chef.y, dir: chef.dir, step: chef.step, path: chef.path.length || keys.size ? [1] : [] });
-      Restaurant.carry.forEach((p, i) => bubble(chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 56, chef.y * TILE - 72, p.i));
+      Object.assign(me, { x: chef.x, y: chef.y, dir: chef.dir, step: chef.step, path: chef.path.length || (keys.size && !UI.current) ? [1] : [] });
+      Art.chef(c, me, S.look, { carry: !!(Restaurant.carry.length || Delivery.carrying), work: clock < chef.busyUntil });
+      Restaurant.carry.forEach((p, i) => bubble(chef.x * TILE + (i - (Restaurant.carry.length - 1) / 2) * 56, chef.y * TILE - 102, 'd:' + p.id));
     }]);
     things.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
+    FX.draw(c, dt, clock, tod);
 
     const step = Guide.current();
     const near = hover || (UI.current ? null : nearest());
@@ -244,7 +266,7 @@ const Game = (() => {
     $('hint').textContent = near && !UI.current ? (hover ? near.name : `E · ${near.name}`) : '';
     for (const f of floats) { c.globalAlpha = clamp(f.t, 0, 1); Art.label(c, f.text, f.x * TILE, f.y * TILE, 14); c.globalAlpha = 1; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Art.light(c, innerWidth, innerHeight, (S.t % DAY_SECONDS) / DAY_SECONDS, { camX, camY, zoom });
+    Art.light(c, innerWidth, innerHeight, tod, { camX, camY, zoom });
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     Delivery.drawWorld(c, clock);
     Guide.drawWorld(c, clock, step, { camX, camY, zoom });
@@ -256,7 +278,7 @@ const Game = (() => {
 
   let lastOrders = '', lastGoal = '', lastIndex = -1;
   function hud() {
-    $('h-coins').textContent = Math.floor(S.coins).toLocaleString();
+    if (!S.seen.bankNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.bankNews = true; UI.toast('🏦 The bank is open, by the road between the chickens and the cows. Save for interest or buy shares.', 'vip'); }
     $('h-rating').textContent = S.rating.toFixed(1);
     $('h-stars').textContent = UI.stars(S.rating);
     $('h-day').textContent = 'Day ' + S.today.day;
@@ -265,7 +287,7 @@ const Game = (() => {
     const sign = $('h-sign'); sign.textContent = S.open ? 'OPEN' : 'CLOSED'; sign.className = 'sign ' + (S.open ? 'open' : 'closed');
 
     const waiting = Restaurant.guests.filter(g => g.state === 'waiting');
-    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}"><span class="ico">${RECIPES[g.order].i}</span><div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
+    const html = waiting.map(g => { const p = g.patience / g.max; return `<div class="order ${p > 0.55 ? '' : p > 0.28 ? 'mid' : 'low'}${g.vip ? ' vip' : ''}">${Dish.html('d:' + g.order, 'ico')}<div><div>T${g.table + 1} · ${RECIPES[g.order].n}</div>${g.vip ? `<b>${VIPS[g.vip].i} ${g.name}</b>` : ''}<div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`; }).join('') + Delivery.card();
     if (html !== lastOrders) { lastOrders = html; $('orders').innerHTML = html ? '<h4>Orders</h4>' + html : ''; }
 
     if (!S.seen.cityReady && Prestige.ready()) { S.seen.cityReady = true; UI.toast('🏙️ You have it all! Open Upgrades to move to a city restaurant.', 'vip'); Sound.play('fanfare'); }
@@ -283,10 +305,20 @@ const Game = (() => {
     $('carry').textContent = holding.length ? 'Carrying: ' + holding.join(', ') : '';
   }
 
+  // the coin total counts up or down to where it should be, with a little hop when you earn
+  let shownCoins = S.coins, coinText = '';
+  function coins(dt) {
+    if (S.coins > shownCoins + 0.5 && !$('h-coins').classList.contains('bump')) { $('h-coins').classList.add('bump'); setTimeout(() => $('h-coins').classList.remove('bump'), 450); }
+    shownCoins += (S.coins - shownCoins) * Math.min(1, dt * 9);
+    if (Math.abs(S.coins - shownCoins) < 1) shownCoins = S.coins;
+    const text = Math.floor(shownCoins).toLocaleString();
+    if (text !== coinText) $('h-coins').textContent = coinText = text;
+  }
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    step(dt); draw(); Kitchen.liveStove();
+    step(dt); draw(); coins(dt); Kitchen.liveStove();
     if ((hudAt += dt) > 0.2) { hudAt = 0; hud(); }
     requestAnimationFrame(frame);
   }

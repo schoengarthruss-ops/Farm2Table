@@ -2,6 +2,7 @@
 // Outdoors: crops, animals, fishing, gathering, harvester machines and the market stall.
 const Farm = (() => {
   const nodes = { tree: [], rock: [] };   // game time at which each one grows back
+  const middle = i => { const p = plotPos(i); return [(p.x + 0.5) * TILE, (p.y + 0.5) * TILE]; };
   const growRate = p => (1 + S.up.fertilizer * 0.2) * (p.water || S.up.sprinkler ? 1 : 0.35);
 
   function plant(i, crop) {
@@ -9,6 +10,7 @@ const Farm = (() => {
     const free = S.coins < c.seed;   // never leave a broke farmer stuck with empty plots
     if (!free) spend(c.seed);
     S.plots[i] = { crop, g: 0, water: !!S.up.sprinkler, last: crop };
+    FX.burst('soil', ...middle(i));
     if (free) UI.toast('The neighbours lent you a seed.', 'good');
   }
   function harvest(i, q = 0.8) {
@@ -17,6 +19,7 @@ const Farm = (() => {
     const got = give(p.crop, CROPS[p.crop].yield, p.water ? q : q - 0.2);
     if (!got) return 0;
     S.plots[i] = { crop: null, g: 0, water: false, last: p.crop };
+    FX.burst('spark', ...middle(i)); FX.burst('leaves', ...middle(i), 5);
     S.seen.harvest = true;
     return got;
   }
@@ -29,7 +32,7 @@ const Farm = (() => {
       else UI.toast(`The fridge is full of ${ITEMS[crop].n.toLowerCase()}.`, 'bad');
       return;
     }
-    if (!p.water) { p.water = true; Sound.play('splash'); Game.float(plotPos(i), '💧 watered'); return; }
+    if (!p.water) { p.water = true; FX.burst('splash', ...middle(i)); Sound.play('splash'); Game.float(plotPos(i), '💧 watered'); return; }
     UI.toast(`${ITEMS[p.crop].n}: ${Math.floor(p.g * 100)}% grown.`);
   }
   function seedMenu(i) {
@@ -44,7 +47,7 @@ const Farm = (() => {
     }, { pause: true });
   }
   function waterAll() {
-    let n = 0; for (const p of S.plots.slice(0, plotCount())) if (p.crop && !p.water && p.g < 1) { p.water = true; n++; }
+    let n = 0; S.plots.slice(0, plotCount()).forEach((p, i) => { if (p.crop && !p.water && p.g < 1) { p.water = true; n++; FX.burst('splash', ...middle(i)); } });
     if (n) { Sound.play('splash'); UI.toast(`Watered ${n} plot${n > 1 ? 's' : ''}.`, 'good'); }
     return n;
   }
@@ -98,6 +101,8 @@ const Farm = (() => {
     Mini.gather(kind, (good, gold) => {
       const n = 2 + good + gold + S.up.tools * (1 + Math.floor(good / 2));
       give(mat, n, 1); nodes[kind][i] = S.t + 75;
+      const [x, y] = (kind === 'tree' ? TREE_POS : ROCK_POS)[i];
+      if (kind === 'tree') FX.burst('leaves', (x + 0.5) * TILE, (y - 0.6) * TILE, 26); else FX.burst('stones', (x + 0.5) * TILE, (y + 0.5) * TILE);
       UI.toast(`+${n} ${ITEMS[mat].i} ${ITEMS[mat].n}`, 'good');
     });
   }

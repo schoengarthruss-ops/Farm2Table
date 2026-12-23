@@ -32,7 +32,7 @@ const Prestige = (() => {
       body.append(
         el('p', {}, `Your new restaurant opens in the city, where every dish pays ${Math.round(BONUS * 100)}% more than it does now and guests arrive sooner.`),
         el('h3', { class: 'sec' }, 'Starts over'),
-        el('p', {}, `Coins (you begin with ${PURSE}), wood, stone and ingredients, upgrades, workers, crops and animals, your menu and your star rating.`),
+        el('p', {}, `Coins (you begin with ${PURSE}), your bank savings and shares, wood, stone and ingredients, upgrades, workers, crops and animals, your menu and your star rating.`),
         el('h3', { class: 'sec' }, 'Comes with you'),
         el('p', {}, 'Unlocked recipes, your chef and everything you bought to style them, your restaurant’s look, milestones, and your leaderboard totals.'),
         el('p', {}, el('b', {}, 'There is no moving back.')),

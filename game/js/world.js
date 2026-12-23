@@ -29,6 +29,7 @@ const STATIONS = {
   pasture: { x: 24, y: 10, w: 1, h: 1, n: 'Cow pasture' },
   dock:    { x: 34, y: 10, w: 1, h: 2, n: 'Fishing dock' },
   market:  { x: 9, y: 12, w: 2, h: 1, n: 'Market stall' },
+  bank:    { x: 17, y: 9, w: 3, h: 2, n: 'Bank' },
   takeaway: { x: 18, y: 14, w: 1, h: 1, n: 'Takeaway counter', city: true },
   harvester: { x: 9, y: 3, w: 2, h: 2, n: 'Crop harvester' },
   sawmill: { x: 9, y: 15, w: 2, h: 2, n: 'Sawmill' },

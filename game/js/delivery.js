@@ -67,7 +67,7 @@ const Delivery = (() => {
         Art.rect(c, 0, 0, 720, 440, '#b9783f'); Art.rect(c, 0, 0, 720, 120, '#f3e3bd');
         Art.rect(c, cx - w / 2 - 6, cy - h / 2 - 6, w + 12, h + 12, '#a8743c', 6, '#5b3416', 5);
         if (id === 'pizza' || id === 'sushi') Food.item(c, id, cx, cy, 2.3);
-        else Art.emoji(c, RECIPES[id].i, cx, cy, 90);
+        else Dish.paint(c, 'd:' + id, cx, cy, 130);
         for (const f of flaps) {
           // open flaps lie outward; closing one swings it over the food
           const reach = f.len * (1 - f.p * 2), x = cx + f.dx * f.len, y = cy + f.dy * f.len;
@@ -121,10 +121,10 @@ const Delivery = (() => {
     if (order.plate) {
       const x = door().x * TILE;
       Art.rect(c, x - 2, 2, TILE + 4, TILE * 2 - 8, 'rgba(255,230,60,.22)', 8, '#ffd21f', 4);
-      Art.bubble(c, x + TILE / 2, TILE * 1.15 - bob, RECIPES[order.id].i, share, '#ffd443');
+      Art.bubble(c, x + TILE / 2, TILE * 1.15 - bob, 'd:' + order.id, share, '#ffd443');
     } else if (S.pass.some(p => p.id === order.id)) {
       const s = STATIONS.takeaway;
-      Art.bubble(c, (s.x + 0.5) * TILE, s.y * TILE - 16 - bob, RECIPES[order.id].i, share, '#ffd443');
+      Art.bubble(c, (s.x + 0.5) * TILE, s.y * TILE - 16 - bob, 'd:' + order.id, share, '#ffd443');
     }
   }
   // an arrow at the edge of the screen when the door is out of sight
@@ -141,7 +141,7 @@ const Delivery = (() => {
   function card() {
     if (!order) return '';
     const r = RECIPES[order.id], p = order.left / order.max;
-    return `<div class="order vip${p > 0.55 ? '' : p > 0.28 ? ' mid' : ' low'}"><span class="ico">🛵</span><div><div>${r.i} ${r.n}</div><b>${order.plate ? 'Run it to' : 'For'} ${door().n}</b><div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`;
+    return `<div class="order vip${p > 0.55 ? '' : p > 0.28 ? ' mid' : ' low'}"><span class="ico">🛵</span><div><div>${Dish.html('d:' + order.id, 'mini-dish')}${r.n}</div><b>${order.plate ? 'Run it to' : 'For'} ${door().n}</b><div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`;
   }
 
   return { tick, spawn, reserved, counter, hand, targets, drawWorld, drawEdge, card, reset, stash, get order() { return order; }, get carrying() { return order?.plate ? `📦 ${RECIPES[order.id].n} for ${door().n}` : ''; } };

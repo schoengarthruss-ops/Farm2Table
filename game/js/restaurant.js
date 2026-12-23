@@ -104,7 +104,10 @@ const Restaurant = (() => {
     if (v) perk(g, stars);
     g.state = 'eating'; g.t = 9;
     Sound.play('coin');
-    Game.float({ x: TABLE_POS[g.table][0], y: TABLE_POS[g.table][1] }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
+    const [tx, ty] = TABLE_POS[g.table];
+    Game.float({ x: tx, y: ty }, `+${pay + tip}🪙 ${'★'.repeat(stars)}`);
+    FX.burst('coins', (tx + 0.5) * TILE, ty * TILE);
+    if (stars >= 4) FX.burst('hearts', g.x * TILE, (g.y - 1.4) * TILE, stars - 2); else if (stars <= 2) FX.burst('grumble', g.x * TILE, (g.y - 1.4) * TILE);
   }
 
   // one more dish out of the door: the counters, any bonus and any new recipe
@@ -123,6 +126,7 @@ const Restaurant = (() => {
     }
     if (!at) return;
     earn(coins); give('wood', wood, 1); give('stone', stone, 1);
+    FX.burst('confetti', Game.chef.x * TILE, (Game.chef.y - 1) * TILE);
     UI.toast(`🏆 ${at} dishes served! Bonus: ${coins}🪙 ${wood}🪵 ${stone}🪨`, 'vip'); Sound.play('fanfare');
   }
 
@@ -164,14 +168,14 @@ const Restaurant = (() => {
   function tick(dt, patienceDt) {
     if (S.open) {
       nextGuest -= dt; rush -= dt;
-      if (nextGuest <= 0) { spawn(); nextGuest = rush > 0 ? rnd(6, 10) : rnd(22, 36) * (1.7 - S.rating / 5) * (S.prestige ? 0.8 : 1); }   // the city is busier
+      if (nextGuest <= 0) { spawn(); nextGuest = rush > 0 ? rnd(6, 10) : rnd(22, 36) * (1.7 - S.rating / 5) * (S.prestige ? 0.8 : 1) / (1 + S.up.fame * 0.2); }   // the city is busier, and so is a popular place
     }
     for (const g of [...guests]) {
       walk(g, dt);
       if (g.state === 'waiting') {
         g.patience -= patienceDt;
         if (g.patience <= 0) {
-          S.stats.lost++;
+          S.stats.lost++; FX.burst('grumble', g.x * TILE, (g.y - 1.4) * TILE);
           review(1, `${g.name}: waited for ${RECIPES[g.order].n} and gave up.`, VIPS[g.vip]?.weight);
           UI.toast(`😠 ${g.name} gave up waiting for ${RECIPES[g.order].n}.`, 'bad'); Sound.play('bad');
           leave(g);

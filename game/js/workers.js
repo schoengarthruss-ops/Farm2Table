@@ -24,7 +24,7 @@ const Workers = (() => {
       const hungry = S.animals.find(a => a.fed <= 30 && (count('feed') || count('wheat')));
       if (hungry) return { to: goStation(hungry.kind === 'cow' ? 'pasture' : 'coop'), time: 3, say: '🌽', act: () => Farm.feed(hungry) };
       const ready = S.animals.find(a => a.ready && count(ANIMALS[a.kind].product) < fridgeCap());
-      if (ready) return { to: goStation(ready.kind === 'cow' ? 'pasture' : 'coop'), time: ready.kind === 'cow' ? 5 : 2.5, say: ITEMS[ANIMALS[ready.kind].product].i, act: () => Farm.collect(ready, skill('rancher')) };
+      if (ready) return { to: goStation(ready.kind === 'cow' ? 'pasture' : 'coop'), time: ready.kind === 'cow' ? 5 : 2.5, say: ANIMALS[ready.kind].product, act: () => Farm.collect(ready, skill('rancher')) };
     },
     fisher() {
       if (count('sardine') + count('trout') + count('salmon') + count('tuna') >= 12) return null;
@@ -59,7 +59,7 @@ const Workers = (() => {
           if (i < 0 || g.state !== 'waiting') return;
           const plate = S.pass.splice(i, 1)[0], [tx, ty] = TABLE_POS[g.table], w = bodies.waiter;
           w.holding = plate;
-          w.job = { time: 0.5, say: plate.i, act: () => { w.holding = null; if (g.state === 'waiting') Restaurant.deliver(g, plate); else S.pass.push(plate); } };
+          w.job = { time: 0.5, say: 'd:' + plate.id, act: () => { w.holding = null; if (g.state === 'waiting') Restaurant.deliver(g, plate); else S.pass.push(plate); } };
           if (!sendTo(w, around({ x: tx, y: ty, w: 1, h: 1 }), () => { w.busy = w.job.time; })) { w.job.act(); w.job = null; }
           return true;   // the job carries on
         } };
@@ -78,12 +78,12 @@ const Workers = (() => {
         if (k >= 0) { onWay.splice(k, 1); continue; }
         const r = RECIPES[g.order];
         if (!hasAll(r.need)) continue;
-        if (!r.cook) return { to: goStation('counter'), time: 4, say: r.i, act: () => Kitchen.assemble(g.order, true) };
-        if (Kitchen.freeBurners() > 0) return { to: goStation('stove'), time: 2, say: r.i, act: () => Kitchen.startCooking(g.order, false) };
+        if (!r.cook) return { to: goStation('counter'), time: 4, say: 'd:' + g.order, act: () => Kitchen.assemble(g.order, true) };
+        if (Kitchen.freeBurners() > 0) return { to: goStation('stove'), time: 2, say: 'd:' + g.order, act: () => Kitchen.startCooking(g.order, false) };
       }
       // stock up on buns and cheese if the menu calls for them
       for (const [id, p] of Object.entries(PREPS)) if (count(id) < 2 && hasAll(p.need) && Restaurant.menuList().some(m => RECIPES[m].need[id]) && !S.burners.some(b => b && b.id === id) && Kitchen.freeBurners() > 0)
-        return { to: goStation('stove'), time: 2, say: p.i, act: () => Kitchen.startCooking(id, true) };
+        return { to: goStation('stove'), time: 2, say: id, act: () => Kitchen.startCooking(id, true) };
     }
   };
 
@@ -109,13 +109,14 @@ const Workers = (() => {
   }
 
   function payWages() {
-    let paid = 0, missed = 0;
+    let paid = 0, missed = 0, fromBank = 0;
     for (const role in S.staff) {
       const h = S.staff[role], wage = STAFF[role].wage * h.level;
+      fromBank += Bank.cover(wage);
       h.unpaid = !spend(wage);
       if (h.unpaid) missed++; else paid += wage;
     }
-    return { paid, missed };
+    return { paid, missed, fromBank };
   }
 
   function panel() {

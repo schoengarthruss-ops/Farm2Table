@@ -15,7 +15,7 @@ const Title = (() => {
     const card = el('div', { class: 'title-card' },
       el('h1', {}, 'Farm', el('span', {}, '2'), 'Table'),
       el('p', {}, S.prestige ? `🏙️ City restaurant · moved ${S.prestige}×` : 'Grow it, catch it, cook it.'),
-      Wardrobe.picture(S.look, [['down', 24]], 48, 90, 80),
+      Wardrobe.picture(S.look, [['down', 26]], 52, 112, 72),
       el('button', { class: 'go big', id: 'title-play', onclick: play }, played ? '▶ Resume' : '▶ Play'),
       el('button', { id: 'title-settings', onclick: settings }, '⚙️ Settings'),
       el('button', { onclick: () => Game.help() }, '❔ How to play'),

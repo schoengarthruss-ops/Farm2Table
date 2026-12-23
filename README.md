@@ -11,7 +11,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 - **Farm**: plant, water and harvest tomatoes, lettuce, onions, carrots, potatoes and wheat.
 - **Animals**: raise chickens and cows, gather eggs, milk the cows, then butcher them at the block, cut by cut.
 - **Fish**: cast off the dock, fight the catch, then scale and fillet it by hand.
-- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own.
+- **Gather**: chop wood and mine stone for upgrades, and buy harvester machines that work on their own. Sharper axe and stronger pickaxe upgrades fell trees and break rocks in as few as three hits.
 - **Cook**: chop ingredients, then make each dish by hand: crack eggs, pour, stir, season, knead, glaze and toss. On the stove, swipe up to flip a pan and down to serve it.
 - **Serve**: keep guests happy to raise your star rating.
 - **Grow**: upgrade the kitchen, dining room and farm, and hire seven kinds of worker.
@@ -19,7 +19,7 @@ It runs in its own window (no browser needed) and installs for the current user,
 
 ## Getting started
 
-A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original and made for this game: a pixel-art world and chef, smooth shaded food when you prep and cook, and wood-and-metal menus.
+A guide walks you through ten goals: follow the arrows on the ground, and press whatever is glowing. You can hide the arrows from the goal box or the help page. All art is original and made for this game: a detailed pixel-art world, characters and animals, smooth shaded food and kitchen tools when you prep and cook, and wood-and-metal menus.
 
 ## Guests and style
 
@@ -27,6 +27,16 @@ A guide walks you through ten goals: follow the arrows on the ground, and press 
 - The style shop (C) sells hats, outfits, aprons, hair and extras for your chef, and floors, walls and rugs for your restaurant. They only change looks.
 - Dishes-served milestones (10, 25, 50, 100 and on) pay bonus coins, wood and stone. Click the dish counter to see them.
 - Running shoes, in Upgrades, make you walk faster.
+- Popularity, in Upgrades, brings guests in more often: 20% more per level.
+
+## The bank
+
+The bank stands by the road between the coop and the cow pasture.
+
+- **Savings** earn 2% at the end of each day, on up to 25,000 coins. If your pocket cannot cover wages, the bank pays the rest.
+- **Stock market**: four made-up companies, from steady to wild, whose prices change once a day. Some days one makes the news. You can hold up to 200 shares of each.
+
+Interest and share profits do not count towards the coins on the leaderboard. Moving to the city starts your savings and shares over.
 
 ## Prestige: the city
 

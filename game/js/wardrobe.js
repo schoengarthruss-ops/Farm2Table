@@ -12,7 +12,7 @@ const Wardrobe = (() => {
     const zoom = 4, cv = el('canvas', { class: 'look', width: w * zoom, height: h * zoom, style: `width:${css}px` });
     const c = cv.getContext('2d');
     c.imageSmoothingEnabled = false; c.scale(zoom, zoom);
-    for (const [dir, x] of views) Art.chef(c, { x: x / TILE, y: (h - 18) / TILE, dir, step: 0 }, look);
+    for (const [dir, x] of views) Art.chef(c, { x: x / TILE, y: (h - 18) / TILE, dir, step: 0 }, look);   // tall enough for a top hat
     return cv;
   }
 
@@ -50,13 +50,13 @@ const Wardrobe = (() => {
       body.append(
         el('p', {}, `You have ${Math.floor(S.coins)}🪙. Style only changes how things look.`),
         el('div', { class: 'tabs' }, flip('chef', '🧑‍🍳 Your chef'), flip('room', '🏠 Your restaurant')),
-        el('div', { class: 'mirror' }, chef ? picture(S.look, [['down', 30], ['right', 90], ['up', 150]], 180, 96, 330) : sample(S.room, 384)),
+        el('div', { class: 'mirror' }, chef ? picture(S.look, [['down', 30], ['right', 90], ['up', 150]], 180, 112, 300) : sample(S.room, 384)),
         el('div', { class: 'tabs' }, Object.entries(sets).map(([k, s]) => el('button', { class: k === slot ? 'on' : '', onclick: () => { tab[side] = k; UI.refresh(); } }, s.n))),
         el('div', { class: chef ? 'grid looks' : 'grid looks rooms' }, Object.entries(sets[slot].items).map(([id, item]) => {
           if (!chef) return card(slot, id, item, sample({ ...S.room, [slot]: id }, 128));
           // long hair and ponytails show best from the side
           const facing = slot === 'hairstyle' ? 'right' : 'down';
-          return card(slot, id, item, picture({ ...S.look, [slot]: id, ...(slot === 'hairstyle' || slot === 'hair' ? { hat: 'none' } : {}) }, [[facing, 24]], 48, 90, 64));
+          return card(slot, id, item, picture({ ...S.look, [slot]: id, ...(slot === 'hairstyle' || slot === 'hair' ? { hat: 'none' } : {}) }, [[facing, 26]], 52, 112, 60));
         })));
     }, { pause: true });
   }

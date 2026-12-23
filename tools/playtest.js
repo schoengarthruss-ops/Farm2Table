@@ -85,6 +85,8 @@ window.playtest = (async () => {
   const spots = async () => { for (let i = 0; i < 40 && Mini.live; i++) { const s = Mini.live.game.peek().spot; if (s) tap(s.x, s.y); await sleep(30); } await closed(); };
   open('dock'); UI.close(); Farm.useNode('tree', 0); await spots(); ok('wood from hitting every spot', count('wood') >= 6, count('wood'));
   Farm.useNode('rock', 0); await spots(); ok('stone from hitting every spot', count('stone') >= 6, count('stone'));
+  Farm.useNode('tree', 2); const first = Mini.live.game.peek().spot; await sleep(3000); const still = Mini.live?.game.peek().spot;
+  ok('a spot waits for you', !!still && still.x === first.x && still.y === first.y); UI.close();
   Farm.useNode('tree', 1); tap(20, 420); ok('a miss gives nothing away', !!Mini.live && Mini.live.game.peek().spot !== null); UI.close();
 
   // stove: cook eggs, flip, take off

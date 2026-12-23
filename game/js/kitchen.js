@@ -162,7 +162,7 @@ const Kitchen = (() => {
         const have = ids.filter(id => count(id) > 0);
         if (!have.length) continue;
         body.append(el('h3', { class: 'sec' }, name), el('div', { class: 'items' }, have.map(id => el('div', { class: 'item' },
-          el('span', { class: 'ico' }, ITEMS[id].i + (ITEMS[id].cut ? '🔪' : '')), el('b', {}, `${ITEMS[id].n} ×${count(id)}`),
+          el('span', { class: 'ico' }, Dish.img(id, 'art')), el('b', {}, `${ITEMS[id].n} ×${count(id)}`),
           el('small', {}, ITEMS[id].mat || id === 'feed' ? ' ' : `quality: ${UI.grade(quality(id))}`)))));
       }
     }, { pause: true });

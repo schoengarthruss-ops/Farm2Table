@@ -73,10 +73,13 @@ const UPGRADES = {
   shoes:      { group: 'Chef', n: 'Running shoes', i: '👟', d: 'You walk 20% faster per level.', costs: [[110, 6, 4], [300, 16, 10], [750, 32, 24]] },
   burners:    { group: 'Kitchen', n: 'Extra burner', i: '🔥', d: 'Cook more dishes at once.', costs: [[120, 8, 6], [320, 16, 14], [700, 30, 26]] },
   stove:      { group: 'Kitchen', n: 'Better stove', i: '🍳', d: 'Cooks faster and is much harder to burn.', costs: [[180, 6, 10], [450, 14, 24], [950, 30, 45]] },
+  axe:        { group: 'Chef', n: 'Sharper axe', i: '🪓', d: 'One swing fewer to fell a tree, per level.', costs: [[80, 4, 6], [220, 10, 16], [550, 22, 34]] },
+  pick:       { group: 'Chef', n: 'Stronger pickaxe', i: '⛏️', d: 'One hit fewer to break a rock, per level.', costs: [[80, 6, 4], [220, 16, 10], [550, 34, 22]] },
   knives:     { group: 'Kitchen', n: 'Sharper knives', i: '🔪', d: 'Cutting is more forgiving and scores higher.', costs: [[90, 4, 6], [260, 8, 14], [600, 16, 28]] },
   fridge:     { group: 'Kitchen', n: 'Bigger fridge', i: '🧊', d: 'Holds more of each ingredient (20 / 40 / 80 / 150).', costs: [[100, 10, 8], [300, 22, 18], [800, 45, 40]] },
   tables:     { group: 'Dining room', n: 'More tables', i: '🪑', d: 'Seat more guests (2 / 4 / 6 / 8 tables).', costs: [[150, 20, 4], [400, 40, 10], [900, 70, 20]] },
   decor:      { group: 'Dining room', n: 'Décor', i: '🌻', d: 'Each level adds to every review.', costs: [[120, 10, 6], [300, 20, 14], [700, 35, 28], [1500, 60, 50]] },
+  fame:       { group: 'Dining room', n: 'Popularity', i: '📣', d: 'Flyers and word of mouth: guests show up 20% more often per level.', costs: [[140, 8, 4], [350, 18, 10], [800, 36, 22], [1600, 60, 45]] },
   tray:       { group: 'Dining room', n: 'Serving tray', i: '🫓', d: 'Carry more plates at once (1 / 2 / 3).', costs: [[80, 8, 0], [280, 18, 4]] },
   plots:      { group: 'Farm', n: 'More farm plots', i: '🌱', d: '+3 plots (up to 24).', costs: [[60, 6, 0], [120, 10, 4], [220, 16, 8], [380, 22, 12], [600, 30, 18], [900, 40, 26]] },
   sprinkler:  { group: 'Farm', n: 'Sprinklers', i: '💦', d: 'Crops water themselves.', costs: [[350, 20, 30]] },
@@ -165,7 +168,7 @@ const DECOR = {
 };
 
 // City delivery addresses: the shop doors along the top of the map (tile x).
-const ADDRESSES = [{ x: 3, n: 'the florist' }, { x: 7, n: 'the bookshop' }, { x: 18, n: 'the barber' }, { x: 31, n: 'the toy shop' }, { x: 36, n: 'the bank' }];
+const ADDRESSES = [{ x: 3, n: 'the florist' }, { x: 7, n: 'the bookshop' }, { x: 18, n: 'the barber' }, { x: 31, n: 'the toy shop' }, { x: 36, n: 'the bakery' }];
 
 // Bonuses for dishes served: [dishes, coins, wood, stone]. After the last one, another every 500 dishes.
 const MILESTONES = [[10, 100, 10, 8], [25, 250, 20, 15], [50, 500, 30, 25], [100, 1000, 50, 40], [200, 2000, 80, 60], [350, 3000, 100, 80], [500, 5000, 150, 120], [750, 6000, 180, 140], [1000, 10000, 250, 200]];
