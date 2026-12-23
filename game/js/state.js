@@ -4,7 +4,7 @@ const SAVE_KEY = 'f2t.save.v1';
 
 function freshState() {
   const s = {
-    v: 1, t: 0, coins: 150, open: false, prestige: 0,
+    v: 1, t: 0, coins: 150, open: false, prestige: 0, area: 'farm',
     inv: {}, up: {}, staff: {},
     plots: [], animals: [], burners: [], pass: [],
     hives: [], mastery: {}, pet: null, rain: false, petDay: 0, rested: 0,
@@ -31,6 +31,7 @@ function loadState(raw) {
   const base = freshState();
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return base;
   const s = Object.assign(base, raw);
+  if (!raw.area) s.area = raw.prestige > 0 ? 'city' : 'farm';   // saves from before areas had names
   s.up = Object.assign(freshState().up, raw.up);
   s.look = Object.assign(freshState().look, raw.look);
   s.room = Object.assign(freshState().room, raw.room);
@@ -44,6 +45,8 @@ let S = (() => { try { return loadState(JSON.parse(localStorage.getItem(SAVE_KEY
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { } }
 
 // ---- derived numbers -------------------------------------------------------
+// Where you are (area) is separate from how many times you have moved (prestige, which sets pay and what is unlocked).
+const inCity = () => S.area === 'city';
 const plotCount = () => 6 + S.up.plots * 3;
 const burnerCount = () => 1 + S.up.burners;
 const tableCount = () => 2 + S.up.tables * 2;

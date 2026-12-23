@@ -475,7 +475,7 @@ const Mini = (() => {
         }
       },
       draw(c, t) {
-        Stage.waterside(c, t, water, S.prestige > 0);
+        Stage.waterside(c, t, water, inCity());
         // the jetty
         for (const x of [26, 100, 170]) { Stage.box(c, x, 368, 14, 58, '#6b4226', 3, '#3a2010', 3); Stage.oval(c, x + 7, 426 + Math.sin(t * 2 + x) * 1.5, 16, 5, null, 'rgba(225,250,255,.55)', 2); }
         Stage.box(c, -10, 354, 204, 24, '#b9804a', 5, '#4c2a12', 3);

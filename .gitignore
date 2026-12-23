@@ -5,3 +5,4 @@ installer/cache/
 installer/dist/
 installer/build/
 game/_*
+plans/

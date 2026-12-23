@@ -140,13 +140,13 @@ window.playtest = (async () => {
   ok('days roll over', S.today.day >= 1 + Math.floor((S.t - t0) / DAY_SECONDS), S.today.day);
   ok('inventory never negative', Object.values(S.inv).every(v => v.n >= 0 && v.q >= 0 && v.q <= 1.0001));
   // in the city, the stock keeper and the butcher keep meat coming with nobody else's help
-  UI.close(); S.prestige = 1; S.open = false; S.staff = { stock: { level: 1, unpaid: false }, butcher: { level: 1, unpaid: false } }; S.animals = []; S.coins = 5000; buildMap(); Workers.reset();
+  UI.close(); S.prestige = 1; S.area = 'city'; S.open = false; S.staff = { stock: { level: 1, unpaid: false }, butcher: { level: 1, unpaid: false } }; S.animals = []; S.coins = 5000; buildMap(); Workers.reset();
   for (const k of ['feed', 'wheat', 'beef_side', 'chicken_whole', 'steak', 'ribs', 'ground_beef', 'chicken_breast', 'chicken_wings', 'drumsticks', ...Object.keys(FISH)]) delete S.inv[k];
   Game.fast(300); ok('stock keeper buys chicks, calves and feed', Farm.herd('chicken').length > 0 && Farm.herd('cow').length > 0, `${Farm.herd('chicken').length} chickens, ${Farm.herd('cow').length} cows, feed ${count('feed')}`);
   for (let i = 0; i < 4; i++) { S.coins = Math.max(S.coins, 2000); Game.fast(900); }
   ok('meat runs itself', count('steak') > 0 && count('chicken_breast') > 0, `steak ${count('steak')}, breast ${count('chicken_breast')}`);
   ok('some animals are always kept', Farm.herd('chicken').length >= 2 && Farm.herd('cow').length >= 1, `${Farm.herd('chicken').length} chickens, ${Farm.herd('cow').length} cows`);
-  S.prestige = 0; S.staff = {}; buildMap(); Workers.reset(); Art.paintGround();
+  S.prestige = 0; S.area = 'farm'; S.staff = {}; buildMap(); Workers.reset(); Art.paintGround();
   // the newer things: apples, pigs, beehives, specials, mastery, the house and a pet
   UI.close(); S.open = false; S.staff = {}; S.animals = []; Workers.reset(); Restaurant.guests.length = 0; S.coins = 100000; S.up.sty = 0; S.up.hives = 0; buildMap();
   for (const k in S.inv) if (!ITEMS[k].mat) delete S.inv[k];
@@ -174,7 +174,7 @@ window.playtest = (async () => {
   Home.place('sofa', 15, 34); S.home.stored.chair = 1; ok('a corner cannot be walled off', !Home.fits('chair', 14, 33) && Home.fits('chair', 20, 33)); Home.pickUp(15, 34);
   const reach = () => Game.targets().filter(t => !t.now).filter(t => !findPath(19, 16, t.stand ? [[t.x, t.y]] : around(t)) && !(t.stand && t.x === 19 && t.y === 16)).map(t => t.name);
   ok('everything can be walked to', reach().length === 0, reach().join());
-  S.prestige = 1; buildMap(); ok('everything can be walked to in the city', reach().length === 0, reach().join()); Art.paintGround(); S.prestige = 0; buildMap(); Art.paintGround();
+  S.prestige = 1; S.area = 'city'; buildMap(); ok('everything can be walked to in the city', reach().length === 0, reach().join()); Art.paintGround(); S.prestige = 0; S.area = 'farm'; buildMap(); Art.paintGround();
   ok('adopt a pet', Home.adopt('dog', 'Biscuit') && S.pet.name === 'Biscuit' && !Home.adopt('cat'));
   Object.assign(Game.chef, walker(19, 16, 4.6)); Game.fast(1); sendTo(Game.chef, [[24, 28]]); Game.fast(12); const gap = Math.hypot(Home.pet.x - Game.chef.x, Home.pet.y - Game.chef.y); ok('pet follows you', gap < 2, gap.toFixed(2));
   S.petDay = 0; Home.cuddle(); Home.cuddle(); ok('one surprise a day', S.pet.hearts === 1);
@@ -182,6 +182,22 @@ window.playtest = (async () => {
   S.pet && (S.pet.kind = 'cat'); Game.fast(1); S.pet.kind = 'bunny'; Game.fast(1);
   save(); const again = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('house, pet and mastery reload', again.pet.name === 'Biscuit' && again.home.placed.length === S.home.placed.length && again.mastery.eggs === 5 && again.plots.length === MAX_PLOTS);
   Object.assign(Game.chef, walker(19, 16, 4.6));
+
+  // areas and the town map
+  ok('older saves know which area they are in', loadState({ v: 1, prestige: 2 }).area === 'city' && loadState({ v: 1, prestige: 0 }).area === 'farm' && loadState({ v: 1, prestige: 1, area: 'city' }).area === 'city');
+  for (const area of ['farm', 'city']) {
+    UI.close(); S.prestige = area === 'city' ? 1 : 0; S.area = area; buildMap(); Art.paintGround();
+    const lost = [];
+    for (const from of [[19, 16], [2, 34], [44, 34]]) for (const [name, , goals] of TownMap.places()) {
+      Object.assign(Game.chef, walker(...from, 4.6));
+      if (!TownMap.walkTo(goals())) lost.push(name + ' from ' + from);
+    }
+    ok(`the map can walk you anywhere (${area})`, !lost.length, lost.join());
+    Object.assign(Game.chef, walker(19, 16, 4.6)); document.querySelector('[data-panel="map"]').click();
+    const pin = [...document.querySelectorAll('#box-body .townmap button')].find(b => b.textContent === 'Market'); pin.click(); Game.fast(12);
+    ok(`clicking the map walks there (${area})`, !UI.current && Math.hypot(Game.chef.x - STATIONS.market.x - 1, Game.chef.y - STATIONS.market.y - 0.5) < 2.5, Game.chef.x.toFixed(1) + ',' + Game.chef.y.toFixed(1));
+  }
+  S.prestige = 0; S.area = 'farm'; buildMap(); Art.paintGround(); Object.assign(Game.chef, walker(19, 16, 4.6));
 
   save(); const reload = loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); ok('save reloads', reload.stats.dishes === S.stats.dishes && reload.up.tables === 3);
   return log;

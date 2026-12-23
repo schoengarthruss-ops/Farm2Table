@@ -567,7 +567,7 @@ const Art = (() => {
   function paintGround() {
     ground = canvas(MW * N, MH * N);
     const g = ground.getContext('2d', { willReadFrequently: true }), k = kit(g), p = k.p;
-    const W = MW * N, H = MH * N, city = S.prestige > 0;
+    const W = MW * N, H = MH * N, city = inCity();
     const r = (x, y, n = 0) => seeded(x + n * 17, y - n * 31);
     const img = g.createImageData(W, H), d = new Uint32Array(img.data.buffer);
     const set = (x, y, col) => { d[y * W + x] = rgb32(col); };
@@ -663,7 +663,7 @@ const Art = (() => {
     for (const q of [DOCK, JETTY, PIER]) planks(k, q);
 
     // flowers in the bee meadow
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < (city ? 90 : 260); i++) {
       const x = (23.4 + r(i, 81) * 7.4) * N | 0, y = (29.8 + r(i, 82) * 5.6) * N | 0, col = ['#fff3a3', '#f7b6da', '#ffffff', '#b9a4ff', '#ffc23f'][i % 5];
       p(x + 2, y + 3, 1, 3, '#3f7e28'); p(x + 1, y, 3, 5, col); p(x, y + 1, 5, 3, col); p(x + 2, y + 2, 1, 1, '#d9741a');
     }
@@ -703,9 +703,9 @@ const Art = (() => {
 
     // restaurant floors, rug and walls, in whatever style has been chosen
     const kitchen = styleOf('kitchen', S.room.kitchen), dining = styleOf('floor', S.room.floor), wall = styleOf('wall', S.room.wall);
-    for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) floorTile(k, x * N, y * N, x, y, x <= 21 ? kitchen : dining);
-    p(22 * N - 2, (HOUSE.y + 1) * N, 4, (HOUSE.h - 2) * N, '#8a5428'); p(22 * N - 1, (HOUSE.y + 1) * N, 1, (HOUSE.h - 2) * N, '#d08c4c');
-    rug(k, 24 * N + 6, 16 * N + 12, 2 * N + 8, 9 * N, styleOf('rug', S.room.rug));
+    for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) floorTile(k, x * N, y * N, x, y, x <= HOUSE.x + 8 ? kitchen : dining);
+    p((HOUSE.x + 9) * N - 2, (HOUSE.y + 1) * N, 4, (HOUSE.h - 2) * N, '#8a5428'); p((HOUSE.x + 9) * N - 1, (HOUSE.y + 1) * N, 1, (HOUSE.h - 2) * N, '#d08c4c');
+    rug(k, (HOUSE.x + 11) * N + 6, (HOUSE.y + 3) * N + 12, 2 * N + 8, 9 * N, styleOf('rug', S.room.rug));
     const isWall = (x, y) => inRect(x, y, HOUSE) && (x === HOUSE.x || y === HOUSE.y || x === HOUSE.x + HOUSE.w - 1 || y === HOUSE.y + HOUSE.h - 1) && !DOORS.some(q => q[0] === x && q[1] === y);
     for (let x = HOUSE.x; x < HOUSE.x + HOUSE.w; x++) for (let y = HOUSE.y; y < HOUSE.y + HOUSE.h; y++) {
       if (!isWall(x, y)) continue;
@@ -714,7 +714,7 @@ const Art = (() => {
       if (!isWall(x, y + 1) && inRect(x, y + 1, HOUSE)) { p(X, Y + N, N, 3, 'rgba(50,20,0,.26)'); p(X, Y + N + 3, N, 3, 'rgba(50,20,0,.12)'); }
       if (x === HOUSE.x && y > HOUSE.y && y < HOUSE.y + HOUSE.h - 1) p(X + N, Y, 5, N, 'rgba(50,20,0,.16)');
     }
-    for (const x of [15, 18.6]) window_(k, x * N | 0, HOUSE.y * N);
+    for (const x of [HOUSE.x + 2, HOUSE.x + 5.6]) window_(k, x * N | 0, HOUSE.y * N);
     // your cottage, open-topped like the restaurant, in its own floor and walls
     {
       const floor = styleOf('floor', S.home.floor), side = styleOf('wall', S.home.wall), C = COTTAGE;
@@ -727,15 +727,15 @@ const Art = (() => {
         if (!edge(x, y + 1) && inRect(x, y + 1, C)) { p(X, Y + N, N, 3, 'rgba(50,20,0,.26)'); p(X, Y + N + 3, N, 3, 'rgba(50,20,0,.12)'); }
         if (x === C.x && y > C.y && y < C.y + C.h - 1) p(X + N, Y, 5, N, 'rgba(50,20,0,.16)');
       }
-      for (const x of [17, 18]) { const X = x * N, Y = C.y * N; p(X, Y + 3, N, 18, '#8a5428'); p(X, Y + 5, N, 14, '#c8844a'); p(X, Y + 5, N, 2, '#e0a564'); for (let i = 5; i < N; i += 7) p(X + i, Y + 7, 1, 12, '#a86a34'); }
+      for (const x of [C.x + 4, C.x + 5]) { const X = x * N, Y = C.y * N; p(X, Y + 3, N, 18, '#8a5428'); p(X, Y + 5, N, 14, '#c8844a'); p(X, Y + 5, N, 2, '#e0a564'); for (let i = 5; i < N; i += 7) p(X + i, Y + 7, 1, 12, '#a86a34'); }
       // a woven mat on the step
-      const mx = 17 * N + 8, my = C.y * N - 11, mw = 2 * N - 16; p(mx + 1, my + 9, mw, 2, 'rgba(50,20,0,.22)'); p(mx, my, mw, 9, '#8a6a34'); p(mx + 1, my + 1, mw - 2, 7, '#c9a864'); for (let i = 3; i < mw - 3; i += 2) p(mx + i, my + 2 + (i % 4 ? 1 : 0), 1, 4, '#b08c4a'); for (let j = 1; j < 9; j += 2) { p(mx - 2, my + j, 2, 1, '#c9a864'); p(mx + mw, my + j, 2, 1, '#c9a864'); }
+      const mx = (C.x + 4) * N + 8, my = C.y * N - 11, mw = 2 * N - 16; p(mx + 1, my + 9, mw, 2, 'rgba(50,20,0,.22)'); p(mx, my, mw, 9, '#8a6a34'); p(mx + 1, my + 1, mw - 2, 7, '#c9a864'); for (let i = 3; i < mw - 3; i += 2) p(mx + i, my + 2 + (i % 4 ? 1 : 0), 1, 4, '#b08c4a'); for (let j = 1; j < 9; j += 2) { p(mx - 2, my + j, 2, 1, '#c9a864'); p(mx + mw, my + j, 2, 1, '#c9a864'); }
     }
     for (const [x, y] of DOORS) {
       const X = x * N, Y = y * N;
       p(X, Y + 3, N, 18, '#8a5428'); p(X, Y + 5, N, 14, '#c8844a'); p(X, Y + 5, N, 2, '#e0a564'); for (let i = 5; i < N; i += 7) p(X + i, Y + 7, 1, 12, '#a86a34');
     }
-    for (const [x, y] of [[20, 14.02], [26, 25.1]]) { const X = x * N + 5, Y = y * N | 0; p(X, Y, 2 * N - 10, 12, '#6a2a18'); p(X + 2, Y + 2, 2 * N - 14, 8, '#c4603a'); for (let i = 5; i < 2 * N - 16; i += 6) p(X + i, Y + 4, 3, 4, '#e8a05a'); }
+    for (const [x, y] of [[HOUSE.x + 7, HOUSE.y + 1.02], [HOUSE.x + 13, HOUSE.y + 12.1]]) { const X = x * N + 5, Y = y * N | 0; p(X, Y, 2 * N - 10, 12, '#6a2a18'); p(X + 2, Y + 2, 2 * N - 14, 8, '#c4603a'); for (let i = 5; i < 2 * N - 16; i += 6) p(X + i, Y + 4, 3, 4, '#e8a05a'); }
 
     if (city) return City.edge(g, k);
     // woods around the edge of the farm, two deep, and a few bushes; the river and the sea are left open
@@ -829,7 +829,7 @@ const Art = (() => {
     Shore.animate(c, t);
     for (const k of ['dock', 'river', 'pier']) put(c, furniture.sign, s[k].x * T - 2, (s[k].y + 0.4) * T);
     for (let i = 0; i < S.up.decor; i++) {
-      const x = (23 + i * 1.7) * T, y = (HOUSE.y + 0.4) * T;
+      const x = (HOUSE.x + 10 + i * 1.7) * T, y = (HOUSE.y + 0.4) * T;
       put(c, decor[i], x, y);
       if (i === 2) {   // the candle flickers
         const h = 9 + Math.sin(t * 13) * 2 + Math.sin(t * 7) * 1.5;
@@ -844,7 +844,7 @@ const Art = (() => {
 
   // things with height: returned as [baseline, draw] so people can walk behind them
   function scenery(c, t, game) {
-    const list = [...Shore.scenery(c, t), ...(S.prestige ? City.scenery(c, t) : [])], s = STATIONS;
+    const list = [...Shore.scenery(c, t), ...(inCity() ? City.scenery(c, t) : [])], s = STATIONS;
     TREE_POS.forEach(([x, y], i) => list.push([(y + 0.9) * T, () => {
       if (game.nodes.tree[i] > S.t) { put(c, stump, x * T - 2, y * T); return; }
       const X = x * T - 32, Y = y * T - 94, sway = snap(Math.sin(t * 1.1 + i * 1.7) * 2.2);
@@ -995,8 +995,8 @@ const Art = (() => {
     const col = tod < 0.15 ? mix_(morning, noon, tod / 0.15) : tod < 0.55 ? noon : tod < 0.75 ? mix_(noon, dusk, (tod - 0.55) / 0.2) : tod < 0.9 ? mix_(dusk, night, (tod - 0.75) / 0.15) : night;
     if (col[3] <= 0.005) return;
     const lamp = clamp((tod - 0.68) / 0.15, 0, 1);
-    const street = [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(S.prestige ? City.lamps : [])];
-    const lamps = !lamp ? [] : [...street, [17, 17, 4.2], [17, 23, 4.2], [16, 32, 3.4], [20, 32, 3.4], [25.5, 17, 4.2], [25.5, 23, 4.2], [15.6, 13.6, 2], [19.2, 13.6, 2], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
+    const street = [[STATIONS.market.x + 0.8, STATIONS.market.y, 2.4], [48.5, 15.3, 2.4], [40.5, 4.3, 2.2], ...(inCity() ? City.lamps : [])];
+    const lamps = !lamp ? [] : [...street, ...[[4, 4, 4.2], [4, 10, 4.2], [12.5, 4, 4.2], [12.5, 10, 4.2], [2.6, 0.6, 2], [6.2, 0.6, 2]].map(([x, y, r]) => [HOUSE.x + x, HOUSE.y + y, r]), [16, 32, 3.4], [20, 32, 3.4], [18.5, 10.4, 2.6], [15.5, 7, 2.4], [34.5, 10.5, 2.4], [24.5, 5, 2.4]];
     // darkness on a small sheet of its own, with holes cut for every lamp
     const w = Math.ceil(width / 2), h = Math.ceil(height / 2);
     if (dim.width !== w || dim.height !== h) { dim.width = w; dim.height = h; }

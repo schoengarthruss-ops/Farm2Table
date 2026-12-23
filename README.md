@@ -72,7 +72,7 @@ Only the newest version can be played. When the game starts (and every 30 minute
 
 ## Controls
 
-Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, V decorate house, F11 full screen, Esc close or main menu.
+Click to walk and use things, or W A S D / arrows plus E. O opens and closes the restaurant. M town map (click a place to walk there), I pantry, R menu, U upgrades, H staff, L leaderboard, C style shop, V decorate house, F11 full screen, Esc close or main menu.
 
 ## Leaderboard and saves
 

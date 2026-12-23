@@ -2,7 +2,7 @@
 // The game loop, the chef you control, the camera and the screen furniture.
 const Game = (() => {
   const canvas = $('world'), c = canvas.getContext('2d');
-  const chef = walker(19, 16, 4.6);
+  const chef = walker(...CHEF_SPAWN, 4.6);
   Guide.follow(chef);
   const keys = new Set(), floats = [];
   let zoom = 1, camX = 0, camY = 0, hover = null, hudAt = 0, saveAt = 0, syncAt = 30, clock = 0, drawn = 0;
@@ -74,8 +74,8 @@ const Game = (() => {
   });
   canvas.addEventListener('pointermove', e => { const [x, y] = world(e); hover = targetAt(x, y) || null; });
   canvas.addEventListener('pointerleave', () => { hover = null; });
-  const PANELS = { wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
-  const SHORT = { KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
+  const PANELS = { map: () => TownMap.panel(), wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
+  const SHORT = { KeyM: 'map', KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
@@ -114,7 +114,7 @@ const Game = (() => {
   // ---- panels ------------------------------------------------------------
   function upgrades() {
     UI.open('Upgrades', body => {
-      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. ${S.prestige ? 'Wood comes from the park and stone from the building site.' : 'Wood comes from the forest and stone from the quarry.'}`), Prestige.card());
+      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨. ${inCity() ? 'Wood comes from the park and stone from the building site.' : 'Wood comes from the forest and stone from the quarry.'}`), Prestige.card());
       const groups = {};
       for (const [id, u] of Object.entries(UPGRADES)) (groups[u.group] ||= []).push([id, u]);
       for (const [name, list] of Object.entries(groups)) {
@@ -142,7 +142,7 @@ const Game = (() => {
     UI.open('How to play', body => {
       const part = (t, x) => [el('h3', { class: 'sec' }, t), el('p', {}, x)];
       body.append(...[
-        part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it.'),
+        part('Moving', 'Click where you want to go, or use W A S D / arrow keys. Click a thing (or press E next to it) to use it. Lost? Open the Map (M) and click a place to walk there.'),
         part('Gather', 'Harvest and water plots, collect eggs and milk from your animals, chop trees (for wood and apples) and break rocks.'),
         part('New land', 'South of the restaurant: the pig pen (piglets are sold at the market; pigs give bacon, sausages and chops), beehives for honey, and a second field once you have more than 24 plots.'),
         part('Specials and mastery', 'One dish each day is the special and pays half as much again. Serve a dish often to earn up to five mastery stars, each adding 8% to its price.'),
@@ -154,7 +154,7 @@ const Game = (() => {
         part('Milestones', 'Serving dishes earns bonus coins, wood and stone at set marks. Click the dish counter at the top to see them.'),
         part('Rare guests', 'Now and then someone special walks in, sparkling, with a gold order. Each one has their own reward; the Menu page lists them.'),
         part('Grow', 'Spend coins, wood and stone on upgrades and harvester machines, then hire workers to run things with you.'),
-        part('Keys', 'O open/close · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
+        part('Keys', 'O open/close · M map · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
         part('Prestige', 'Max every upgrade and hire every worker, then move to a city restaurant from the Upgrades page. You start again, but dishes pay more.'),
@@ -230,7 +230,7 @@ const Game = (() => {
     camX = px(vw >= MW * TILE ? (MW * TILE - vw) / 2 : clamp(chef.x * TILE - vw / 2, 0, MW * TILE - vw));
     camY = px(vh >= MH * TILE ? (MH * TILE - vh) / 2 : clamp(chef.y * TILE - vh / 2, -50, MH * TILE - vh));
     const dt = clamp(clock - drawn, 0, 0.1), tod = (S.t % DAY_SECONDS) / DAY_SECONDS; drawn = clock;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = S.prestige ? '#3f424c' : '#3f7a2e'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = inCity() ? '#3f424c' : '#3f7a2e'; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camX * zoom * dpr, -camY * zoom * dpr);
     c.imageSmoothingEnabled = false;
     c.drawImage(Art.ground, 0, 0, MW * TILE, MH * TILE);
@@ -346,7 +346,7 @@ const Game = (() => {
   }
 
   // back to the kitchen, as at the very start (used when moving restaurant)
-  function home() { Object.assign(chef, walker(19, 16, 4.6), { dir: 'down' }); keys.clear(); floats.length = 0; lastIndex = -1; lastGoal = null; }
+  function home() { Object.assign(chef, walker(...CHEF_SPAWN, 4.6), { dir: 'down' }); keys.clear(); floats.length = 0; lastIndex = -1; lastGoal = null; }
 
   Premium.tidy(); buildMap(); Art.paintGround(); resize(); hud();
   Premium.check();

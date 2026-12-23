@@ -1,6 +1,7 @@
 'use strict';
 // The map, walking and path finding. Coordinates are in tiles; the screen scale is applied only when drawing.
 const TILE = 48, MW = 52, MH = 38;
+// These describe whichever area you are in: useLayout() rewrites them in place, so everything that reads them follows.
 const HOUSE = { x: 13, y: 13, w: 17, h: 14 };          // outer walls included
 const DOORS = [[20, 13], [21, 13], [13, 20], [26, 26], [27, 26], [29, 18], [17, 29], [18, 29]];
 const COOP = { x: 13, y: 3, w: 5, h: 6 }, PASTURE = { x: 20, y: 2, w: 9, h: 8 };
@@ -9,13 +10,16 @@ const COTTAGE = { x: 13, y: 29, w: 10, h: 7 }, STY = { x: 2, y: 30, w: 8, h: 6 }
 const HIVE_POS = [[25, 31], [28, 31], [25, 34], [28, 34]];
 const POND = { x: 32, y: 4, w: 7, h: 15 }, DOCK = { x: 30, y: 10, w: 5, h: 2 };
 const JETTY = { x: 40, y: 4, w: 2, h: 2 }, PIER = { x: 45, y: 15, w: 5, h: 2 };   // by the river and out over the sea
+const FIELDS = [{ x: 2, y: 3 }, { x: 32, y: 30 }];     // the first 24 plots, then the rest
+const GUEST_DOOR = [26, 27], CHEF_SPAWN = [19, 16];
+const WORKER_HOME = { farmer: [8, 11], rancher: [18, 11], fisher: [30, 12], prep: [17, 16], butcher: [16, 23], waiter: [22, 18], chef: [18, 24], stock: [22, 10] };
 
 const solid = new Uint8Array(MW * MH);
 const setSolid = (x, y, v = 1) => { if (x >= 0 && y >= 0 && x < MW && y < MH) solid[y * MW + x] = v; };
 const walkable = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && !solid[y * MW + x];
 const inRect = (x, y, r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
-const plotPos = i => (i < 24 ? { x: 2 + (i % 6), y: 3 + Math.floor(i / 6) * 2 } : { x: 32 + (i % 6), y: 30 + Math.floor((i - 24) / 6) * 2 });
+const plotPos = i => { const f = FIELDS[i < 24 ? 0 : 1], k = i < 24 ? i : i - 24; return { x: f.x + (k % 6), y: f.y + Math.floor(k / 6) * 2 }; };
 const TABLE_POS = [[23, 16], [26, 16], [23, 19], [26, 19], [23, 22], [26, 22], [23, 24], [28, 22]];
 const TREE_POS = [[2, 16], [5, 15], [8, 17], [3, 19], [6, 21], [2, 23], [9, 23], [5, 25]];
 const ROCK_POS = [[33, 22], [36, 21], [34, 25], [37, 24], [31, 26], [38, 26]];
@@ -44,9 +48,31 @@ const STATIONS = {
   crusher: { x: 31, y: 21, w: 1, h: 2, n: 'Stone crusher' }
 };
 
+// ---- the layouts -------------------------------------------------------------
+// An area lists only what stands somewhere other than on the farm.
+const PLAN = { HOUSE, COOP, PASTURE, COTTAGE, STY, POND, DOCK, JETTY, PIER, DOORS, HIVE_POS, TABLE_POS, TREE_POS, ROCK_POS, FIELDS, GUEST_DOOR, CHEF_SPAWN, WORKER_HOME, STATIONS };
+const FARM = structuredClone(PLAN);
+const LAYOUTS = {
+  farm: {},
+  city: {
+    STATIONS: { market: { y: 9 } },   // on the pavement, not in the road
+    // trees round the edge of the park and rocks in two rows, so the middle of each stays open
+    TREE_POS: [[2, 15], [4, 15], [2, 18], [2, 21], [2, 24], [3, 26], [9, 23], [9, 26]],
+    ROCK_POS: [[33, 22], [35, 22], [37, 22], [33, 25], [35, 25], [37, 25]]
+  }
+};
+function useLayout(area) {
+  const plan = LAYOUTS[area] || {};
+  for (const [name, live] of Object.entries(PLAN)) {
+    if (name === 'STATIONS') for (const k in live) Object.assign(live[k], FARM.STATIONS[k], plan.STATIONS?.[k]);
+    else if (Array.isArray(live)) live.splice(0, live.length, ...structuredClone(plan[name] ?? FARM[name]));
+    else Object.assign(live, structuredClone(plan[name] ?? FARM[name]));
+  }
+}
+
 function buildMap() {
   solid.fill(0);
-  STATIONS.market.y = S.prestige ? 9 : 12;   // in the city it stands on the pavement, not in the road
+  useLayout(S.area);
   for (let x = 0; x < MW; x++) { setSolid(x, 0); setSolid(x, MH - 1); }
   for (let y = 0; y < MH; y++) { setSolid(0, y); setSolid(MW - 1, y); }
   const box = r => { for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) if (x === r.x || y === r.y || x === r.x + r.w - 1 || y === r.y + r.h - 1) setSolid(x, y); };
@@ -55,7 +81,7 @@ function buildMap() {
   for (let x = POND.x; x < POND.x + POND.w; x++) for (let y = POND.y; y < POND.y + POND.h; y++) setSolid(x, y);
   for (let x = 41; x < MW; x++) for (let y = 0; y < MH; y++) if (Shore.wet(x, y)) setSolid(x, y);
   for (const q of [DOCK, JETTY, PIER]) for (let x = q.x; x < q.x + q.w; x++) for (let y = q.y; y < q.y + q.h; y++) setSolid(x, y, 0);
-  for (const [x, y] of [...Shore.solids(), ...(S.prestige ? City.solids() : [])]) setSolid(x, y);
+  for (const [x, y] of [...Shore.solids(), ...(inCity() ? City.solids() : [])]) setSolid(x, y);
   for (const k in STATIONS) { const s = STATIONS[k]; if (s.city && !S.prestige) continue; for (let x = s.x; x < s.x + s.w; x++) for (let y = s.y; y < s.y + s.h; y++) setSolid(x, y); }
   for (const [x, y] of TREE_POS) setSolid(x, y);
   for (const [x, y] of ROCK_POS) setSolid(x, y);
@@ -71,7 +97,7 @@ function findPath(sx, sy, goals) {
   const start = sy * MW + sx;
   const [gx, gy] = goals[0];
   const h = i => Math.abs((i % MW) - gx) + Math.abs(Math.floor(i / MW) - gy);
-  const toll = S.prestige ? i => (City.roadTile(i % MW, Math.floor(i / MW)) ? 2 : 0) : () => 0;   // city folk use the pavement
+  const toll = inCity() ? i => (City.roadTile(i % MW, Math.floor(i / MW)) ? 0.25 : 0) : () => 0;   // the pavement when it costs nothing extra; cars stop for people, so crossing is safe
   const open = [start], came = new Map([[start, -1]]), cost = new Map([[start, 0]]);
   while (open.length) {
     let bi = 0; for (let i = 1; i < open.length; i++) if (cost.get(open[i]) + h(open[i]) < cost.get(open[bi]) + h(open[bi])) bi = i;

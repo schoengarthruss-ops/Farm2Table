@@ -2,7 +2,6 @@
 // Hired help. Each worker walks to where the job is, spends a moment on it, then looks for the next one.
 const Workers = (() => {
   const bodies = {};   // role -> walker (not saved; rebuilt from S.staff)
-  const HOME = { farmer: [8, 11], rancher: [18, 11], fisher: [30, 12], prep: [17, 16], butcher: [16, 23], waiter: [22, 18], chef: [18, 24], stock: [22, 10] };
   const skill = role => 0.5 + S.staff[role].level * 0.12;
   const pace = role => 1 + (S.staff[role].level - 1) * 0.35;
   const goStation = k => around(STATIONS[k]);
@@ -114,7 +113,7 @@ const Workers = (() => {
   function tick(dt) {
     for (const role in S.staff) {
       let w = bodies[role];
-      if (!w) w = bodies[role] = Object.assign(walker(...HOME[role], 3), { job: null, busy: 0, idle: 0 });
+      if (!w) w = bodies[role] = Object.assign(walker(...WORKER_HOME[role], 3), { job: null, busy: 0, idle: 0 });
       if (S.staff[role].unpaid) continue;
       w.speed = 2.6 * pace(role);
       walk(w, dt);

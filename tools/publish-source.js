@@ -9,7 +9,7 @@ const gh = (endpoint, body, method = body ? 'POST' : 'GET') => JSON.parse(execFi
   { input: body ? JSON.stringify(body) : undefined, maxBuffer: 64 * 1024 * 1024, encoding: 'utf8' }));
 
 // the same things .gitignore leaves out
-const skip = rel => /(^|\/)(node_modules|\.wrangler)(\/|$)|(^|\/)\.dev\.vars$|^installer\/(cache|dist|build)(\/|$)|^game\/_/.test(rel);
+const skip = rel => /(^|\/)(node_modules|\.wrangler)(\/|$)|(^|\/)\.dev\.vars$|^installer\/(cache|dist|build)(\/|$)|^game\/_|^plans(\/|$)/.test(rel);
 function files(dir = '') {
   return fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(e => {
     const rel = dir ? `${dir}/${e.name}` : e.name;

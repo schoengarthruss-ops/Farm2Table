@@ -93,7 +93,7 @@ const Music = (() => {
 
   function update() {
     if (!ac || ac.state !== 'running') return;
-    const now = ac.currentTime, city = S.prestige > 0, tod = (S.t % DAY_SECONDS) / DAY_SECONDS, night = tod > 0.78;
+    const now = ac.currentTime, city = inCity(), tod = (S.t % DAY_SECONDS) / DAY_SECONDS, night = tod > 0.78;
     const kind = city ? 'city' : 'farm';
     if (kind !== playing) { playing = kind; bar = 0; }
     if (nextBar < now) nextBar = now + 0.1;

@@ -3,7 +3,6 @@
 const Restaurant = (() => {
   const guests = [], carry = [];
   let nextGuest = 4, gid = 0, rush = 0;   // rush: seconds of extra custom after a good write-up
-  const DOOR = [26, 27];
   const NAMES = ['Ava', 'Ben', 'Cleo', 'Dev', 'Eli', 'Fern', 'Gus', 'Hana', 'Ivy', 'Jo', 'Kai', 'Lou', 'Mina', 'Nico', 'Omar', 'Pia', 'Quinn', 'Rosa', 'Sol', 'Tess'];
   const SHIRTS = ['#c4492f', '#3b82b8', '#4d8f3a', '#7a55a8', '#d98a1f', '#2f8f8a', '#b0507a', '#555d6b'];
   const SKINS = ['#f6cfa8', '#e8b184', '#c68b5e', '#9b6a44', '#6f4a31'];
@@ -29,7 +28,7 @@ const Restaurant = (() => {
     const menu = menuList();
     if (!free.length || !menu.length) return;
     const table = free[Math.floor(Math.random() * free.length)];
-    const g = walker(DOOR[0], DOOR[1], 3);
+    const g = walker(...GUEST_DOOR, 3);
     // guests usually go for something the kitchen can actually make right now
     const weights = menu.map(id => (hasAll(RECIPES[id].need) || S.pass.some(p => p.id === id) ? 6 : 1) * (Extras.isSpecial(id) ? 2 : 1));   // people ask for the special
     let roll = Math.random() * weights.reduce((a, b) => a + b, 0), order = menu[0];
@@ -79,7 +78,7 @@ const Restaurant = (() => {
 
   function leave(g) {
     g.state = 'leaving';
-    if (!sendTo(g, [DOOR], () => guests.splice(guests.indexOf(g), 1))) guests.splice(guests.indexOf(g), 1);
+    if (!sendTo(g, [GUEST_DOOR], () => guests.splice(guests.indexOf(g), 1))) guests.splice(guests.indexOf(g), 1);
   }
 
   function serve(table) {

@@ -22,9 +22,9 @@ const City = (() => {
     { x: 31.2, y: 29.2, w: 7.6, h: 6.6, kind: 'lawn', r: 5 }                    // the second garden lot
   ];
   const roadTile = (x, y) => (y === 11 && x < 29) || (x === 11 && y >= 11);
-  // gravel walks in the park: from the north gate, round the fountain, out to the side street and off to the west
-  const FOUNTAIN = { x: 8.45, y: 20.15 };
-  const WALKS = [[[5.9, 13], [5.9, 15.2]], [[5.9, 15.2], [7.1, 18.4]], [[10.9, 20.2], [9.6, 20.2]], [[7, 21.2], [4.6, 22.4]], [[4.6, 22.4], [0.9, 21.4]], [[4.6, 22.4], [3.6, 26.9]]];
+  // gravel walks in the park: north, east and south from the fountain
+  const FOUNTAIN = { x: 6.45, y: 20.15 };
+  const WALKS = [[[6.45, 13], [6.45, 20]], [[6.45, 20], [11, 20.2]], [[6.45, 20], [6.45, 26.6]]];
 
   // people in the city keep to the pavement when they can
   const solids = () => {
@@ -88,8 +88,6 @@ const City = (() => {
     for (const x of [3, 8, 16, 25]) arrow(x * N, mid, false);
     for (const y of [16.5, 24]) arrow(11.68 * N | 0, y * N, true);
     for (let i = 0; i < 5; i++) { p(20 * N + 3 + i * 9, 11.25 * N, 5, 23, '#eef0f2'); p(11.25 * N, 20 * N + 1 + i * 9 - 9, 21, 5, '#eef0f2'); }   // crossings by the kitchen doors
-    for (const [x, y] of [[6, 11.72], [27.4, 11.72], [11.68, 14.6]]) { k.oval(x * N, y * N, 8, 5, '#3f424c'); k.oval(x * N, y * N, 6, 3.6, '#6a6e7a'); for (const j of [-2, 0, 2]) p(x * N - 4, y * N + j, 8, 1, '#4c4f58'); }
-    for (const [x, y] of [[13.6, 11.2], [24, 11.2], [2, 12.2]]) { p(x * N, y * N, 12, 4, '#2b2e38'); for (let i = 1; i < 11; i += 2) p(x * N + i, y * N, 1, 4, '#8d929d'); }   // drains
     // the raised beds of the garden lot
     for (const [row, [bx, by]] of [[2, 3], [2, 5], [2, 7], [2, 9], [32, 30], [32, 32], [32, 34]].entries()) {
       const x = bx * N - 5, y = by * N - 4, w = 6 * N + 10, h = N + 6;
@@ -107,19 +105,11 @@ const City = (() => {
       if (i % 5) { p(x, y, 1, 4, '#44852c'); p(x + 2, y - 2, 1, 6, '#44852c'); p(x + 4, y + 1, 1, 3, '#44852c'); p(x + 3, y, 1, 3, '#94d056'); }
       else { const col = ['#fff3a3', '#ffffff', '#f7b6da'][i % 3]; p(x + 1, y, 3, 5, col); p(x, y + 1, 5, 3, col); p(x + 2, y + 2, 1, 1, '#d9741a'); }
     }
-    // round flower beds
-    for (const [bx, by, cols] of [[8.45, 24.6, ['#e8432c', '#ffd23f']], [2.6, 14.2, ['#e85a8a', '#ffffff']], [39.9, 2.95, ['#b98adf', '#ffd23f']], [31.1, 19.8, ['#e8432c', '#ffffff']]]) {
-      const x = bx * N, y = by * N;
-      k.oval(x, y + 1, 15, 9, '#8d929d'); k.oval(x, y, 14, 8, '#dfe2e7'); k.oval(x, y, 12, 6.5, '#5b3a20');
-      for (let i = 0; i < 26; i++) { const a = r(i, 61) * TAU, d = Math.sqrt(r(i, 62)), fx = x + Math.cos(a) * d * 10, fy = y + Math.sin(a) * d * 5; p(fx - 1, fy + 1, 3, 2, '#4f9e36'); p(fx - 1, fy - 1, 3, 3, cols[i % 2]); p(fx, fy, 1, 1, '#fff6c0'); }
-    }
     // the tractor's bay and the quay edge
     for (const [x, y, w, h] of [[8.95, 2.9, 2.15, 0.1], [8.95, 5.05, 2.15, 0.1], [8.95, 2.9, 0.1, 2.2], [11, 2.9, 0.1, 2.2]]) p(x * N, y * N, w * N, h * N, '#f0c02c');
     for (let y = 9.4 * N | 0; y < H; y += 12) p(45.4 * N, y, 3, 7, '#f0c02c');
     for (let x = 40.6 * N | 0; x < 45.2 * N; x += 12) p(x, 9.55 * N, 7, 3, '#f0c02c');
-    // tyre tracks, planks and a sand heap on the building site
-    for (const [sx, sy, dx] of [[31.2, 24.1, 6], [32.6, 23.2, 5]]) for (let i = 0; i < dx * N; i += 4) { const x = sx * N + i, y = sy * N + Math.sin(i / 26) * 7; p(x, y, 2, 4, '#8a6a48'); p(x, y + 11, 2, 4, '#8a6a48'); }
-    for (let i = 0; i < 4; i++) { p(34.7 * N, 22.5 * N + i * 4, 34, 3, i % 2 ? '#d9a867' : '#c8955a'); p(34.7 * N, 22.5 * N + i * 4 + 3, 34, 1, '#7a4a24'); }
+    // a sand heap in the corner of the building site
     for (let y = 0; y < 13; y++) { const w = 6 + y * 2.4; p(38.7 * N - w / 2, 23.6 * N + y, w, 1, y % 3 ? '#e6c88e' : '#d3b274'); p(38.7 * N - w / 2, 23.6 * N + y, w * 0.4, 1, '#f4dda8'); }
   }
 
@@ -259,16 +249,13 @@ const City = (() => {
   }
 
   // Where it all stands: x, y is the tile it occupies (its foot is at the bottom of that tile); w, h if larger than one.
-  const PROPS = [   // hedges are drawn to fit
-    ...[[1, 10], [16, 10], [21, 10], [29, 10], [12, 15], [12, 24], [30, 16], [10, 2], [19, 2], [33, 2], [40, 10], [44, 18], [44, 26], [12, 29], [22, 28], [31, 29], [39, 29]].map(([x, y]) => ({ s: 'lamp', x, y, solid: true })),
-    ...[[14, 12], [17, 12], [25, 12], [28, 12], [29, 2]].map(([x, y]) => ({ s: 'planter', x, y, solid: true })),
-    { s: 'bench', x: 7, y: 23, w: 2, solid: true }, { s: 'bench', x: 2, y: 20, w: 2, solid: true }, { s: 'bench', x: 34, y: 20, w: 2, solid: true }, { s: 'bench', x: 26, y: 10, w: 2, solid: true },
-    { s: 'bin', x: 12, y: 18, solid: true }, { s: 'bin', x: 28, y: 10, solid: true }, { s: 'hydrant', x: 6, y: 10, solid: true }, { s: 'postbox', x: 12, y: 13, solid: true },
-    { s: 'fountain', x: 7, y: 20, w: 3, solid: true, fx: 'spray' },
-    { s: 'hedge', x: 1, y: 13, w: 4, solid: true }, { s: 'hedge', x: 7, y: 13, w: 4, solid: true }, { s: 'hedge', x: 10, y: 22, h: 5, solid: true },
-    { s: 'digger', x: 38, y: 21, w: 2, h: 2, solid: true }, { s: 'barrier', x: 35, y: 26, w: 2, solid: true }, ...[[35, 24], [32, 25], [40, 22]].map(([x, y]) => ({ s: 'cone', x, y })),
-    { s: 'red', x: 41, y: 22, w: 3, h: 1, solid: true }, { s: 'blue', x: 41, y: 25, w: 3, h: 1, solid: true }, { s: 'crates', x: 44, y: 21, solid: true }, { s: 'crates', x: 42, y: 10, solid: true }, { s: 'nets', x: 44, y: 13, solid: true },
-    ...[10, 12, 19, 22, 25, 29, 33].map(y => ({ s: 'moor', x: 45, y, solid: true })), { s: 'bollard', x: 29.5, y: 11.35 }, { s: 'bollard', x: 29.5, y: 11.95 }, { s: 'bollard', x: 29.5, y: 10.75 }
+  const PROPS = [
+    ...[[1, 10], [10, 2], [19, 2], [29, 2], [44, 18], [44, 30], [1, 28], [40, 28]].map(([x, y]) => ({ s: 'lamp', x, y, solid: true })),
+    { s: 'bench', x: 7, y: 23, w: 2, solid: true },
+    { s: 'fountain', x: 5, y: 20, w: 3, solid: true, fx: 'spray' },
+    { s: 'digger', x: 38, y: 21, w: 2, h: 2, solid: true },
+    { s: 'red', x: 41, y: 34, w: 3, h: 1, solid: true },
+    ...[12, 22, 33].map(y => ({ s: 'moor', x: 45, y, solid: true }))
   ].map(q => ({ w: 1, h: 1, ...q })).map(q => ({ ...q, img: q.s === 'hedge' ? hedge(q.w, q.h) : SPRITE[q.s] }));
   const lamps = PROPS.filter(q => q.s === 'lamp').map(q => [q.x + 0.5, q.y - 1.1, 3.2]);
 
@@ -313,7 +300,7 @@ const City = (() => {
   const cars = [], LANE = 11.76, TURN = 11.68;
   let nextCar = 3;
   function tick(dt, people) {
-    if (!S.prestige) { cars.length = 0; return; }
+    if (!inCity()) { cars.length = 0; return; }
     if ((nextCar -= dt) <= 0 && cars.length < 3) { nextCar = rnd(7, 16); cars.push({ x: -1.6, y: LANE, v: 0, look: FLEET[Math.random() * FLEET.length | 0] }); }
     for (const car of [...cars]) {
       const south = car.x >= TURN;

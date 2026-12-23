@@ -18,11 +18,11 @@ const Shore = (() => {
   const sea = (x, y) => Math.max(46.3 * N + (cloud(y, 40, 60) - 0.5) * 26 + (cloud(x, y, 12) - 0.5) * 8 - x, 7.4 * N - y);
   const inBox = (x, y, a, b, c, d) => Math.max(a * N - x, x - c * N, b * N - y, y - d * N);
   const canal = (x, y) => Math.min(inBox(x, y, 41.1, -4, 43.95, 9), inBox(x, y, 41.1, 6.1, 60, 9), inBox(x, y, 46.05, 6.1, 60, 40));
-  const depth = (x, y) => S.prestige ? canal(x, y) : Math.min(river(x, y), sea(x, y));
+  const depth = (x, y) => inCity() ? canal(x, y) : Math.min(river(x, y), sea(x, y));
 
   // ---- the parts that never move ------------------------------------------------
   function paint(g, k, rgb32, woods) {
-    const city = S.prestige > 0, w = W - X0, img = g.getImageData(X0, 0, w, H), d = new Uint32Array(img.data.buffer), foam = [];
+    const city = inCity(), w = W - X0, img = g.getImageData(X0, 0, w, H), d = new Uint32Array(img.data.buffer), foam = [];
     for (let y = 0; y < H; y++) for (let x = X0; x < W; x++) {
       const s = depth(x, y), v = noise(x, y), salt = !city && noise(y, x) < clamp((x - 44.8 * N) / (2.6 * N), 0, 1) * clamp((y + (cloud(x, y, 20) - 0.5) * 40 - 6.4 * N) / (2.6 * N), 0, 1);   // river water turning to sea
       let col = null;
@@ -101,7 +101,7 @@ const Shore = (() => {
 
   // waves, boats and the waterfall: drawn fresh each frame
   function animate(c, t) {
-    const city = S.prestige > 0;
+    const city = inCity();
     for (let i = 0; i < 34; i++) {   // glints on the open water
       const phase = (t * 0.4 + noise(i, 3)) % 1, x = (46.9 + noise(i, 1) * 4.6) * TILE, y = (9.3 + noise(i, 2) * 18) * TILE, a = Math.sin(phase * Math.PI);
       c.fillStyle = `rgba(226,250,255,${a * 0.75})`; c.fillRect(Math.round((x + phase * 12) / 2) * 2, Math.round(y / 2) * 2, 12, 2); c.fillRect(Math.round((x + phase * 12 + 4) / 2) * 2, Math.round((y - 3) / 2) * 2, 5, 2);
@@ -130,10 +130,10 @@ const Shore = (() => {
     Art.oval(c, cx, cy, 8, 6, '#e8502c', '#8e2414', 1.6); for (const d of [-1, 1]) { Art.oval(c, cx + d * 9, cy - 5, 3.6, 3, '#f07048', '#8e2414', 1.4); Art.oval(c, cx + d * 3, cy - 7, 1.6, 2, '#1c1418'); }
   }
   function scenery(c) {
-    if (S.prestige) return [];
+    if (inCity()) return [];
     return [[23.7 * TILE, () => { Art.shadow(c, 44.6 * TILE, 23.6 * TILE, 90); put(c, parasol, 43.4 * TILE, 21.3 * TILE); }]];
   }
-  const solids = () => S.prestige ? [] : [[44, 23]];
+  const solids = () => inCity() ? [] : [[44, 23]];
   // people can walk everywhere but the water and the far bank
   const wet = (x, y) => (x >= 41 && x <= 43 && y <= 8) || (x >= 41 && y >= 6 && y <= 8) || x >= 46 || (x >= 44 && y <= 8);
 

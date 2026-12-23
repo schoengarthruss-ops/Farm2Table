@@ -48,6 +48,7 @@ const Prestige = (() => {
     const next = freshState();
     for (const k of KEPT) if (S[k] !== undefined) next[k] = S[k];
     next.prestige = S.prestige + 1;
+    next.area = 'city';
     next.coins = PURSE;
     delete next.seen.cityReady;
     S = next;
