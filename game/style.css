@@ -262,3 +262,10 @@ canvas.spark { width: 160px; height: 46px; background: var(--slot); border-radiu
 p.news { text-align: center; font-weight: 700; }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card.city > div.progress:not(.row) { align-self: stretch; margin: 2px 0; padding: 0; background: #00000055; }
+/* looking round an old restaurant: only the map and help stay, with a banner saying where you are */
+#visit { position: fixed; left: 50%; top: 68px; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100% - 20px); display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: var(--planks); color: var(--ink); border: 3px solid var(--edge); border-radius: 12px; box-shadow: inset 0 3px 0 rgba(255,200,140,.55), 0 5px 0 rgba(40,10,0,.35); }
+#visit[hidden], .titled #visit { display: none; }
+#visit > div { background: var(--cream); border: 2px solid var(--edge); border-radius: 6px; padding: 5px 9px; max-width: 420px; }
+#visit small { display: block; color: #7a4a22; }
+#visit button { flex: none; }
+.visiting #hud .pill, .visiting #hud .sign, .visiting #hud [data-panel]:not([data-panel=map]):not([data-panel=help]), .visiting #hud #h-settings, .visiting #goal, .visiting #orders, .visiting #special, .visiting #carry { display: none; }

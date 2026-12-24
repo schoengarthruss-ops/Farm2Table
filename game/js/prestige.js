@@ -5,6 +5,18 @@ const Prestige = (() => {
   const BONUS = 0.5, PURSE = 500;
   // what a new restaurant inherits; everything else starts over
   const KEPT = ['t', 'stats', 'today', 'seen', 'vips', 'sinceVip', 'milestones', 'room', 'look', 'owned', 'guideOff', 'mastery', 'home', 'pet', 'petDay', 'rested', 'regulars', 'book', 'dayPage', 'boardHidden'];
+  // what each place you moved on from still pays a day at five stars, after its own wages
+  const TAKINGS = { farm: 300, city: 450, mountain: 600 };
+  const PLACE = { farm: ['🚜', 'Farm restaurant'], city: ['🏙️', 'City restaurant'], mountain: ['⛰️', 'Mountain lodge'] };
+  const takings = b => Math.round(TAKINGS[b.area] * b.rating / 50) * 10;
+  const places = () => (S.branches || []).map((b, i, all) => {
+    const same = all.filter(o => o.area === b.area);
+    return { icon: PLACE[b.area][0], name: PLACE[b.area][1] + (same.length > 1 ? ` ${same.indexOf(b) + 1}` : ''), daily: takings(b) };
+  });
+  const daily = () => places().reduce((n, p) => n + p.daily, 0);
+  // not earn(): like bank interest, it does not count towards the leaderboard
+  function collect() { const coins = daily(); S.coins += coins; return coins; }
+  const dearer = area => Math.round((AREA_PRICE[area] - 1) * 100);
 
   const pay = () => 1 + BONUS * S.prestige;
   // `need` is how far an upgrade must go before you can move; the later additions are optional
@@ -35,7 +47,10 @@ const Prestige = (() => {
       el('div', { class: 'sub' }, `Max every upgrade (${S.area === 'mountain' ? 'pig pen, goat pen, crystal upgrades' : 'pig pen'}, beehives and plots past 24 can wait) and hire every worker, then ${next.start}. Guests there pay ${Math.round((pay() + BONUS - 1) * 100)}% more than on the farm.`),
       el('div', { class: 'progress' }, el('i', { style: `width:${done * 100}%` })),
       el('div', { class: 'sub' }, `Upgrades ${p.up} of ${p.upMax} · Workers hired ${p.staff} of ${p.staffMax}`),
-      el('div', { class: 'row' }, el('button', { class: 'go', disabled: !can, onclick: confirm }, can ? next.button : '🔒 Not ready yet')));
+      el('div', { class: 'sub' }, `The restaurant you leave keeps paying you every day, more for a better star rating. Upgrades and workers ${dearer(next.to) === dearer(S.area) ? 'cost the same there' : `cost ${dearer(next.to)}% more than farm prices there`}.`),
+      el('div', { class: 'row' }, el('button', { class: 'go', disabled: !can, onclick: confirm }, can ? next.button : '🔒 Not ready yet')),
+      places().length > 0 && el('div', { class: 'sub' }, el('b', {}, `Your old restaurants pay you ${daily()}🪙 a day.`)),
+      places().length > 0 && el('div', { class: 'row' }, Visit.buttons()));
   }
 
   function confirm() {
@@ -44,6 +59,8 @@ const Prestige = (() => {
     UI.open(next.ask, body => {
       body.append(
         el('p', {}, `${next.opens}, where every dish pays ${Math.round(BONUS * 100)}% more than it does now${S.area === 'farm' ? ' and guests arrive sooner' : ''}.`),
+        el('h3', { class: 'sec' }, 'Stays open'),
+        el('p', {}, `The restaurant you are leaving pays you ${takings({ area: S.area, rating: S.rating })}🪙 a day at its ${S.rating.toFixed(1)} stars, and you can visit it from the Map. Upgrades and workers at the new place cost ${dearer(next.to)}% more than farm prices.`),
         el('h3', { class: 'sec' }, 'Starts over'),
         el('p', {}, `Coins (you begin with ${PURSE}), your bank savings and shares, wood, stone and ingredients, upgrades, workers, crops and animals, your menu and your star rating.`),
         el('h3', { class: 'sec' }, 'Comes with you'),
@@ -61,12 +78,15 @@ const Prestige = (() => {
     next.prestige = S.prestige + 1;
     next.area = to;
     next.coins = PURSE;
+    next.branches = [...(S.branches || []), { area: S.area, rating: S.rating }];
+    next.seen.branchNews = true;
     delete next.seen.cityReady;
     S = next;
     Restaurant.reset(); Workers.reset(); Farm.nodes.tree.length = 0; Farm.nodes.rock.length = 0; Farm.nodes.shroom.length = 0;
     Delivery.reset(); buildMap(); Game.home(); Art.paintGround(); Game.hud(); save(); Net.sync();
     Sound.play('fanfare');
     const extra = Math.round((pay() - 1) * 100);
+    UI.toast(`🏘️ Your old restaurant stays open and pays you ${takings(S.branches.at(-1))}🪙 a day. Visit it from the Map.`, 'vip');
     if (to === 'city') {
       UI.toast(`🏙️ Welcome to the city! Dishes now pay ${extra}% extra.`, 'vip');
       UI.toast('🍕 New here: pizza, sushi, noodles and cheesecake on your Menu page, and delivery orders while you are open.', 'vip');
@@ -77,5 +97,5 @@ const Prestige = (() => {
     }
   }
 
-  return { pay, progress, ready, card, confirm, move };
+  return { pay, progress, ready, card, confirm, move, places, daily, collect };
 })();

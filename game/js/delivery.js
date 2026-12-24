@@ -9,6 +9,8 @@ const Delivery = (() => {
   const door = () => (inMountain() ? { x: STATIONS.cabletop.x + 1, y: STATIONS.cabletop.y, n: HAMPERS[order.door % HAMPERS.length] } : ADDRESSES[order.door]);
   const who = () => door().n.replace(/^./, m => m.toUpperCase());
   const reset = () => { order = null; next = 25; };
+  const hold = () => { const h = { order, next }; reset(); return h; };
+  const resume = h => { order = h.order; next = h.next; };
   const finish = () => { order = null; next = rnd(45, 75); };
   // where on the pass the dish for an unboxed order sits (-1 if none): the staff leave that one to you
   const reserved = () => (order && !order.plate ? S.pass.findIndex(p => p.id === order.id) : -1);
@@ -149,5 +151,5 @@ const Delivery = (() => {
     return `<div class="order vip${p > 0.55 ? '' : p > 0.28 ? ' mid' : ' low'}"><span class="ico">🛵</span><div><div>${Dish.html('d:' + order.id, 'mini-dish')}${r.n}</div><b>${order.plate ? 'Run it to' : 'For'} ${door().n}</b><div class="bar"><i style="width:${Math.max(0, p) * 100 | 0}%"></i></div></div></div>`;
   }
 
-  return { tick, spawn, reserved, counter, hand, targets, drawWorld, drawEdge, card, reset, stash, get order() { return order; }, get carrying() { return order?.plate ? `📦 ${RECIPES[order.id].n} for ${door().n}` : ''; } };
+  return { hold, resume, tick, spawn, reserved, counter, hand, targets, drawWorld, drawEdge, card, reset, stash, get order() { return order; }, get carrying() { return order?.plate ? `📦 ${RECIPES[order.id].n} for ${door().n}` : ''; } };
 })();

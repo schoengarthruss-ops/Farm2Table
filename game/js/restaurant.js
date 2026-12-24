@@ -203,6 +203,10 @@ const Restaurant = (() => {
   }
 
   function reset() { guests.length = 0; carry.length = 0; nextGuest = 4; rush = 0; }
+  // set the dining room aside and bring it back, for visits to old restaurants
+  const hold = () => { const h = { guests: guests.slice(), carry: carry.slice(), nextGuest, rush }; reset(); return h; };
+  const resume = h => { reset(); guests.push(...h.guests); carry.push(...h.carry); nextGuest = h.nextGuest; rush = h.rush; };
+  const bustle = () => { rush = 1e9; nextGuest = 1; };
 
   function menu() {
     UI.open('Menu & reviews', body => {
@@ -228,5 +232,5 @@ const Restaurant = (() => {
     }, { pause: true });
   }
 
-  return { guests, carry, reset, served, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
+  return { guests, carry, reset, hold, resume, bustle, served, tick, spawn, milestones, toggle, serve, deliver, pickUp, menu, menuList, review };
 })();

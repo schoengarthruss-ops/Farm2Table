@@ -20,6 +20,7 @@ const Game = (() => {
     cabletop: () => (inMountain() && Delivery.carrying ? Delivery.hand() : Mountain.ride('cabletop')), cablebase: () => Mountain.ride('cablebase')
   };
   function targets() {
+    if (visiting) return [];   // just looking: you can walk round, but not touch
     const list = [];
     for (const k in STATIONS) if (standing(STATIONS[k])) list.push({ ...STATIONS[k], name: STATIONS[k].n, use: USE[k] });
     list.push(...Delivery.targets(), ...Home.targets());
@@ -78,21 +79,23 @@ const Game = (() => {
   canvas.addEventListener('pointerleave', () => { hover = null; });
   const PANELS = { book: () => Journal.open(), map: () => TownMap.panel(), wardrobe: () => Wardrobe.panel(), house: () => Home.panel(), pantry: () => Kitchen.pantry(), menu: () => Restaurant.menu(), upgrades: () => upgrades(), staff: () => Workers.panel(), leaders: () => Net.panel(), help: () => help() };
   const SHORT = { KeyB: 'book', KeyM: 'map', KeyI: 'pantry', KeyR: 'menu', KeyU: 'upgrades', KeyH: 'staff', KeyL: 'leaders', KeyC: 'wardrobe', KeyV: 'house' };
+  // only the map and the help open while you are visiting
+  const panel = id => (visiting && id !== 'map' && id !== 'help' ? UI.toast('You are only visiting. Head back to do that.', '', true) : PANELS[id]());
   const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.code === 'Escape') UI.close(); return; }
-    if (e.code === 'Escape') { if (UI.current) UI.close(); else if (Title.open) Title.play(); else { keys.clear(); Title.show(); } return; }
+    if (e.code === 'Escape') { if (UI.current) UI.close(); else if (visiting) Visit.leave(); else if (Title.open) Title.play(); else { keys.clear(); Title.show(); } return; }
     if (Title.open) return;
     if (Mini.key(e, true)) return;
     if (UI.current) return;
     if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); }
     else if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); const t = nearest(); if (t) use(t); }
-    else if (e.code === 'KeyO') Restaurant.toggle();
-    else if (SHORT[e.code]) PANELS[SHORT[e.code]]();
+    else if (e.code === 'KeyO') { if (!visiting) Restaurant.toggle(); }
+    else if (SHORT[e.code]) panel(SHORT[e.code]);
   });
   addEventListener('keyup', e => { keys.delete(e.code); Mini.key(e, false); });
   addEventListener('blur', () => keys.clear());
-  document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => { b.blur(); PANELS[b.dataset.panel](); }));
+  document.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => { b.blur(); panel(b.dataset.panel); }));
   $('h-sign').addEventListener('click', e => { e.currentTarget.blur(); Restaurant.toggle(); });
   $('h-settings').addEventListener('click', e => { e.currentTarget.blur(); Title.settings(); });
   $('box-close').addEventListener('click', () => UI.close());
@@ -116,12 +119,12 @@ const Game = (() => {
   // ---- panels ------------------------------------------------------------
   function upgrades() {
     UI.open('Upgrades', body => {
-      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨${inMountain() ? ` · ${count('crystal')}💎` : ''}. ${{ farm: 'Wood comes from the forest and stone from the quarry.', city: 'Wood comes from the park and stone from the building site.', mountain: 'Wood comes from the pine grove and stone from the cave.' }[S.area]}`), Prestige.card());
+      body.append(el('p', {}, `You have ${Math.floor(S.coins)}🪙 · ${count('wood')}🪵 · ${count('stone')}🪨${inMountain() ? ` · ${count('crystal')}💎` : ''}. ${{ farm: 'Wood comes from the forest and stone from the quarry.', city: 'Wood comes from the park and stone from the building site.', mountain: 'Wood comes from the pine grove and stone from the cave.' }[S.area]}${AREA_PRICE[S.area] > 1 ? ` Coin prices here are ${Math.round((AREA_PRICE[S.area] - 1) * 100)}% above the farm’s.` : ''}`), Prestige.card());
       const groups = {};
       for (const [id, u] of Object.entries(UPGRADES)) if (available(u)) (groups[u.group] ||= []).push([id, u]);
       for (const [name, list] of Object.entries(groups)) {
         body.append(el('h3', { class: 'sec' }, name), el('div', { class: 'grid' }, list.map(([id, u]) => {
-          const lv = S.up[id], cost = u.costs[lv];
+          const lv = S.up[id], cost = upgradeCost(id);
           return el('div', { class: 'card' },
             el('h3', {}, `${u.i} ${u.n}`),
             el('div', { class: 'sub' }, (inMountain() && u.peak) || u.d),
@@ -133,7 +136,7 @@ const Game = (() => {
   }
   const affords = cost => S.coins >= cost[0] && count('wood') >= cost[1] && count('stone') >= cost[2] && count('crystal') >= (cost[3] || 0);
   function buy(id) {
-    const cost = UPGRADES[id].costs[S.up[id]];
+    const cost = upgradeCost(id);
     if (!cost || !affords(cost)) return;
     spend(cost[0]); take('wood', cost[1]); take('stone', cost[2]); take('crystal', cost[3] || 0);
     S.up[id]++;
@@ -162,7 +165,7 @@ const Game = (() => {
         part('Keys', 'O open/close · B book · M map · I pantry · R menu · U upgrades · H staff · L leaderboard · C style shop · V decorate house · Esc close, or main menu'),
         part('Bank', 'The bank by the road keeps savings that earn interest each day and covers wages if your pocket is short. Its stock market changes price once a day: buy low, sell high.'),
         part('Premium', 'Supporters can enter a code under Settings for bonus coins and harvests, double sawmill and crusher output, patient guests, quicker feet and exclusive style items.'),
-        part('Prestige', 'Max every upgrade and hire every worker, then move on from the Upgrades page: first to a city restaurant, then to a lodge in the mountains. You start again, but dishes pay more.'),
+        part('Prestige', 'Max every upgrade and hire every worker, then move on from the Upgrades page: first to a city restaurant, then to a lodge in the mountains. You start again: dishes pay more, and upgrades and workers cost more. The places you leave stay open and pay you each day (not counted on the leaderboard), more for a better star rating. Visit them from the Map: nothing you see there is saved, and your own restaurant is paused until you head back.'),
         part('The city', 'City restaurants can serve pizza, noodles, cheesecake and sushi (sushi rice is at the market). They can also hire a stock keeper, who buys, raises and sends off your livestock; with a butcher too, meat looks after itself. While you are open, delivery orders come in: cook the dish, box it at the takeaway counter and run it to the door before the timer ends. A waiter leaves that dish on the pass for you.'),
         part('The mountain', 'Your lodge sits on the top terrace, the fields and pens on the middle one and your house below. Take the stairs, or click a cable car station to ride. Stone comes from the cave and wood from the pine grove. Up here you can grow grapes and herbs, keep goats for goat cheese, pick mushrooms in the cave, and find crystals in its rocks. The waterfall pool has trout, char and crayfish, the stream perch, salmon and eel, and the village stall at the market sells apples and sea fish. Ten new dishes are waiting on your Menu page. Orders are boxed at the takeaway counter and sent down the cable car. A forager can be hired to work the cave, crystals buy three upgrades of the lodge’s own, and savings earn interest on up to 50,000.'),
       ].flat(), el('button', { onclick: () => { Guide.toggle(); UI.refresh(); } }, Guide.on() ? 'Hide the guide arrows' : 'Show the guide arrows'));
@@ -188,9 +191,9 @@ const Game = (() => {
       Kitchen.tickBurners(dt);
       Restaurant.tick(dt, ui?.slow ? dt * 0.35 : dt);
       Workers.tick(dt);
-      Delivery.tick(ui?.slow ? dt * 0.35 : dt);
+      if (!visiting) Delivery.tick(ui?.slow ? dt * 0.35 : dt);
       City.tick(dt, [chef, ...Object.values(Workers.bodies), ...Restaurant.guests]);
-      if (Math.floor(S.t / DAY_SECONDS) !== before) endDay();
+      if (!visiting && Math.floor(S.t / DAY_SECONDS) !== before) endDay();
     }
     for (const f of floats) { f.t -= dt; f.y -= dt * 0.5; }
     while (floats.length && floats[0].t <= 0) floats.shift();
@@ -198,7 +201,9 @@ const Game = (() => {
     if ((syncAt += dt) > 60) { syncAt = 0; Net.sync(); }
   }
   function endDay() {
+    const old = Prestige.collect();   // before wages, so it can help pay them
     const ended = S.today, day = S.today.day, { paid, missed, fromBank } = Workers.payWages();
+    if (old) UI.toast(`🏘️ Your old restaurant${S.branches.length > 1 ? 's' : ''} sent ${old}🪙.`, 'good');
     UI.toast(`🌙 Day ${day} done: ${S.today.dishes} dishes, ${Math.floor(S.today.earned)}🪙 earned${paid ? `, ${paid}🪙 wages paid` : ''}${fromBank ? ` (${fromBank}🪙 from the bank)` : ''}.`, 'good');
     if (missed) UI.toast(`⚠️ Not enough coins to pay ${missed} worker${missed > 1 ? 's' : ''}. Open Staff to pay them.`, 'bad');
     S.today = { day: day + 1, dishes: 0, earned: 0, special: S.today.special };
@@ -206,7 +211,7 @@ const Game = (() => {
     const bank = Bank.newDay();
     if (bank.paid) UI.toast(`🏦 Your savings earned ${bank.paid}🪙 interest.`, 'good');
     if (bank.news) UI.toast('📰 ' + bank.news, 'vip');
-    DayEnd.record(ended, { paid, missed, interest: bank.paid || 0 });
+    DayEnd.record(ended, { paid, missed, interest: bank.paid || 0, branches: old });
     save(); Net.sync();
   }
 
@@ -292,7 +297,7 @@ const Game = (() => {
     if (inMountain()) Mountain.overhead(c, clock);
     FX.draw(c, dt, clock, tod);
 
-    const step = Guide.current();
+    const step = visiting ? null : Guide.current();
     const near = hover || (UI.current ? null : nearest());
     if (near) { Art.rect(c, near.x * TILE + 1, near.y * TILE + 1, near.w * TILE - 2, near.h * TILE - 2, null, 9, 'rgba(255,240,150,.95)', 3); }
     $('hint').textContent = near && !UI.current ? (hover ? near.name : `E · ${near.name}`) : '';
@@ -312,7 +317,9 @@ const Game = (() => {
 
   let lastOrders = '', lastGoal = '', lastIndex = -1;
   function hud() {
+    if (visiting) return;
     Extras.hud(chef);
+    if (!S.seen.branchNews && S.branches.length && !Title.open && !UI.current) { S.seen.branchNews = true; UI.toast(`🏘️ Your old restaurant${S.branches.length > 1 ? 's' : ''} now pay${S.branches.length > 1 ? '' : 's'} you ${Prestige.daily()}🪙 a day. Visit from the Map.`, 'vip'); }
     if (!S.seen.homeNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.homeNews = true; UI.toast('🏡 New south of the restaurant: your house (walk in and decorate), a pig pen, beehives and more fields.', 'vip'); UI.toast('🍎 Chopping trees now shakes apples loose, and there are new seeds and dishes to try (add them to your menu from Menu).', 'vip'); }
     if (!S.seen.bankNews && S.stats.dishes > 0 && !Title.open && !UI.current) { S.seen.bankNews = true; UI.toast('🏦 The bank is open, by the road between the chickens and the cows. Save for interest or buy shares.', 'vip'); }
     else if (!S.seen.shoreNews && S.stats.cleaned > 0 && !Title.open && !UI.current) { S.seen.shoreNews = true; UI.toast('🎣 There is more to catch: walk east past the pond for the river jetty and the sea pier.', 'vip'); if (S.stats.dishes >= 20) UI.toast('📖 There are new dishes to cook. Add them on your Menu page, and find strawberry seeds when you plant.', 'vip'); }
@@ -376,7 +383,7 @@ const Game = (() => {
   Music.start();
   $('h-served').addEventListener('click', () => Restaurant.milestones());
   requestAnimationFrame(frame);
-  addEventListener('beforeunload', () => { UI.close(); Delivery.stash(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
+  addEventListener('beforeunload', () => { Visit.leave(); UI.close(); Delivery.stash(); S.pass.push(...Restaurant.carry.splice(0)); save(); });
 
   // fast(seconds) runs the clock forward; used by tests
   return { help, home, float, chef, step, hud, draw, upgrades, targets, fast(sec) { for (let t = 0; t < sec; t += 0.1) step(0.1); hud(); draw(); } };

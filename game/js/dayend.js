@@ -54,6 +54,7 @@ const DayEnd = (() => {
       body.append(el('div', { class: 'grid four' }, line('Dishes served', d.dishes), line('Coins earned', `${d.earned}🪙`), line('Wages paid', `${d.paid}🪙`), line('Guests lost', d.lost.length)));
       if (d.best && RECIPES[d.best[0]]) body.append(el('p', {}, `Best seller: ${RECIPES[d.best[0]].n}, ${d.best[1]}×.`));
       if (d.interest) body.append(el('p', {}, `Your savings earned ${d.interest}🪙.`));
+      if (d.branches) body.append(el('p', {}, `Your old restaurants sent ${d.branches}🪙.`));
       if (d.lost.length) {
         const why = new Map();
         for (const l of d.lost) { const k = `${RECIPES[l.dish]?.n || l.dish}: ${l.why}`; why.set(k, (why.get(k) || 0) + 1); }

@@ -84,6 +84,8 @@ const TownMap = (() => {
         el('div', { class: 'townmap' }, picture(),
           places().map(([name, label, goals]) => el('button', { style: spot(label), onclick: () => walkTo(goals()) }, name)),
           el('span', { class: 'here', style: spot([Game.chef.x, Game.chef.y - 0.6]) }, 'You')));
+      if (Prestige.places().length) body.append(el('h3', { class: 'sec' }, `Your old restaurants · ${Prestige.daily()}🪙 a day`),
+        el('div', { class: 'row' }, Visit.on && el('button', { class: 'go', id: 'visit-back', onclick: () => Visit.leave() }, '⬅ Head back'), Visit.buttons()));
     }, { pause: true });
   }
 

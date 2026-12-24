@@ -233,5 +233,9 @@ const Farm = (() => {
     }
   }
 
-  return { nodes, shroomReady, pickMushroom, quarry, tick, usePlot, plant, harvest, waterAll, yard, market, useNode, fish, feed, collect, herd, seedMenu, buyAnimal, buyFeed, toButcher, FEED, feedStock, hiveReady, takeHoney, useHive, HONEY };
+  // set aside which trees and rocks are still growing back, and put it back after
+  const hold = () => Object.fromEntries(Object.entries(nodes).map(([k, v]) => [k, v.splice(0)]));
+  const resume = h => { for (const k in nodes) { nodes[k].length = 0; nodes[k].push(...h[k]); } };
+
+  return { hold, resume, nodes, shroomReady, pickMushroom, quarry, tick, usePlot, plant, harvest, waterAll, yard, market, useNode, fish, feed, collect, herd, seedMenu, buyAnimal, buyFeed, toButcher, FEED, feedStock, hiveReady, takeHoney, useHive, HONEY };
 })();

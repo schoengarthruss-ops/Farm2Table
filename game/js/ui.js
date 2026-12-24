@@ -46,7 +46,9 @@ const UI = (() => {
     $('modal').hidden = true; $('box-body').replaceChildren();
     if (c.onClose) c.onClose();
   }
-  function toast(text, kind = '') {
+  let muted = false;   // on a visit, what happens in the old place is not news
+  function toast(text, kind = '', always) {
+    if (muted && !always) return;
     const t = el('div', { class: 'toast ' + kind }, text);
     $('toasts').append(t);
     while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
@@ -56,5 +58,5 @@ const UI = (() => {
   const needList = need => el('div', { class: 'row' }, Object.entries(need).map(([id, n]) =>
     el('span', { class: 'need' + (count(id) < n ? ' no' : '') }, Dish.img(id, 'mini-dish'), `${ITEMS[id].n} ${count(id)}/${n}`)));
   const grade = q => q >= 0.9 ? 'Perfect' : q >= 0.75 ? 'Great' : q >= 0.55 ? 'Good' : q >= 0.35 ? 'Rough' : 'Poor';
-  return { open, close, refresh, toast, stars, needList, grade, get current() { return current; } };
+  return { open, close, refresh, toast, mute: on => { muted = on; if (on) $('toasts').replaceChildren(); }, stars, needList, grade, get current() { return current; } };
 })();

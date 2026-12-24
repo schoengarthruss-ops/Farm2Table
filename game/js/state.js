@@ -4,7 +4,7 @@ const SAVE_KEY = 'f2t.save.v1';
 
 function freshState() {
   const s = {
-    v: 1, t: 0, coins: 150, open: false, prestige: 0, area: 'farm',
+    v: 1, t: 0, coins: 150, open: false, prestige: 0, area: 'farm', branches: [],
     inv: {}, up: {}, staff: {},
     plots: [], animals: [], burners: [], pass: [],
     hives: [], mastery: {}, pet: null, rain: false, petDay: 0, rested: 0, soaked: 0,
@@ -46,6 +46,8 @@ function loadState(raw) {
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return base;
   const s = Object.assign(base, raw);
   if (!raw.area) s.area = raw.prestige > 0 ? 'city' : 'farm';   // saves from before areas had names
+  // a save from before old restaurants earned: list the places already moved on from
+  if (!raw.branches) s.branches = Array.from({ length: s.prestige || 0 }, (_, i) => ({ area: i === 0 ? 'farm' : i === 1 || s.area !== 'mountain' ? 'city' : 'mountain', rating: 4 }));
   s.up = Object.assign(freshState().up, raw.up);
   s.look = Object.assign(freshState().look, raw.look);
   s.room = Object.assign(freshState().room, raw.room);
@@ -57,13 +59,18 @@ function loadState(raw) {
 }
 
 let S = (() => { try { return loadState(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch { return freshState(); } })();
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { } }
+let visiting = false;   // looking round an old restaurant: S is a throwaway copy then, and must never be saved
+function save() { if (visiting) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { } }
 
 // ---- derived numbers -------------------------------------------------------
 // Where you are (area) is separate from how many times you have moved (prestige, which sets pay and what is unlocked).
 const inCity = () => S.area === 'city';
 const inMountain = () => S.area === 'mountain';
 const available = x => !x.mountain || inMountain();   // crops, animals, dishes and upgrades that only exist up there
+// upgrades and workers cost more further on, to balance what the places you left keep paying
+const AREA_PRICE = { farm: 1, city: 1.25, mountain: 1.5 };
+const priced = coins => Math.round(coins * AREA_PRICE[S.area] / 5) * 5;
+const upgradeCost = (id, level = S.up[id]) => { const c = UPGRADES[id].costs[level]; return c && [priced(c[0]), ...c.slice(1)]; };
 const plotCount = () => 6 + S.up.plots * 3;
 const burnerCount = () => 1 + S.up.burners;
 const tableCount = () => 2 + S.up.tables * 2;

@@ -156,7 +156,7 @@ const Workers = (() => {
       body.append(el('p', {}, 'Workers do the jobs for you, a bit less skilfully than you can by hand. Wages come out at the end of each day; train them for better, faster work.'));
       body.append(el('div', { class: 'grid' }, Object.entries(STAFF).map(([role, s]) => {
         const h = S.staff[role], town = !s.city || S.prestige > 0, open = town && available(s) && S.stats.dishes >= s.unlock;
-        const train = h ? s.hire * h.level : 0;
+        const train = h ? priced(s.hire * h.level) : 0;
         return el('div', { class: 'card' + (open || h ? '' : ' locked') },
           el('h3', {}, `${s.i} ${s.n}${h ? ' · level ' + h.level : ''}`),
           el('div', { class: 'sub' }, s.d),
@@ -168,11 +168,16 @@ const Workers = (() => {
             h.level < 3 && el('button', { disabled: S.coins < train, onclick: () => { if (spend(train)) { h.level++; Sound.play('good'); UI.refresh(); } } }, `Train ${train}🪙`),
             el('button', { class: 'warn', onclick: () => { delete S.staff[role]; delete bodies[role]; UI.refresh(); } }, 'Let go')
           ] : open
-            ? el('button', { class: 'go', 'data-guide': 'hire:' + role, disabled: S.coins < s.hire, onclick: () => { if (spend(s.hire)) { S.staff[role] = { level: 1, unpaid: false }; Sound.play('good'); UI.toast(`${s.i} ${s.n} hired!`, 'good'); UI.refresh(); } } }, `Hire ${s.hire}🪙`)
+            ? el('button', { class: 'go', 'data-guide': 'hire:' + role, disabled: S.coins < priced(s.hire), onclick: () => { if (spend(priced(s.hire))) { S.staff[role] = { level: 1, unpaid: false }; Sound.play('good'); UI.toast(`${s.i} ${s.n} hired!`, 'good'); UI.refresh(); } } }, `Hire ${priced(s.hire)}🪙`)
             : el('span', {}, !available(s) ? '🔒 Mountain lodge only' : town ? `🔒 Serve ${s.unlock} dishes` : '🔒 City restaurants only')));
       })));
     }, { pause: true });
   }
 
-  return { bodies, tick, payWages, panel, reset() { for (const k in bodies) delete bodies[k]; } };
+  const reset = () => { for (const k in bodies) delete bodies[k]; };
+  // set the staff aside, mid-job and all, and bring them back
+  const hold = () => { const h = { ...bodies }; reset(); return h; };
+  const resume = h => { reset(); Object.assign(bodies, h); };
+
+  return { bodies, tick, payWages, panel, reset, hold, resume };
 })();

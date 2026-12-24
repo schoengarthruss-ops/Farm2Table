@@ -64,6 +64,10 @@ A thank-you for supporters, unlocked with a code from the Discord server, entere
 
 Max every upgrade and hire every worker, and the Upgrades page lets you move to a restaurant in the city. You start again on coins, materials, upgrades, workers and rating; unlocked recipes, your style purchases, milestones and leaderboard totals come with you. Every dish pays 50% more per move, guests arrive sooner, and you can move again once you have it all: from the farm to the city, from the city to the mountain, and from then on from one mountain lodge to the next. Your house, furniture, pet and dish mastery move with you. The pig pen, beehives and plots past 24 are not needed to move. The leaderboard shows a star with your number of moves.
 
+**Old restaurants keep earning.** Each place you leave pays you at the end of every day, after its own wages: up to 300 coins for the farm, 450 for the city and 600 for each mountain lodge, scaled by the star rating it had when you left. That money does not count on the leaderboard. To balance it, upgrades and workers cost 25% more in coins in the city and 50% more on the mountain.
+
+**Visiting.** The Map (and the Upgrades page) has a button for each old place. You can walk round and watch the staff at work; nothing there can be touched or saved, and your own restaurant is paused until you press Head back (or Esc).
+
 City restaurants also get:
 
 - **Pizza, sushi, noodles and cheesecake**: spin the dough, roll and slice, or pull noodles by hand. Sushi rice is sold at the market.

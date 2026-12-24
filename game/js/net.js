@@ -22,7 +22,7 @@ const Net = (() => {
   const stats = () => ({ dishes: S.stats.dishes, coins: Math.floor(S.stats.earned), rating: S.rating, reviews: S.reviewCount, playtime: Math.floor(S.t), prestige: S.prestige });
 
   async function sync(force) {
-    if (!account || syncing || (account.conflict && !force)) return;
+    if (visiting || !account || syncing || (account.conflict && !force)) return;
     syncing = true;
     try {
       const r = await api('/api/sync', { rev: account.rev, save: S, stats: stats(), force: !!force });

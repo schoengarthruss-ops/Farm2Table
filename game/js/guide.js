@@ -140,9 +140,9 @@ const Guide = (() => {
       return carcass ? at('butcher', 'At the butcher block, press “Butcher”.', 'pick:' + carcass) : animal('chicken', 'meat');
     }
     if (n === 7) {
-      const can = Object.entries(UPGRADES).find(([id, u]) => { const c = u.costs[S.up[id]]; return c && S.coins >= c[0] && count('wood') >= c[1] && count('stone') >= c[2] && count('crystal') >= (c[3] || 0); });
+      const can = Object.entries(UPGRADES).find(([id, u]) => { const c = upgradeCost(id); return c && S.coins >= c[0] && count('wood') >= c[1] && count('stone') >= c[2] && count('crystal') >= (c[3] || 0); });
       if (can) return { text: `You can afford an upgrade: open Upgrades and buy “${can[1].n}”.`, hud: '[data-panel=upgrades]', button: btn('up:' + can[0]) };
-      const [coins, wood, stone] = UPGRADES.knives.costs[0];
+      const [coins, wood, stone] = upgradeCost('knives', 0);
       for (const [kind, list, mat, need, verb] of [['tree', TREE_POS, 'wood', wood, 'Chop a tree'], ['rock', ROCK_POS, 'stone', stone, 'Mine a rock']]) {
         if (count(mat) >= need) continue;
         const node = nearest(list.map(([x, y], i) => ({ x, y, i })).filter(o => !(Farm.nodes[kind][o.i] > S.t)));
@@ -152,7 +152,7 @@ const Guide = (() => {
     }
     if (n === 8) {
       if (S.stats.dishes < 8) return why(`Serve 8 dishes (${S.stats.dishes}/8).`, serve());
-      if (S.coins < STAFF.farmer.hire) return why(`Save ${STAFF.farmer.hire} coins to hire.`, serve());
+      if (S.coins < priced(STAFF.farmer.hire)) return why(`Save ${priced(STAFF.farmer.hire)} coins to hire.`, serve());
       return { text: 'Open Staff and hire a Farmer.', hud: '[data-panel=staff]', button: btn('hire:farmer') };
     }
     return serve();
